@@ -42,7 +42,8 @@ has finished and current drafts are flushed.
 
 There are **no accounts or updater telemetry**. A check fetches one small
 platform/architecture-specific manifest from
-`github.com/debpalash/VoiceStudio/releases/latest/download/` (Stable), or, on
+`github.com/elevatevietnamai-lang/eVoice-Studio/releases/latest/download/`
+(Stable; the repository is `updateRepository` in `config/app.json`), or, on
 Beta, from the newest beta or stable release found through the public GitHub
 releases list; it carries the
 package's SHA-512 checksum, and the app rejects a package that fails it. On
