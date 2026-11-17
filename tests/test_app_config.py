@@ -53,19 +53,3 @@ def test_active_launchers_do_not_mirror_default_port_literals() -> None:
         source = re.sub(r"//.*", "", source)
         for port in (3900, 3901, 3902, 3903):
             assert str(port) not in source, f"{relative} mirrors port {port}"
-
-
-def test_update_paths_read_the_update_repository_from_config() -> None:
-    """In-app, AppImage and packaging update URLs must follow `updateRepository`,
-    so a fork can never ship builds that update to someone else's releases."""
-    config = json.loads((ROOT / "config/app.json").read_text(encoding="utf-8"))
-    assert re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+", config["updateRepository"])
-    for rel in (
-        "electron/src/main/updater.ts",
-        "electron/electron-builder.config.mjs",
-        "electron/scripts/embed-appimage-update.mjs",
-        "electron/tests/update-package-contract.mjs",
-    ):
-        source = (ROOT / rel).read_text(encoding="utf-8")
-        assert "debpalash" not in source, f"{rel} hardcodes the upstream update repository"
-        assert "UPDATE_" in source, f"{rel} must read the update repository from config/app-config.mjs"

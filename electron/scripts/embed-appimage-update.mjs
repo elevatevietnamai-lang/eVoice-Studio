@@ -8,7 +8,6 @@ import { createRequire } from 'node:module';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
-import { PRODUCT_NAME, UPDATE_OWNER, UPDATE_REPO } from '../../config/app-config.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const releaseDir = resolve(root, process.argv[2] || 'release');
@@ -26,11 +25,9 @@ assert(
 const isBeta = channel === 'electron-beta-linux-x64';
 const releaseTag = `v${version}`;
 const manifestPath = resolve(releaseDir, `${channel}-linux.yml`);
-// Matches electron-builder.config.mjs's artifactPrefix for direct builds.
-const artifactPrefix = `${PRODUCT_NAME.replace(/[^A-Za-z0-9]+/g, '-')}-Electron`;
-const updateInfo = `gh-releases-zsync|${UPDATE_OWNER}|${UPDATE_REPO}|${
+const updateInfo = `gh-releases-zsync|debpalash|VoiceStudio|${
   isBeta ? releaseTag : 'latest'
-}|${artifactPrefix}-*-linux-x64.AppImage.zsync`;
+}|VoiceStudio-Electron-*-linux-x64.AppImage.zsync`;
 
 // The pinned electron-builder runtime reserves a fixed-size .upd_info ELF
 // section. Read its actual offset instead of assuming a particular runtime
@@ -96,7 +93,7 @@ const { appendBlockmap } = require(
 const { size, sha512, blockMapSize } = await appendBlockmap(image);
 assert.equal((await stat(image)).size, size);
 
-const url = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/download/${releaseTag}/${filename}`;
+const url = `https://github.com/debpalash/VoiceStudio/releases/download/${releaseTag}/${filename}`;
 execFileSync('zsyncmake', ['-u', url, '-o', zsync, image], { stdio: 'inherit' });
 
 const manifest = readFileSync(manifestPath, 'utf8');

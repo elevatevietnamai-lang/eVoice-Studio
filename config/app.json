@@ -1,7 +1,6 @@
 {
   "productName": "eVoice Studio",
   "appId": "com.voicestudio.desktop",
-  "updateRepository": "elevatevietnamai-lang/eVoice-Studio",
   "ports": {
     "backend": 3900,
     "web": 3901,

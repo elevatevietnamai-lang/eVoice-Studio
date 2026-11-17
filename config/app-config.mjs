@@ -16,17 +16,6 @@ function requiredPort(value, key) {
 
 export const PRODUCT_NAME = requiredString(rawConfig.productName, "productName");
 export const APP_ID = requiredString(rawConfig.appId, "appId");
-function requiredRepository(value, key) {
-  const repository = requiredString(value, key);
-  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repository)) {
-    throw new TypeError(`config/app.json: ${key} must look like "owner/repo"`);
-  }
-  return repository;
-}
-
-/** GitHub repository whose releases feed in-app and AppImage updates. */
-export const UPDATE_REPOSITORY = requiredRepository(rawConfig.updateRepository, "updateRepository");
-export const [UPDATE_OWNER, UPDATE_REPO] = UPDATE_REPOSITORY.split("/");
 export const DEFAULT_BACKEND_PORT = requiredPort(rawConfig.ports?.backend, "backend");
 export const DEFAULT_WEB_PORT = requiredPort(rawConfig.ports?.web, "web");
 export const DEFAULT_ELECTRON_DEV_PORT = requiredPort(rawConfig.ports?.electronDev, "electronDev");
@@ -45,7 +34,6 @@ if (DEFAULT_ELECTRON_PROXY_PORT > 65535 || configuredPorts.includes(DEFAULT_ELEC
 export const APP_CONFIG = Object.freeze({
   productName: PRODUCT_NAME,
   appId: APP_ID,
-  updateRepository: UPDATE_REPOSITORY,
   ports: Object.freeze({
     backend: DEFAULT_BACKEND_PORT,
     web: DEFAULT_WEB_PORT,
