@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "Penyedia LLM tidak menjawab. Periksa di Pengaturan → Penyedia LLM lalu coba lagi.",
     "agent_error_too_large": "Obrolan ini terlalu panjang untuk dikirim. Mulai obrolan baru.",
     "agent_error_bad_request": "Agen mengirim sesuatu yang tidak bisa dipakai editor. Mulai obrolan baru dan coba lagi.",
-    "agent_error_generic": "Agen berhenti: {{message}}"
+    "agent_error_generic": "Agen berhenti: {{message}}",
+    "agent_image_title": "Kirim prompt gambar?",
+    "agent_image_local": "Agen ingin gambar dari {{destination}} (di komputer ini, sekitar {{seconds}} dtk). Prompt ini dikirim:",
+    "agent_image_remote": "Agen ingin gambar dari {{destination}}, layanan daring (sekitar {{seconds}} dtk). Prompt ini dikirim:",
+    "agent_image_references": "Gambar referensi juga dikirim: {{names}}",
+    "agent_image_send": "Kirim",
+    "agent_image_skip": "Jangan kirim"
   },
   "promo": {
     "title": "Video promosi",

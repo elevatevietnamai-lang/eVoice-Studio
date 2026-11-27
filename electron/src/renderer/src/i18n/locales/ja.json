@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM プロバイダーが応答しませんでした。設定 → LLM プロバイダー で確認して再試行してください。",
     "agent_error_too_large": "この会話は長すぎて送信できません。新しいチャットを始めてください。",
     "agent_error_bad_request": "エージェントがエディターで使えないものを送りました。新しいチャットで再試行してください。",
-    "agent_error_generic": "エージェントが停止しました: {{message}}"
+    "agent_error_generic": "エージェントが停止しました: {{message}}",
+    "agent_image_title": "画像プロンプトを送信しますか？",
+    "agent_image_local": "エージェントが {{destination}}（このコンピューター、約 {{seconds}} 秒）で画像を作ろうとしています。送信するプロンプト:",
+    "agent_image_remote": "エージェントがオンラインサービス {{destination}}（約 {{seconds}} 秒）で画像を作ろうとしています。送信するプロンプト:",
+    "agent_image_references": "参照画像も送信されます: {{names}}",
+    "agent_image_send": "送信",
+    "agent_image_skip": "送信しない"
   },
   "promo": {
     "title": "プロモーション動画",

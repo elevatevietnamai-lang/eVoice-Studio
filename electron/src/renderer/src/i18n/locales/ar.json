@@ -4465,7 +4465,13 @@
     "agent_error_provider_failed": "لم يردّ مزوّد LLM. تحقّق منه في الإعدادات ← مزوّدو LLM وأعد المحاولة.",
     "agent_error_too_large": "هذه المحادثة أطول من أن تُرسَل. ابدأ محادثة جديدة.",
     "agent_error_bad_request": "أرسل الوكيل شيئًا لا يستطيع المحرر استخدامه. ابدأ محادثة جديدة وأعد المحاولة.",
-    "agent_error_generic": "توقّف الوكيل: {{message}}"
+    "agent_error_generic": "توقّف الوكيل: {{message}}",
+    "agent_image_title": "إرسال طلب صورة؟",
+    "agent_image_local": "يريد الوكيل صورة من {{destination}} (على هذا الحاسوب، نحو {{seconds}} ث). سيُرسَل هذا الطلب:",
+    "agent_image_remote": "يريد الوكيل صورة من {{destination}}، وهي خدمة عبر الإنترنت (نحو {{seconds}} ث). سيُرسَل هذا الطلب:",
+    "agent_image_references": "تُرسَل صور مرجعية أيضًا: {{names}}",
+    "agent_image_send": "إرسال",
+    "agent_image_skip": "لا ترسل"
   },
   "promo": {
     "title": "فيديو ترويجي",

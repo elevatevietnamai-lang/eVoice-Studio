@@ -4463,7 +4463,13 @@
     "agent_error_provider_failed": "Поставщик LLM не ответил. Проверьте его в Настройки → Поставщики LLM и повторите.",
     "agent_error_too_large": "Этот чат слишком длинный для отправки. Начните новый.",
     "agent_error_bad_request": "Агент прислал то, что редактор не может использовать. Начните новый чат и повторите.",
-    "agent_error_generic": "Агент остановился: {{message}}"
+    "agent_error_generic": "Агент остановился: {{message}}",
+    "agent_image_title": "Отправить запрос на изображение?",
+    "agent_image_local": "Агент хочет изображение из {{destination}} (на этом компьютере, около {{seconds}} с). Будет отправлен запрос:",
+    "agent_image_remote": "Агент хочет изображение из {{destination}} — онлайн-сервиса (около {{seconds}} с). Будет отправлен запрос:",
+    "agent_image_references": "Также будут отправлены образцы: {{names}}",
+    "agent_image_send": "Отправить",
+    "agent_image_skip": "Не отправлять"
   },
   "promo": {
     "title": "Рекламное видео",

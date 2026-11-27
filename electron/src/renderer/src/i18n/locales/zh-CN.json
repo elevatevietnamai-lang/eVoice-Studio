@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM 提供方没有响应。请在 设置 → LLM 提供方 中检查后重试。",
     "agent_error_too_large": "此对话太长，无法发送。请开始新对话。",
     "agent_error_bad_request": "智能助手发送了编辑器无法使用的内容。请开始新对话后重试。",
-    "agent_error_generic": "智能助手已停止：{{message}}"
+    "agent_error_generic": "智能助手已停止：{{message}}",
+    "agent_image_title": "发送图像提示词？",
+    "agent_image_local": "智能助手想用 {{destination}}（本机，约 {{seconds}} 秒）生成图像。将发送以下提示词：",
+    "agent_image_remote": "智能助手想用在线服务 {{destination}}（约 {{seconds}} 秒）生成图像。将发送以下提示词：",
+    "agent_image_references": "还会发送参考图像：{{names}}",
+    "agent_image_send": "发送",
+    "agent_image_skip": "不发送"
   },
   "promo": {
     "title": "宣传视频",

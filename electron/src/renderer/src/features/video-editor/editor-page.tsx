@@ -44,6 +44,7 @@ import {
 import { ProjectLibrary } from './project-library';
 import { AgentPanel, type AgentTurnHooks } from './agent-panel';
 import { createAgentServices } from './agent/services';
+import type { ImagePreview } from './agent/kit';
 import { AnimatedTitleDialog } from './animated-title';
 import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
@@ -504,11 +505,14 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
    * The agent's turn: its first write records one undo step, later writes in
    * the same turn add none, so Undo takes the whole turn back.
    */
+  // The Agent panel answers this with the user's yes or no.
+  const confirmImage = useRef<(preview: ImagePreview) => Promise<boolean>>(async () => false);
   const turn = useRef<{ recorded: boolean; endRevision: number | null }>({ recorded: false, endRevision: null });
   const services = useRef<ReturnType<typeof createAgentServices> | null>(null);
   services.current ??= createAgentServices({
     exportVideo: async () => ({ saved: await exportVideoRef.current() }),
     language: () => i18n.language,
+    confirmImage: (preview) => confirmImage.current(preview),
   });
   const exportVideoRef = useRef(exportVideo);
   exportVideoRef.current = exportVideo;
@@ -710,7 +714,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
           {project.tracks.main.elements.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('editor.empty_hint')}</p>
           )}
-          <AgentPanel hooks={agentHooks} disabled={busy} />
+          <AgentPanel hooks={agentHooks} disabled={busy} confirmImage={confirmImage} />
         </main>
       </div>
       <AnimatedTitleDialog

@@ -4459,7 +4459,13 @@
     "agent_error_provider_failed": "Le fournisseur LLM n’a pas répondu. Vérifiez-le dans Réglages → Fournisseurs LLM et réessayez.",
     "agent_error_too_large": "Cette discussion est trop longue pour être envoyée. Démarrez-en une nouvelle.",
     "agent_error_bad_request": "L’agent a envoyé quelque chose d’inutilisable pour l’éditeur. Démarrez une nouvelle discussion et réessayez.",
-    "agent_error_generic": "L’agent s’est arrêté : {{message}}"
+    "agent_error_generic": "L’agent s’est arrêté : {{message}}",
+    "agent_image_title": "Envoyer une demande d’image ?",
+    "agent_image_local": "L’agent veut une image de {{destination}} (sur cet ordinateur, environ {{seconds}} s). Cette demande est envoyée :",
+    "agent_image_remote": "L’agent veut une image de {{destination}}, un service en ligne (environ {{seconds}} s). Cette demande est envoyée :",
+    "agent_image_references": "Images de référence envoyées aussi : {{names}}",
+    "agent_image_send": "Envoyer",
+    "agent_image_skip": "Ne pas envoyer"
   },
   "promo": {
     "title": "Vidéo promo",

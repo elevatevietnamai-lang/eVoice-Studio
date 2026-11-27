@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "The LLM provider did not answer. Check it in Settings → LLM Providers and try again.",
     "agent_error_too_large": "This conversation is too long to send. Start a new chat.",
     "agent_error_bad_request": "The agent sent something the editor could not use. Start a new chat and try again.",
-    "agent_error_generic": "The agent stopped: {{message}}"
+    "agent_error_generic": "The agent stopped: {{message}}",
+    "agent_image_title": "Send an image prompt?",
+    "agent_image_local": "The agent wants an image from {{destination}} (on this computer, about {{seconds}} s). This prompt is sent:",
+    "agent_image_remote": "The agent wants an image from {{destination}}, an online service (about {{seconds}} s). This prompt is sent:",
+    "agent_image_references": "Reference images sent too: {{names}}",
+    "agent_image_send": "Send",
+    "agent_image_skip": "Don’t send"
   },
   "promo": {
     "title": "Promo video",

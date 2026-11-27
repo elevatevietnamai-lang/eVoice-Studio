@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM 供應商沒有回應。請在 設定 → LLM 供應商 中檢查後重試。",
     "agent_error_too_large": "此對話太長，無法傳送。請開始新對話。",
     "agent_error_bad_request": "智慧助手傳送了編輯器無法使用的內容。請開始新對話後重試。",
-    "agent_error_generic": "智慧助手已停止：{{message}}"
+    "agent_error_generic": "智慧助手已停止：{{message}}",
+    "agent_image_title": "傳送圖像提示詞？",
+    "agent_image_local": "智慧助手想用 {{destination}}（本機，約 {{seconds}} 秒）產生圖像。將傳送以下提示詞：",
+    "agent_image_remote": "智慧助手想用線上服務 {{destination}}（約 {{seconds}} 秒）產生圖像。將傳送以下提示詞：",
+    "agent_image_references": "也會傳送參考圖像：{{names}}",
+    "agent_image_send": "傳送",
+    "agent_image_skip": "不傳送"
   },
   "promo": {
     "title": "宣傳影片",

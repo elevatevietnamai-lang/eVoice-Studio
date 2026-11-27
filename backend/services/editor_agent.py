@@ -53,25 +53,26 @@ SKILLS: dict[str, str] = {
 - One focal motion at a time; secondary elements move less and later.
 - Scenes must render frame by frame: CSS @keyframes/transitions or scene.onFrame(t) only, never setTimeout, setInterval or requestAnimationFrame; no URLs, no network, fonts Inter or Oswald, sizes in vmin.
 - Keep text inside the safe area (8% margin; on 9:16 leave the bottom 20% for platform UI).
-- For keyframes use keyframe.set at the start and end of a move; scale 1 is the fitted size.""",
+- For keyframes use keyframe_set at the start and end of a move; scale 1 is the fitted size.""",
     "ad-builder": """Build a short ad from a brief:
+0. If the user has Channel Kits (kit_list), read the one they name, or the only one, with kit_get: use only its colours and fonts, its brand voice (brand_voice_id) for tts_speak, its CTA wording and its format for the platform.
 1. Storyboard first (say it in one short message): a 3-second hook, the product, 2–3 benefits, a call to action. Fit the length the user asked for (default 15–30 s) and the format of the project.
-2. Lay out the timeline: the user's media in order on the main track (clip.add), a title or scene per beat (text.add, or scene.create + scene.render with the motion-design rules), transitions between shots (transition.set).
-3. Voice-over: write the narration in the user's language and speak it with tts.speak (local TTS; pick a voice with voices.list when the user named one).
-4. Captions: caption.generate after the voice-over is placed.
-5. Music: if a music file is in the media, add it, beats.detect it, beats.align the cuts and audio.duck the music under the voice.
-6. project.get to check the result, then say what was built. Export only when the user asked.
+2. Lay out the timeline: the user's media in order on the main track (clip_add), a title or scene per beat (text_add, or scene_create + scene_render with the motion-design rules), transitions between shots (transition_set). When a shot is missing and an image source is set up, image_generate can make one (the user approves each prompt); otherwise use a full-frame scene.
+3. Voice-over: write the narration in the user's language and speak it with tts_speak (local TTS; pick a voice with voices_list when the user named one). Make the shots at least as long as the narration.
+4. Captions: caption_generate after the voice-over is placed.
+5. Music: if a music file is in the media, add it, beats_detect it, beats_align the cuts and audio_duck the music under the voice.
+6. project_get to check the result; with a kit, kit_check and fix what it reports. Say what was built. Export only when the user asked.
 Never invent product facts, prices or claims that are not in the brief.""",
     "talking-head-cut": """Clean up a talking-head recording:
-- Use speech.cut_fillers on each clip with speech: it transcribes locally and cuts filler words and long pauses at word boundaries. Pass extra filler words the user mentions.
-- Then project.get and report how much was removed. Do not cut by guessing times yourself.""",
+- Use speech_cut_fillers on each clip with speech: it transcribes locally and cuts filler words and long pauses at word boundaries. Pass extra filler words the user mentions.
+- Then project_get and report how much was removed. Do not cut by guessing times yourself.""",
     "bgm-align": """Fit the cuts to the music:
-- beats.detect the music clip's media, then beats.align with that period and phase (beats_per_cut 2 or 4 for slower edits).
-- audio.duck the music when there is a voice. project.get to confirm the cuts moved.""",
+- beats_detect the music clip's media, then beats_align with that period and phase (beats_per_cut 2 or 4 for slower edits).
+- audio_duck the music when there is a voice. project_get to confirm the cuts moved.""",
     "highlight": """Make a short version of a long video (highlight / long-to-short):
-- Read the transcript with caption.generate only if the user wants captions; otherwise ask the user what to keep or use clip.keep_ranges with stretches the user described.
-- Prefer complete sentences; aim for the length the user asked for (default 30–60 s), keeping the strongest hook first.
-- Use clip.keep_ranges on the source clip with the chosen stretches, then project.get and list what was kept.""",
+- Read what is said with speech_transcript (timeline times per sentence).
+- Pick complete sentences that carry the point; aim for the length the user asked for (default 30–60 s) and open on the strongest line as the hook.
+- clip_keep_ranges on the source clip with the chosen [start, end] stretches, then project_get and list what was kept. Add captions (caption_generate) when the user wants them.""",
 }
 
 #: Skills a step may name; anything else is refused.

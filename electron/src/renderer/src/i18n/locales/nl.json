@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "De LLM-aanbieder antwoordde niet. Controleer hem in Instellingen → LLM-aanbieders en probeer opnieuw.",
     "agent_error_too_large": "Dit gesprek is te lang om te versturen. Begin een nieuw gesprek.",
     "agent_error_bad_request": "De agent stuurde iets wat de editor niet kan gebruiken. Begin een nieuw gesprek en probeer opnieuw.",
-    "agent_error_generic": "De agent is gestopt: {{message}}"
+    "agent_error_generic": "De agent is gestopt: {{message}}",
+    "agent_image_title": "Afbeeldingsprompt versturen?",
+    "agent_image_local": "De agent wil een afbeelding van {{destination}} (op deze computer, ongeveer {{seconds}} s). Deze prompt wordt verstuurd:",
+    "agent_image_remote": "De agent wil een afbeelding van {{destination}}, een onlinedienst (ongeveer {{seconds}} s). Deze prompt wordt verstuurd:",
+    "agent_image_references": "Ook referentieafbeeldingen worden verstuurd: {{names}}",
+    "agent_image_send": "Versturen",
+    "agent_image_skip": "Niet versturen"
   },
   "promo": {
     "title": "Promovideo",

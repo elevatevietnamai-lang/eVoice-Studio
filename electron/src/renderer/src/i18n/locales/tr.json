@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM sağlayıcısı yanıt vermedi. Ayarlar → LLM Sağlayıcıları’ndan kontrol edip yeniden deneyin.",
     "agent_error_too_large": "Bu sohbet gönderilemeyecek kadar uzun. Yeni bir sohbet başlatın.",
     "agent_error_bad_request": "Ajan, düzenleyicinin kullanamayacağı bir şey gönderdi. Yeni sohbet başlatıp yeniden deneyin.",
-    "agent_error_generic": "Ajan durdu: {{message}}"
+    "agent_error_generic": "Ajan durdu: {{message}}",
+    "agent_image_title": "Görsel istemi gönderilsin mi?",
+    "agent_image_local": "Ajan {{destination}} üzerinden bir görsel istiyor (bu bilgisayarda, yaklaşık {{seconds}} sn). Gönderilecek istem:",
+    "agent_image_remote": "Ajan çevrim içi hizmet {{destination}} üzerinden bir görsel istiyor (yaklaşık {{seconds}} sn). Gönderilecek istem:",
+    "agent_image_references": "Referans görseller de gönderilir: {{names}}",
+    "agent_image_send": "Gönder",
+    "agent_image_skip": "Gönderme"
   },
   "promo": {
     "title": "Tanıtım videosu",

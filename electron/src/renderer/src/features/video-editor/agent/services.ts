@@ -11,6 +11,7 @@ import { getBridge } from '@/components/bridge';
 import { mixdownForSpeech } from '../engine';
 import { SHAPE_SIZE, type EditorMedia, type EditorProject, type ElementRef } from '../project';
 import { ToolError, type AgentServices, type TranscriptSegment } from './tools';
+import { httpImages, httpKits } from './kit';
 
 async function uploadMedia(file: File): Promise<EditorMedia> {
   const body = new FormData();
@@ -33,8 +34,13 @@ function onlyClip(project: EditorProject, ref: ElementRef): EditorProject {
 export function createAgentServices(options: {
   exportVideo: AgentServices['exportVideo'];
   language: () => string;
+  confirmImage: NonNullable<AgentServices['confirmImage']>;
 }): AgentServices {
   return {
+    kits: httpKits,
+    images: httpImages,
+    confirmImage: options.confirmImage,
+    aiMedia: new Set(),
     async transcribe(project, clip) {
       const sound = await mixdownForSpeech(clip ? onlyClip(project, clip) : project);
       if (!sound) throw new ToolError('no_sound');

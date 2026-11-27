@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "Der LLM-Anbieter hat nicht geantwortet. Prüfe ihn unter Einstellungen → LLM-Anbieter und versuche es erneut.",
     "agent_error_too_large": "Dieser Chat ist zu lang zum Senden. Starte einen neuen Chat.",
     "agent_error_bad_request": "Der Agent hat etwas gesendet, das der Editor nicht verwenden kann. Starte einen neuen Chat und versuche es erneut.",
-    "agent_error_generic": "Der Agent wurde angehalten: {{message}}"
+    "agent_error_generic": "Der Agent wurde angehalten: {{message}}",
+    "agent_image_title": "Bild-Prompt senden?",
+    "agent_image_local": "Der Agent möchte ein Bild von {{destination}} (auf diesem Computer, etwa {{seconds}} s). Dieser Prompt wird gesendet:",
+    "agent_image_remote": "Der Agent möchte ein Bild von {{destination}}, einem Onlinedienst (etwa {{seconds}} s). Dieser Prompt wird gesendet:",
+    "agent_image_references": "Auch gesendete Referenzbilder: {{names}}",
+    "agent_image_send": "Senden",
+    "agent_image_skip": "Nicht senden"
   },
   "promo": {
     "title": "Werbevideo",

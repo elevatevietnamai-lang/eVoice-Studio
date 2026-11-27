@@ -4459,7 +4459,13 @@
     "agent_error_provider_failed": "Il provider LLM non ha risposto. Controllalo in Impostazioni → Provider LLM e riprova.",
     "agent_error_too_large": "Questa chat è troppo lunga da inviare. Iniziane una nuova.",
     "agent_error_bad_request": "L’agente ha inviato qualcosa che l’editor non può usare. Inizia una nuova chat e riprova.",
-    "agent_error_generic": "L’agente si è fermato: {{message}}"
+    "agent_error_generic": "L’agente si è fermato: {{message}}",
+    "agent_image_title": "Inviare un prompt per l’immagine?",
+    "agent_image_local": "L’agente vuole un’immagine da {{destination}} (su questo computer, circa {{seconds}} s). Viene inviato questo prompt:",
+    "agent_image_remote": "L’agente vuole un’immagine da {{destination}}, un servizio online (circa {{seconds}} s). Viene inviato questo prompt:",
+    "agent_image_references": "Vengono inviate anche immagini di riferimento: {{names}}",
+    "agent_image_send": "Invia",
+    "agent_image_skip": "Non inviare"
   },
   "promo": {
     "title": "Video promozionale",

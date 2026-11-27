@@ -4459,7 +4459,13 @@
     "agent_error_provider_failed": "El proveedor de LLM no respondió. Revísalo en Ajustes → Proveedores de LLM y vuelve a intentarlo.",
     "agent_error_too_large": "Esta conversación es demasiado larga para enviarla. Empieza una nueva.",
     "agent_error_bad_request": "El agente envió algo que el editor no puede usar. Empieza una nueva conversación y vuelve a intentarlo.",
-    "agent_error_generic": "El agente se detuvo: {{message}}"
+    "agent_error_generic": "El agente se detuvo: {{message}}",
+    "agent_image_title": "¿Enviar una petición de imagen?",
+    "agent_image_local": "El agente quiere una imagen de {{destination}} (en este equipo, unos {{seconds}} s). Se envía esta petición:",
+    "agent_image_remote": "El agente quiere una imagen de {{destination}}, un servicio en línea (unos {{seconds}} s). Se envía esta petición:",
+    "agent_image_references": "También se envían imágenes de referencia: {{names}}",
+    "agent_image_send": "Enviar",
+    "agent_image_skip": "No enviar"
   },
   "promo": {
     "title": "Vídeo promocional",

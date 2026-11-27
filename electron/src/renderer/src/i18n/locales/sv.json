@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM-leverantören svarade inte. Kontrollera den i Inställningar → LLM-leverantörer och försök igen.",
     "agent_error_too_large": "Chatten är för lång för att skickas. Starta en ny chatt.",
     "agent_error_bad_request": "Agenten skickade något redigeraren inte kan använda. Starta en ny chatt och försök igen.",
-    "agent_error_generic": "Agenten stoppade: {{message}}"
+    "agent_error_generic": "Agenten stoppade: {{message}}",
+    "agent_image_title": "Skicka en bildprompt?",
+    "agent_image_local": "Agenten vill ha en bild från {{destination}} (på den här datorn, cirka {{seconds}} s). Den här prompten skickas:",
+    "agent_image_remote": "Agenten vill ha en bild från {{destination}}, en onlinetjänst (cirka {{seconds}} s). Den här prompten skickas:",
+    "agent_image_references": "Referensbilder skickas också: {{names}}",
+    "agent_image_send": "Skicka",
+    "agent_image_skip": "Skicka inte"
   },
   "promo": {
     "title": "Reklamvideo",

@@ -18,6 +18,7 @@ import { ApiError, apiJson, describeError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { runTurn, type AgentMessage } from './agent/loop';
 import type { ToolContext, ToolOutcome } from './agent/tools';
+import type { ImagePreview } from './agent/kit';
 
 export interface AgentProvider {
   ready: boolean;
@@ -61,7 +62,16 @@ function summarize(outcome: ToolOutcome): string {
   return parts.join(' ');
 }
 
-export function AgentPanel({ hooks, disabled }: { hooks: AgentTurnHooks; disabled: boolean }) {
+export function AgentPanel({
+  hooks,
+  disabled,
+  confirmImage,
+}: {
+  hooks: AgentTurnHooks;
+  disabled: boolean;
+  /** Set here: asks the user before an image prompt is sent to the image source. */
+  confirmImage: React.MutableRefObject<(preview: ImagePreview) => Promise<boolean>>;
+}) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState<AgentProvider | null>(null);
@@ -74,6 +84,23 @@ export function AgentPanel({ hooks, disabled }: { hooks: AgentTurnHooks; disable
   const history = useRef<AgentMessage[]>([]);
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLOListElement>(null);
+  const [asking, setAsking] = useState<{ preview: ImagePreview; answer: (yes: boolean) => void } | null>(null);
+  useEffect(() => {
+    confirmImage.current = (preview) =>
+      new Promise<boolean>((resolve) => {
+        setOpen(true);
+        setAsking({
+          preview,
+          answer: (yes) => {
+            setAsking(null);
+            resolve(yes);
+          },
+        });
+      });
+    return () => {
+      confirmImage.current = async () => false;
+    };
+  }, [confirmImage]);
 
   const check = async () => {
     setChecking(true);
@@ -233,6 +260,30 @@ export function AgentPanel({ hooks, disabled }: { hooks: AgentTurnHooks; disable
                 </li>
               ))}
             </ol>
+          )}
+          {asking && (
+            <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-md border border-border p-2 text-xs">
+              <p className="font-medium">
+                {t(asking.preview.local ? 'editor.agent_image_local' : 'editor.agent_image_remote', {
+                  destination: asking.preview.destination,
+                  seconds: Math.round(asking.preview.estimate_seconds),
+                })}
+              </p>
+              <p className="max-h-24 overflow-y-auto whitespace-pre-wrap text-muted-foreground">{asking.preview.prompt}</p>
+              {asking.preview.references.length > 0 && (
+                <p className="text-muted-foreground">
+                  {t('editor.agent_image_references', { names: asking.preview.references.map((item) => item.name).join(', ') })}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Button size="xs" onClick={() => asking.answer(true)}>
+                  {t('editor.agent_image_send')}
+                </Button>
+                <Button size="xs" variant="outline" onClick={() => asking.answer(false)}>
+                  {t('editor.agent_image_skip')}
+                </Button>
+              </div>
+            </div>
           )}
           <div className="flex flex-wrap gap-1" role="group" aria-label={t('editor.agent_skill')}>
             {[AUTO, ...provider.skills].map((id) => (

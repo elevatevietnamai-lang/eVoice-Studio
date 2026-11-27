@@ -4463,7 +4463,13 @@
     "agent_error_provider_failed": "Dostawca LLM nie odpowiedział. Sprawdź go w Ustawienia → Dostawcy LLM i spróbuj ponownie.",
     "agent_error_too_large": "Ta rozmowa jest za długa do wysłania. Zacznij nową.",
     "agent_error_bad_request": "Agent wysłał coś, czego edytor nie może użyć. Zacznij nową rozmowę i spróbuj ponownie.",
-    "agent_error_generic": "Agent się zatrzymał: {{message}}"
+    "agent_error_generic": "Agent się zatrzymał: {{message}}",
+    "agent_image_title": "Wysłać prompt obrazu?",
+    "agent_image_local": "Agent chce obraz z {{destination}} (na tym komputerze, ok. {{seconds}} s). Zostanie wysłany ten prompt:",
+    "agent_image_remote": "Agent chce obraz z {{destination}}, usługi online (ok. {{seconds}} s). Zostanie wysłany ten prompt:",
+    "agent_image_references": "Wysłane zostaną też obrazy referencyjne: {{names}}",
+    "agent_image_send": "Wyślij",
+    "agent_image_skip": "Nie wysyłaj"
   },
   "promo": {
     "title": "Film reklamowy",

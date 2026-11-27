@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM 공급자가 응답하지 않았습니다. 설정 → LLM 공급자에서 확인하고 다시 시도하세요.",
     "agent_error_too_large": "이 대화는 너무 길어 보낼 수 없습니다. 새 대화를 시작하세요.",
     "agent_error_bad_request": "에이전트가 편집기에서 쓸 수 없는 것을 보냈습니다. 새 대화를 시작해 다시 시도하세요.",
-    "agent_error_generic": "에이전트가 멈췄습니다: {{message}}"
+    "agent_error_generic": "에이전트가 멈췄습니다: {{message}}",
+    "agent_image_title": "이미지 프롬프트를 보낼까요?",
+    "agent_image_local": "에이전트가 {{destination}}(이 컴퓨터, 약 {{seconds}}초)에서 이미지를 만들려고 합니다. 보낼 프롬프트:",
+    "agent_image_remote": "에이전트가 온라인 서비스 {{destination}}(약 {{seconds}}초)에서 이미지를 만들려고 합니다. 보낼 프롬프트:",
+    "agent_image_references": "참조 이미지도 전송됩니다: {{names}}",
+    "agent_image_send": "보내기",
+    "agent_image_skip": "보내지 않기"
   },
   "promo": {
     "title": "홍보 영상",

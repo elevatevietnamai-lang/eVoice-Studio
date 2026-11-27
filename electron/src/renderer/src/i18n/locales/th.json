@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "ผู้ให้บริการ LLM ไม่ตอบ ตรวจสอบที่ การตั้งค่า → ผู้ให้บริการ LLM แล้วลองอีกครั้ง",
     "agent_error_too_large": "บทสนทนานี้ยาวเกินจะส่ง เริ่มแชตใหม่",
     "agent_error_bad_request": "เอเจนต์ส่งข้อมูลที่ตัวแก้ไขใช้ไม่ได้ เริ่มแชตใหม่แล้วลองอีกครั้ง",
-    "agent_error_generic": "เอเจนต์หยุดทำงาน: {{message}}"
+    "agent_error_generic": "เอเจนต์หยุดทำงาน: {{message}}",
+    "agent_image_title": "ส่งพรอมต์สร้างภาพหรือไม่",
+    "agent_image_local": "เอเจนต์ต้องการภาพจาก {{destination}} (บนเครื่องนี้ ประมาณ {{seconds}} วินาที) จะส่งพรอมต์นี้:",
+    "agent_image_remote": "เอเจนต์ต้องการภาพจาก {{destination}} ซึ่งเป็นบริการออนไลน์ (ประมาณ {{seconds}} วินาที) จะส่งพรอมต์นี้:",
+    "agent_image_references": "จะส่งภาพอ้างอิงด้วย: {{names}}",
+    "agent_image_send": "ส่ง",
+    "agent_image_skip": "ไม่ส่ง"
   },
   "promo": {
     "title": "วิดีโอโปรโมต",

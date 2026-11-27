@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "LLM प्रदाता ने जवाब नहीं दिया। सेटिंग्स → LLM प्रदाता में जाँचें और फिर कोशिश करें।",
     "agent_error_too_large": "यह बातचीत भेजने के लिए बहुत लंबी है। नई बातचीत शुरू करें।",
     "agent_error_bad_request": "एजेंट ने कुछ ऐसा भेजा जिसे एडिटर उपयोग नहीं कर सका। नई बातचीत शुरू करके फिर कोशिश करें।",
-    "agent_error_generic": "एजेंट रुक गया: {{message}}"
+    "agent_error_generic": "एजेंट रुक गया: {{message}}",
+    "agent_image_title": "इमेज प्रॉम्प्ट भेजें?",
+    "agent_image_local": "एजेंट {{destination}} से एक इमेज चाहता है (इसी कंप्यूटर पर, लगभग {{seconds}} से.)। यह प्रॉम्प्ट भेजा जाएगा:",
+    "agent_image_remote": "एजेंट ऑनलाइन सेवा {{destination}} से एक इमेज चाहता है (लगभग {{seconds}} से.)। यह प्रॉम्प्ट भेजा जाएगा:",
+    "agent_image_references": "संदर्भ इमेज भी भेजी जाएँगी: {{names}}",
+    "agent_image_send": "भेजें",
+    "agent_image_skip": "न भेजें"
   },
   "promo": {
     "title": "प्रोमो वीडियो",

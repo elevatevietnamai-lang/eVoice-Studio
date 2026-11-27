@@ -4457,7 +4457,13 @@
     "agent_error_provider_failed": "Nhà cung cấp LLM không trả lời. Kiểm tra trong Cài đặt → Nhà cung cấp LLM rồi thử lại.",
     "agent_error_too_large": "Cuộc trò chuyện quá dài để gửi. Hãy bắt đầu cuộc trò chuyện mới.",
     "agent_error_bad_request": "Agent gửi dữ liệu editor không dùng được. Hãy bắt đầu cuộc trò chuyện mới và thử lại.",
-    "agent_error_generic": "Agent dừng lại: {{message}}"
+    "agent_error_generic": "Agent dừng lại: {{message}}",
+    "agent_image_title": "Gửi prompt tạo ảnh?",
+    "agent_image_local": "Agent muốn tạo ảnh bằng {{destination}} (trên máy này, khoảng {{seconds}} giây). Prompt sau sẽ được gửi:",
+    "agent_image_remote": "Agent muốn tạo ảnh bằng {{destination}}, một dịch vụ trực tuyến (khoảng {{seconds}} giây). Prompt sau sẽ được gửi:",
+    "agent_image_references": "Ảnh tham chiếu cũng được gửi: {{names}}",
+    "agent_image_send": "Gửi",
+    "agent_image_skip": "Không gửi"
   },
   "promo": {
     "title": "Video quảng cáo",

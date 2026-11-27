@@ -4463,7 +4463,13 @@
     "agent_error_provider_failed": "Постачальник LLM не відповів. Перевірте його в Налаштування → Постачальники LLM і спробуйте ще.",
     "agent_error_too_large": "Цей чат задовгий для надсилання. Почніть новий.",
     "agent_error_bad_request": "Агент надіслав те, що редактор не може використати. Почніть новий чат і спробуйте ще.",
-    "agent_error_generic": "Агент зупинився: {{message}}"
+    "agent_error_generic": "Агент зупинився: {{message}}",
+    "agent_image_title": "Надіслати запит на зображення?",
+    "agent_image_local": "Агент хоче зображення з {{destination}} (на цьому комп’ютері, близько {{seconds}} с). Буде надіслано запит:",
+    "agent_image_remote": "Агент хоче зображення з {{destination}} — онлайн-сервісу (близько {{seconds}} с). Буде надіслано запит:",
+    "agent_image_references": "Також буде надіслано зразки: {{names}}",
+    "agent_image_send": "Надіслати",
+    "agent_image_skip": "Не надсилати"
   },
   "promo": {
     "title": "Рекламне відео",

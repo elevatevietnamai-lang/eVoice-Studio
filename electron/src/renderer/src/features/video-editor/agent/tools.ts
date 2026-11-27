@@ -28,6 +28,7 @@ import {
 import { MAX_TRANSITION_SECONDS, TRANSITIONS } from '../transitions';
 import { DEFAULT_FILLERS, alignToBeats, keepRanges, speechKeepRanges, type Range, type TimedWord } from './cuts';
 import { describeChange, projectView } from './view';
+import { kitBrief, projectDescriptor, type ImagePreview, type ImageSource, type KitProvider } from './kit';
 
 export interface TranscriptSegment extends CaptionSegment {
   words?: TimedWord[];
@@ -55,6 +56,14 @@ export interface AgentServices {
   renderScene(id: string, shape: 'overlay' | 'shot', project: EditorProject): Promise<EditorMedia>;
   /** Exports with the user's save dialog; resolves whether a file was saved. */
   exportVideo(project: EditorProject): Promise<{ saved: boolean }>;
+  /** Channel Kits (docs/electron-channel-kit.md); absent in builds without them. */
+  kits?: KitProvider;
+  /** The image source the user picked in Settings; absent when there is none. */
+  images?: ImageSource;
+  /** Asks the user before an image prompt leaves for the image source. */
+  confirmImage?(preview: ImagePreview): Promise<boolean>;
+  /** Media made by an image source in this session, so kit checks see AI content. */
+  aiMedia?: Set<string>;
 }
 
 export class ToolError extends Error {
@@ -430,6 +439,24 @@ const TOOLS: ToolSpec[] = [
     }),
   },
   {
+    name: 'speech.transcript',
+    description: "Read what is said (local speech engine): sentences with their timeline times, for picking highlights. Pass clip_id for one clip, or nothing for the whole project's sound.",
+    properties: { clip_id: clipId },
+    read: true,
+    run: async (args, project, ctx) => {
+      const ref = args.clip_id === undefined ? undefined : clipRef(project, args);
+      const segments = await ctx.services.transcribe(project, ref);
+      return {
+        result: {
+          segments: segments
+            .filter((segment) => segment.start !== null && segment.text.trim())
+            .slice(0, 400)
+            .map((segment) => ({ start: segment.start, end: segment.end, text: segment.text.slice(0, 400) })),
+        },
+      };
+    },
+  },
+  {
     name: 'speech.cut_fillers',
     description: 'Talking-head cut: transcribe one clip with the local speech engine and cut filler words and long pauses using per-word timings.',
     properties: {
@@ -455,6 +482,81 @@ const TOOLS: ToolSpec[] = [
       const before = secondsOf(clip.duration);
       const result = keepRanges(project, ref, ranges);
       return { project: result.project, result: { kept_clip_ids: result.kept.map((item) => item.elementId), removed_seconds: Math.round((before - ranges.reduce((sum, [a, b]) => sum + b - a, 0)) * 100) / 100 } };
+    },
+  },
+  {
+    name: 'kit.list',
+    description: "List the user's Channel Kits (brand rules: colours, fonts, voice, formats).",
+    properties: {},
+    read: true,
+    run: async (_args, _project, ctx) => {
+      if (!ctx.services.kits) throw new ToolError('unavailable', 'no Channel Kits in this build');
+      return { result: { kits: (await ctx.services.kits.list()).slice(0, 50) } };
+    },
+  },
+  {
+    name: 'kit.get',
+    description: 'Read a Channel Kit before writing a script or building scenes: palette, fonts, brand voice, characters, CTAs, formats, captions and legal lines. Use only its colours and fonts.',
+    properties: { kit_id: { type: 'string' } },
+    required: ['kit_id'],
+    read: true,
+    run: async (args, _project, ctx) => {
+      if (!ctx.services.kits) throw new ToolError('unavailable', 'no Channel Kits in this build');
+      return { result: kitBrief(await ctx.services.kits.get(str(args, 'kit_id'))) };
+    },
+  },
+  {
+    name: 'kit.check',
+    description: 'Check the project against a Channel Kit (colours, fonts, safe area, CTA, disclaimer, AI label, voice). Fix what it reports before export.',
+    properties: { kit_id: { type: 'string' }, platform: { type: 'string', description: 'tiktok, reels, shorts or youtube' } },
+    required: ['kit_id'],
+    read: true,
+    run: async (args, project, ctx) => {
+      if (!ctx.services.kits) throw new ToolError('unavailable', 'no Channel Kits in this build');
+      const descriptor = projectDescriptor(project, { platform: typeof args.platform === 'string' ? args.platform : null, aiMedia: ctx.services.aiMedia });
+      return { result: await ctx.services.kits.check(str(args, 'kit_id'), descriptor) };
+    },
+  },
+  {
+    name: 'image.generate',
+    description: "Make an illustration with the user's image source (asked first; the user sees the prompt and where it goes) and place it with a slow zoom. Without an image source, use the media, text and scenes you have.",
+    properties: {
+      prompt: { type: 'string' },
+      kit_id: { type: 'string' },
+      transparent: { type: 'boolean' },
+      start: seconds,
+      duration: { type: 'number' },
+      placement: { type: 'string', enum: ['main', 'overlay'] },
+    },
+    required: ['prompt'],
+    run: async (args, project, ctx, dry) => {
+      const { images, confirmImage } = ctx.services;
+      if (!images || !confirmImage) throw new ToolError('unavailable', 'no image source is set up');
+      const shape = project.shape === 'vertical' ? 'portrait' : project.shape === 'square' ? 'square' : 'landscape';
+      const request = {
+        prompt: str(args, 'prompt', { max: 2000 }),
+        ...(typeof args.kit_id === 'string' ? { kit_id: args.kit_id } : {}),
+        transparent: args.transparent === true,
+        size: shape as 'portrait' | 'square' | 'landscape',
+      };
+      const placement = pick(args, 'placement', ['main', 'overlay'] as const, 'main');
+      const start = num(args, 'start', { min: 0, fallback: placement === 'main' ? projectSeconds(project) : 0 });
+      if (dry) return { result: { would: `ask the user, then generate an image and place it at ${start}s` } };
+      const preview = await images.preview(request);
+      if (!(await confirmImage(preview))) throw new ToolError('declined', 'the user did not send the prompt');
+      const media = await images.generate(preview, request);
+      ctx.services.aiMedia?.add(media.id);
+      const placed = insertMedia(project, media, start, placement);
+      let next = placed.project;
+      const clip = element(next, placed.ref);
+      const from = secondsOf(clip.startTime);
+      const length = num(args, 'duration', { min: 0.5, max: 60, fallback: 3 });
+      next = trimElement(next, placed.ref, 'end', from + length);
+      for (const path of KEYFRAME_PROPERTIES.scale) {
+        next = setKeyframe(next, placed.ref, path, from, 1);
+        next = setKeyframe(next, placed.ref, path, from + length, 1.08);
+      }
+      return { project: next, result: { clip_id: placed.ref.elementId, media_id: media.id } };
     },
   },
   {
