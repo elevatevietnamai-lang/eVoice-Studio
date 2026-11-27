@@ -4240,7 +4240,7 @@
     "cancel": "Batal",
     "export_saved": "Video disimpan.",
     "problem_empty": "Tambahkan sesuatu ke linimasa dulu.",
-    "problem_too_long": "Video paling lama 5 menit.",
+    "problem_too_long": "Video maksimal berdurasi {{minutes}} menit.",
     "dismiss": "Tutup",
     "preview": "Pratinjau",
     "properties": "Properti",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "Timeline proyek akan dihapus. File yang diimpor tetap ada karena proyek lain mungkin memakainya.",
     "delete_label": "Hapus",
     "project_copy_name": "{{name}} (salinan)",
-    "save_failed": "Proyek tidak dapat disimpan. Penyimpanan mungkin penuh: hapus proyek yang tidak lagi diperlukan.",
+    "save_failed": "Proyek tidak dapat disimpan ke disk. Suntingan Anda tetap terbuka di sini; kosongkan ruang disk atau lakukan suntingan lain untuk menyimpan lagi.",
     "transition": "Transisi ke klip berikutnya",
     "transition_hint": "Dua klip saling tumpang tindih selama transisi, jadi video menjadi lebih pendek sepanjang transisi.",
     "transition_none": "Tidak ada",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Templat mencoba mengakses internet, jadi hasilnya dibuang.",
     "title_error_logo_missing": "Logo tidak dapat dibaca. Impor lagi.",
     "title_error_logo_too_large": "Logo lebih besar dari 20 MB.",
-    "title_error_invalid_input": "Beberapa pengaturan judul tidak valid."
+    "title_error_invalid_input": "Beberapa pengaturan judul tidak valid.",
+    "loading": "Membuka proyek…",
+    "load_failed": "Proyek tidak dapat dibaca: {{message}}",
+    "load_retry": "Coba lagi"
   },
   "promo": {
     "title": "Video promosi",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-50%",
     "scene_default_ticker": "Gratis ongkir untuk semua pesanan  •  Produk baru tiap minggu",
     "scene_default_ticker_tag": "Hari ini",
-    "scene_default_cta_sub": "Tautan di bio"
+    "scene_default_cta_sub": "Tautan di bio",
+    "open_in_editor": "Buka di editor",
+    "open_in_editor_hint": "Menyalin draf ini ke proyek editor video baru: shot, musik, narasi, judul, dan logo. Transisi flash, circle, dan blur dibuka sebagai fade.",
+    "open_in_editor_failed": "Draf tidak dapat dibuka di editor: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

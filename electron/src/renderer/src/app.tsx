@@ -116,12 +116,13 @@ export function App() {
     const app = getBridge()?.app;
     if (!app?.onPersistenceFlush) return;
     return app.onPersistenceFlush(async () => {
-      const [{ flushLongformSessionPersistence }, { projectLibrary }] = await Promise.all([
+      const [{ flushLongformSessionPersistence }, { projectLibrary }, { flushEditorSaves }] = await Promise.all([
         import('@/features/longform/longform-session'),
         import('@/features/longform/project-library'),
+        import('@/features/video-editor/disk-library'),
       ]);
       flushLongformSessionPersistence();
-      await projectLibrary.flush();
+      await Promise.all([projectLibrary.flush(), flushEditorSaves()]);
     });
   }, []);
   return (

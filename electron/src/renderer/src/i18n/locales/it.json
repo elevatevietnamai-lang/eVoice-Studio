@@ -4242,7 +4242,7 @@
     "cancel": "Annulla",
     "export_saved": "Video salvato.",
     "problem_empty": "Aggiungi prima qualcosa alla timeline.",
-    "problem_too_long": "Il video può durare al massimo 5 minuti.",
+    "problem_too_long": "Il video può durare al massimo {{minutes}} minuti.",
     "dismiss": "Chiudi",
     "preview": "Anteprima",
     "properties": "Proprietà",
@@ -4330,7 +4330,7 @@
     "project_delete_body": "La timeline del progetto viene rimossa. I file importati restano, perché altri progetti potrebbero usarli.",
     "delete_label": "Elimina",
     "project_copy_name": "{{name}} (copia)",
-    "save_failed": "Impossibile salvare il progetto. Lo spazio potrebbe essere pieno: elimina i progetti che non ti servono più.",
+    "save_failed": "Impossibile salvare il progetto su disco. Le modifiche restano aperte qui; libera spazio o fai un’altra modifica per salvare di nuovo.",
     "transition": "Transizione alla clip successiva",
     "transition_hint": "Le due clip si sovrappongono durante la transizione, quindi il video si accorcia della sua durata.",
     "transition_none": "Nessuna",
@@ -4422,7 +4422,10 @@
     "title_error_network_blocked": "Il modello ha tentato di accedere a internet, quindi il risultato è stato scartato.",
     "title_error_logo_missing": "Impossibile leggere il logo. Importalo di nuovo.",
     "title_error_logo_too_large": "Il logo supera i 20 MB.",
-    "title_error_invalid_input": "Alcune impostazioni del titolo non sono valide."
+    "title_error_invalid_input": "Alcune impostazioni del titolo non sono valide.",
+    "loading": "Apertura del progetto…",
+    "load_failed": "Impossibile leggere i progetti: {{message}}",
+    "load_retry": "Riprova"
   },
   "promo": {
     "title": "Video promozionale",
@@ -4705,7 +4708,10 @@
     "scene_default_badge": "-40%",
     "scene_default_ticker": "Spedizione gratuita su ogni ordine  •  Novità ogni settimana",
     "scene_default_ticker_tag": "Oggi",
-    "scene_default_cta_sub": "Link nella bio"
+    "scene_default_cta_sub": "Link nella bio",
+    "open_in_editor": "Apri nell’editor",
+    "open_in_editor_hint": "Copia questa bozza in un nuovo progetto dell’editor video: riprese, musica, narrazione, titoli e logo. Le transizioni flash, cerchio e sfocatura si aprono come dissolvenza.",
+    "open_in_editor_failed": "Impossibile aprire la bozza nell’editor: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

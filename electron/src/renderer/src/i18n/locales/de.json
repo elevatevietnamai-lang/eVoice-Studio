@@ -4240,7 +4240,7 @@
     "cancel": "Abbrechen",
     "export_saved": "Video gespeichert.",
     "problem_empty": "Füge zuerst etwas zur Zeitleiste hinzu.",
-    "problem_too_long": "Das Video darf höchstens 5 Minuten lang sein.",
+    "problem_too_long": "Das Video darf höchstens {{minutes}} Minuten lang sein.",
     "dismiss": "Schließen",
     "preview": "Vorschau",
     "properties": "Eigenschaften",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "Die Zeitleiste des Projekts wird entfernt. Importierte Dateien bleiben erhalten, da andere Projekte sie nutzen können.",
     "delete_label": "Löschen",
     "project_copy_name": "{{name}} (Kopie)",
-    "save_failed": "Das Projekt konnte nicht gespeichert werden. Der Speicher ist möglicherweise voll: Lösche Projekte, die du nicht mehr brauchst.",
+    "save_failed": "Das Projekt konnte nicht auf dem Datenträger gespeichert werden. Deine Änderungen bleiben hier geöffnet; schaffe Speicherplatz oder bearbeite weiter, um erneut zu speichern.",
     "transition": "Übergang zum nächsten Clip",
     "transition_hint": "Die beiden Clips überlappen sich für den Übergang, daher wird das Video um seine Länge kürzer.",
     "transition_none": "Keiner",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Die Vorlage wollte ins Internet, daher wurde das Ergebnis verworfen.",
     "title_error_logo_missing": "Das Logo konnte nicht gelesen werden. Importiere es erneut.",
     "title_error_logo_too_large": "Das Logo ist größer als 20 MB.",
-    "title_error_invalid_input": "Einige Titeleinstellungen sind ungültig."
+    "title_error_invalid_input": "Einige Titeleinstellungen sind ungültig.",
+    "loading": "Projekt wird geöffnet…",
+    "load_failed": "Die Projekte konnten nicht gelesen werden: {{message}}",
+    "load_retry": "Erneut versuchen"
   },
   "promo": {
     "title": "Werbevideo",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-40 %",
     "scene_default_ticker": "Kostenloser Versand für jede Bestellung  •  Jede Woche neue Artikel",
     "scene_default_ticker_tag": "Heute",
-    "scene_default_cta_sub": "Link in der Bio"
+    "scene_default_cta_sub": "Link in der Bio",
+    "open_in_editor": "Im Editor öffnen",
+    "open_in_editor_hint": "Kopiert diesen Entwurf in ein neues Videoeditor-Projekt: Einstellungen, Musik, Sprecher, Titel und Logo. Blitz-, Kreis- und Unschärfe-Übergänge werden als Überblendung geöffnet.",
+    "open_in_editor_failed": "Der Entwurf konnte nicht im Editor geöffnet werden: {{message}}"
   },
   "appMenu": {
     "menu": "Menü",

@@ -4240,7 +4240,7 @@
     "cancel": "Avbryt",
     "export_saved": "Videon sparades.",
     "problem_empty": "Lägg först till något på tidslinjen.",
-    "problem_too_long": "Videon får vara högst 5 minuter lång.",
+    "problem_too_long": "Videon får vara högst {{minutes}} minuter lång.",
     "dismiss": "Stäng",
     "preview": "Förhandsvisning",
     "properties": "Egenskaper",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "Projektets tidslinje tas bort. Importerade filer finns kvar eftersom andra projekt kan använda dem.",
     "delete_label": "Ta bort",
     "project_copy_name": "{{name}} (kopia)",
-    "save_failed": "Projektet kunde inte sparas. Lagringen kan vara full: ta bort projekt du inte längre behöver.",
+    "save_failed": "Projektet kunde inte sparas på disken. Dina ändringar är fortfarande öppna här; frigör utrymme eller gör en ny ändring för att spara igen.",
     "transition": "Övergång till nästa klipp",
     "transition_hint": "Klippen överlappar under övergången, så videon blir kortare med dess längd.",
     "transition_none": "Ingen",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Mallen försökte nå internet, så resultatet kastades.",
     "title_error_logo_missing": "Logotypen kunde inte läsas. Importera den igen.",
     "title_error_logo_too_large": "Logotypen är större än 20 MB.",
-    "title_error_invalid_input": "Vissa titelinställningar är ogiltiga."
+    "title_error_invalid_input": "Vissa titelinställningar är ogiltiga.",
+    "loading": "Öppnar projektet…",
+    "load_failed": "Projekten kunde inte läsas: {{message}}",
+    "load_retry": "Försök igen"
   },
   "promo": {
     "title": "Reklamvideo",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-40 %",
     "scene_default_ticker": "Fri frakt på alla beställningar  •  Nyheter varje vecka",
     "scene_default_ticker_tag": "I dag",
-    "scene_default_cta_sub": "Länk i bion"
+    "scene_default_cta_sub": "Länk i bion",
+    "open_in_editor": "Öppna i redigeraren",
+    "open_in_editor_hint": "Kopierar utkastet till ett nytt projekt i videoredigeraren: klipp, musik, berättarröst, titlar och logotyp. Blixt-, cirkel- och oskärpeövergångar öppnas som toning.",
+    "open_in_editor_failed": "Utkastet kunde inte öppnas i redigeraren: {{message}}"
   },
   "appMenu": {
     "menu": "Meny",

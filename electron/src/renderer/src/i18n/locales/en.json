@@ -4240,7 +4240,7 @@
     "cancel": "Cancel",
     "export_saved": "Video saved.",
     "problem_empty": "Add something to the timeline first.",
-    "problem_too_long": "The video can last at most 5 minutes.",
+    "problem_too_long": "The video can last at most {{minutes}} minutes.",
     "dismiss": "Dismiss",
     "preview": "Preview",
     "properties": "Properties",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "The project's timeline is removed. Imported files stay, since other projects may use them.",
     "delete_label": "Delete",
     "project_copy_name": "{{name}} (copy)",
-    "save_failed": "The project could not be saved. Storage may be full: delete projects you no longer need.",
+    "save_failed": "The project could not be saved to disk. Your edits stay open here; free some disk space or try another edit to save again.",
     "transition": "Transition to the next clip",
     "transition_hint": "The two clips overlap for the transition, so the video gets shorter by its length.",
     "transition_none": "None",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "The template tried to reach the internet, so the render was discarded.",
     "title_error_logo_missing": "The logo could not be read. Import it again.",
     "title_error_logo_too_large": "The logo is larger than 20 MB.",
-    "title_error_invalid_input": "Some title settings are not valid."
+    "title_error_invalid_input": "Some title settings are not valid.",
+    "loading": "Opening the project…",
+    "load_failed": "The projects could not be read: {{message}}",
+    "load_retry": "Try again"
   },
   "promo": {
     "title": "Promo video",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-40%",
     "scene_default_ticker": "Free shipping on every order  •  New arrivals every week",
     "scene_default_ticker_tag": "Today",
-    "scene_default_cta_sub": "Link in bio"
+    "scene_default_cta_sub": "Link in bio",
+    "open_in_editor": "Open in editor",
+    "open_in_editor_hint": "Copies this draft to a new video editor project: shots, music, narration, titles and the logo. Flash, circle and blur transitions open as a fade.",
+    "open_in_editor_failed": "Could not open the draft in the editor: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

@@ -31,29 +31,27 @@ import { resolveNumberAtTime } from '@/lib/opencut/vendor/animation/values';
 import { cn } from '@/lib/utils';
 import { EditorTimeline } from './editor-timeline';
 import { MediaBin } from './media-bin';
+import type { Library, OpenProject } from './library';
 import {
-  createProject,
-  deleteProject,
-  duplicateProject,
-  openProject,
-  readLibrary,
-  readProject,
-  renameProject,
-  saveLibraryProject,
-  type Library,
-  type OpenProject,
-} from './library';
+  createOnDisk,
+  createSaver,
+  diskStore,
+  duplicateOnDisk,
+  migrateBrowserProjects,
+  openOnDisk,
+  trackSaver,
+} from './disk-library';
 import { ProjectLibrary } from './project-library';
 import { AnimatedTitleDialog } from './animated-title';
 import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
 import { formatTime, record, redo, undo, type History } from './format';
 import {
+  MAX_EXPORT_SECONDS,
   SHAPE_SIZE,
   allTracks,
   findElement,
   projectSeconds,
-  safeStorage,
   secondsOf,
   ticks,
   type EditorMedia,
@@ -111,11 +109,62 @@ function Notice({ message, tone, onDismiss }: { message: string | null; tone: 'e
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
+/**
+ * Opens the editor on the project it was last showing, read from disk. The
+ * first time, projects kept in browser storage by earlier releases are
+ * copied to disk.
+ */
 export function VideoEditorPage() {
   const { t } = useTranslation();
-  const [library, setLibrary] = useState<Library>(() => readLibrary());
+  const [loaded, setLoaded] = useState<{ library: Library; opened: OpenProject } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailure(null);
+    void (async () => {
+      try {
+        await migrateBrowserProjects(diskStore).catch(() => undefined);
+        const result = await openOnDisk(diskStore);
+        if (live) setLoaded(result);
+      } catch (cause) {
+        if (live) setFailure(describeError(cause));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  if (loaded) return <EditorWorkspace initial={loaded} />;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <WorkspaceHeader>
+        <h1 className="text-sm font-medium">{t('editor.title')}</h1>
+      </WorkspaceHeader>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground" role="status">
+        {failure ? (
+          <>
+            <p className="text-destructive">{t('editor.load_failed', { message: failure })}</p>
+            <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+              {t('editor.load_retry')}
+            </Button>
+          </>
+        ) : (
+          <span className="flex items-center gap-2">
+            <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            {t('editor.loading')}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EditorWorkspace({ initial }: { initial: { library: Library; opened: OpenProject } }) {
+  const { t } = useTranslation();
+  const [library, setLibrary] = useState<Library>(initial.library);
   // The open project carries its id, so a save always lands on the project it came from.
-  const [doc, setDoc] = useState<OpenProject>(() => openProject().opened);
+  const [doc, setDoc] = useState<OpenProject>(initial.opened);
   const project = doc.project;
   const setProject = useCallback((next: EditorProject) => setDoc((current) => ({ ...current, project: next })), []);
   const [history, setHistory] = useState<History<EditorProject>>({ past: [], future: [] });
@@ -144,11 +193,27 @@ export function VideoEditorPage() {
   const busy = exporting !== null;
 
   const [saveFailed, setSaveFailed] = useState(false);
+  const saver = useRef<ReturnType<typeof createSaver> | null>(null);
+  saver.current ??= createSaver(diskStore, (saved) => {
+    if (saved) setLibrary(saved);
+    setSaveFailed(!saved);
+  });
+  // A project just read from disk needs no save.
+  const unchanged = useRef(doc);
   useEffect(() => {
-    const result = saveLibraryProject(safeStorage(), doc);
-    setLibrary(result.library);
-    setSaveFailed(!result.saved);
+    if (doc !== unchanged.current) saver.current!.save(doc);
   }, [doc]);
+  useEffect(() => {
+    const current = saver.current!;
+    const untrack = trackSaver(current);
+    const onUnload = () => void current.flush();
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      untrack();
+      void current.flush();
+    };
+  }, []);
   useEffect(() => {
     player.current?.setProject(project).catch((cause) => setError(describeError(cause)));
   }, [project]);
@@ -196,6 +261,7 @@ export function VideoEditorPage() {
     player.current?.pause();
     merge.current = null;
     latest.current = opened.project;
+    unchanged.current = opened;
     setDoc(opened);
     setLibrary(next);
     setHistory({ past: [], future: [] });
@@ -205,31 +271,51 @@ export function VideoEditorPage() {
     player.current?.show(0);
     setPlayhead(0);
   };
+  /** Runs a library action after pending saves land; a failure shows instead of losing the edit. */
+  const libraryTask = (task: () => Promise<void>) => {
+    void (async () => {
+      try {
+        await saver.current!.flush();
+        await task();
+      } catch (cause) {
+        setError(describeError(cause));
+      }
+    })();
+  };
   const libraryActions = {
     open: (id: string) => {
       if (id === doc.id) return;
-      const result = openProject(safeStorage(), id);
-      switchTo(result.opened, result.library);
+      libraryTask(async () => {
+        const result = await openOnDisk(diskStore, id);
+        switchTo(result.opened, result.library);
+      });
     },
-    create: () => {
-      const result = createProject(safeStorage());
-      switchTo(result.opened, result.library);
-    },
+    create: () =>
+      libraryTask(async () => {
+        const result = await createOnDisk(diskStore);
+        switchTo(result.opened, result.library);
+      }),
     rename: (id: string, name: string) => {
-      if (id === doc.id) apply((current) => ({ ...current, name }));
-      else setLibrary(renameProject(safeStorage(), id, name));
+      if (id === doc.id) return apply((current) => ({ ...current, name }));
+      libraryTask(async () => {
+        const source = await diskStore.get(id);
+        if (source) setLibrary(await diskStore.save(id, { ...source, name }));
+      });
     },
-    duplicate: (id: string) => {
-      const source = id === doc.id ? project : readProject(safeStorage(), id);
-      const name = t('editor.project_copy_name', { name: source?.name.trim() || t('editor.untitled') });
-      setLibrary(duplicateProject(safeStorage(), id, name).library);
-    },
-    remove: (id: string) => {
-      const next = deleteProject(safeStorage(), id);
-      if (id !== doc.id) return setLibrary(next);
-      const result = openProject(safeStorage(), next.current);
-      switchTo(result.opened, result.library);
-    },
+    duplicate: (id: string) =>
+      libraryTask(async () => {
+        const source = id === doc.id ? latest.current : await diskStore.get(id);
+        if (!source) return;
+        const name = t('editor.project_copy_name', { name: source.name.trim() || t('editor.untitled') });
+        setLibrary((await duplicateOnDisk(diskStore, source, name)).library);
+      }),
+    remove: (id: string) =>
+      libraryTask(async () => {
+        const next = await diskStore.remove(id);
+        if (id !== doc.id) return setLibrary(next);
+        const result = await openOnDisk(diskStore, next.current);
+        switchTo(result.opened, result.library);
+      }),
   };
 
   /** The animated title dialog: a new title, or the selected one to render again. */
@@ -395,7 +481,7 @@ export function VideoEditorPage() {
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
-      setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`) : describeError(cause));
+      setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`, { minutes: MAX_EXPORT_SECONDS / 60 }) : describeError(cause));
     } finally {
       abort.current = null;
       setExporting(null);
@@ -560,6 +646,9 @@ export function VideoEditorPage() {
             />
           </div>
           {usedMissing && <p className="text-xs text-destructive">{t('editor.problem_missing')}</p>}
+          {problem === 'too_long' && (
+            <p className="text-xs text-destructive">{t('editor.problem_too_long', { minutes: MAX_EXPORT_SECONDS / 60 })}</p>
+          )}
           {project.tracks.main.elements.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('editor.empty_hint')}</p>
           )}

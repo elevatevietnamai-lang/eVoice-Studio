@@ -4242,7 +4242,7 @@
     "cancel": "Cancelar",
     "export_saved": "Vídeo salvo.",
     "problem_empty": "Adicione algo à linha do tempo primeiro.",
-    "problem_too_long": "O vídeo pode durar no máximo 5 minutos.",
+    "problem_too_long": "O vídeo pode durar no máximo {{minutes}} minutos.",
     "dismiss": "Fechar",
     "preview": "Prévia",
     "properties": "Propriedades",
@@ -4330,7 +4330,7 @@
     "project_delete_body": "A linha do tempo do projeto é removida. Os arquivos importados permanecem, pois outros projetos podem usá-los.",
     "delete_label": "Excluir",
     "project_copy_name": "{{name}} (cópia)",
-    "save_failed": "Não foi possível salvar o projeto. O armazenamento pode estar cheio: exclua os projetos de que não precisa mais.",
+    "save_failed": "Não foi possível salvar o projeto no disco. Suas edições continuam abertas aqui; libere espaço ou faça outra edição para salvar de novo.",
     "transition": "Transição para o próximo clipe",
     "transition_hint": "Os dois clipes se sobrepõem durante a transição, então o vídeo fica mais curto pela duração dela.",
     "transition_none": "Nenhuma",
@@ -4422,7 +4422,10 @@
     "title_error_network_blocked": "O modelo tentou acessar a internet, então o resultado foi descartado.",
     "title_error_logo_missing": "Não foi possível ler o logo. Importe-o de novo.",
     "title_error_logo_too_large": "O logo tem mais de 20 MB.",
-    "title_error_invalid_input": "Algumas configurações do título não são válidas."
+    "title_error_invalid_input": "Algumas configurações do título não são válidas.",
+    "loading": "Abrindo o projeto…",
+    "load_failed": "Não foi possível ler os projetos: {{message}}",
+    "load_retry": "Tentar novamente"
   },
   "promo": {
     "title": "Vídeo promocional",
@@ -4705,7 +4708,10 @@
     "scene_default_badge": "-40%",
     "scene_default_ticker": "Frete grátis em todos os pedidos  •  Novidades toda semana",
     "scene_default_ticker_tag": "Hoje",
-    "scene_default_cta_sub": "Link na bio"
+    "scene_default_cta_sub": "Link na bio",
+    "open_in_editor": "Abrir no editor",
+    "open_in_editor_hint": "Copia este rascunho para um novo projeto do editor de vídeo: tomadas, música, narração, títulos e logotipo. As transições flash, círculo e desfoque abrem como fade.",
+    "open_in_editor_failed": "Não foi possível abrir o rascunho no editor: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

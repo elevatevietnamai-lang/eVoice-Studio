@@ -7,6 +7,7 @@ DELETE /batch/jobs/{job_id}
 DELETE /calls/{call_id}
 DELETE /dub/history
 DELETE /dub/history/{history_id}
+DELETE /editor/projects/{project_id}
 DELETE /engines/sidecar/{engine_id}/install
 DELETE /engines/translation/{engine_id}
 DELETE /export/history/{export_id}
@@ -118,6 +119,8 @@ GET /dub/tracks/{job_id}
 GET /dub/transcribe-stream/{job_id}
 GET /dub/vtt/{job_id}
 GET /dub/vtt/{job_id}/{filename}
+GET /editor/projects
+GET /editor/projects/{project_id}
 GET /engines
 GET /engines/asr
 GET /engines/audiocpp/runtime/install/status
@@ -264,6 +267,8 @@ POST /dub/translate
 POST /dub/upload
 POST /dub/use-downloaded-captions/{job_id}
 POST /editor/finalize
+POST /editor/projects/import
+POST /editor/projects/{project_id}/open
 POST /engines/audiocpp/runtime/install
 POST /engines/diarisation/select
 POST /engines/select
@@ -377,6 +382,7 @@ PUT /api/settings/performance-profile
 PUT /api/settings/storage/models-dir
 PUT /archetypes/previews
 PUT /calls/settings
+PUT /editor/projects/{project_id}
 PUT /glossary/{project_id}/{term_id}
 PUT /history/{history_id}/starred
 PUT /profiles/{profile_id}

@@ -4240,7 +4240,7 @@
     "cancel": "Huỷ",
     "export_saved": "Đã lưu video.",
     "problem_empty": "Thêm nội dung vào dòng thời gian trước.",
-    "problem_too_long": "Video dài tối đa 5 phút.",
+    "problem_too_long": "Video dài tối đa {{minutes}} phút.",
     "dismiss": "Đóng",
     "preview": "Xem trước",
     "properties": "Thuộc tính",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "Timeline của dự án sẽ bị xoá. Các tệp đã nhập vẫn được giữ vì dự án khác có thể đang dùng.",
     "delete_label": "Xoá",
     "project_copy_name": "{{name}} (bản sao)",
-    "save_failed": "Không lưu được dự án. Bộ nhớ có thể đã đầy: hãy xoá những dự án không còn cần.",
+    "save_failed": "Không lưu được dự án ra đĩa. Các chỉnh sửa vẫn đang mở ở đây; hãy giải phóng dung lượng đĩa hoặc chỉnh tiếp để lưu lại.",
     "transition": "Chuyển cảnh sang clip sau",
     "transition_hint": "Hai clip chồng lên nhau trong lúc chuyển cảnh, nên video ngắn đi đúng bằng độ dài chuyển cảnh.",
     "transition_none": "Không",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Mẫu đã cố kết nối internet nên bản dựng bị huỷ.",
     "title_error_logo_missing": "Không đọc được logo. Hãy nhập lại.",
     "title_error_logo_too_large": "Logo lớn hơn 20 MB.",
-    "title_error_invalid_input": "Một số cài đặt tiêu đề không hợp lệ."
+    "title_error_invalid_input": "Một số cài đặt tiêu đề không hợp lệ.",
+    "loading": "Đang mở dự án…",
+    "load_failed": "Không đọc được các dự án: {{message}}",
+    "load_retry": "Thử lại"
   },
   "promo": {
     "title": "Video quảng cáo",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-50%",
     "scene_default_ticker": "Miễn phí giao hàng mọi đơn  •  Hàng mới mỗi tuần",
     "scene_default_ticker_tag": "Hôm nay",
-    "scene_default_cta_sub": "Link ở phần giới thiệu"
+    "scene_default_cta_sub": "Link ở phần giới thiệu",
+    "open_in_editor": "Mở trong editor",
+    "open_in_editor_hint": "Chép bản nháp này thành một dự án mới trong trình dựng video: các shot, nhạc, lời đọc, tiêu đề và logo. Chuyển cảnh flash, circle và blur mở thành fade.",
+    "open_in_editor_failed": "Không mở được bản nháp trong editor: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

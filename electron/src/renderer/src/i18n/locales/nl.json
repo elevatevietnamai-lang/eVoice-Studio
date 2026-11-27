@@ -4240,7 +4240,7 @@
     "cancel": "Annuleren",
     "export_saved": "Video opgeslagen.",
     "problem_empty": "Voeg eerst iets toe aan de tijdlijn.",
-    "problem_too_long": "De video mag hoogstens 5 minuten duren.",
+    "problem_too_long": "De video mag maximaal {{minutes}} minuten duren.",
     "dismiss": "Sluiten",
     "preview": "Voorbeeld",
     "properties": "Eigenschappen",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "De tijdlijn van het project wordt verwijderd. Geïmporteerde bestanden blijven, omdat andere projecten ze kunnen gebruiken.",
     "delete_label": "Verwijderen",
     "project_copy_name": "{{name}} (kopie)",
-    "save_failed": "Het project kon niet worden opgeslagen. De opslag is mogelijk vol: verwijder projecten die je niet meer nodig hebt.",
+    "save_failed": "Het project kon niet op schijf worden opgeslagen. Je bewerkingen blijven hier open; maak ruimte vrij of bewerk opnieuw om weer op te slaan.",
     "transition": "Overgang naar de volgende clip",
     "transition_hint": "De twee clips overlappen tijdens de overgang, dus de video wordt even veel korter.",
     "transition_none": "Geen",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Het sjabloon probeerde internet te bereiken, dus het resultaat is verworpen.",
     "title_error_logo_missing": "Het logo kon niet worden gelezen. Importeer het opnieuw.",
     "title_error_logo_too_large": "Het logo is groter dan 20 MB.",
-    "title_error_invalid_input": "Sommige titelinstellingen zijn ongeldig."
+    "title_error_invalid_input": "Sommige titelinstellingen zijn ongeldig.",
+    "loading": "Project openen…",
+    "load_failed": "De projecten konden niet worden gelezen: {{message}}",
+    "load_retry": "Opnieuw proberen"
   },
   "promo": {
     "title": "Promovideo",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "-40%",
     "scene_default_ticker": "Gratis verzending op elke bestelling  •  Elke week nieuwe artikelen",
     "scene_default_ticker_tag": "Vandaag",
-    "scene_default_cta_sub": "Link in bio"
+    "scene_default_cta_sub": "Link in bio",
+    "open_in_editor": "Openen in editor",
+    "open_in_editor_hint": "Kopieert dit concept naar een nieuw video-editorproject: shots, muziek, voice-over, titels en logo. Flits-, cirkel- en vervagingsovergangen openen als fade.",
+    "open_in_editor_failed": "Het concept kon niet in de editor worden geopend: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

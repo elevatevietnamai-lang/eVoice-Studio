@@ -4240,7 +4240,7 @@
     "cancel": "取消",
     "export_saved": "视频已保存。",
     "problem_empty": "请先在时间线上添加内容。",
-    "problem_too_long": "视频最长 5 分钟。",
+    "problem_too_long": "视频最长 {{minutes}} 分钟。",
     "dismiss": "关闭",
     "preview": "预览",
     "properties": "属性",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "项目的时间线将被删除。导入的文件会保留，因为其他项目可能在使用。",
     "delete_label": "删除",
     "project_copy_name": "{{name}}（副本）",
-    "save_failed": "无法保存项目。存储空间可能已满：请删除不再需要的项目。",
+    "save_failed": "无法将项目保存到磁盘。你的编辑仍在此处打开；请释放磁盘空间或再编辑一次以重新保存。",
     "transition": "转场到下一个片段",
     "transition_hint": "转场期间两个片段会重叠，因此视频会缩短转场的时长。",
     "transition_none": "无",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "模板尝试访问互联网，因此结果已丢弃。",
     "title_error_logo_missing": "无法读取标志。请重新导入。",
     "title_error_logo_too_large": "标志大于 20 MB。",
-    "title_error_invalid_input": "部分标题设置无效。"
+    "title_error_invalid_input": "部分标题设置无效。",
+    "loading": "正在打开项目…",
+    "load_failed": "无法读取项目：{{message}}",
+    "load_retry": "重试"
   },
   "promo": {
     "title": "宣传视频",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "6折",
     "scene_default_ticker": "全场包邮  •  每周上新",
     "scene_default_ticker_tag": "今日",
-    "scene_default_cta_sub": "链接见简介"
+    "scene_default_cta_sub": "链接见简介",
+    "open_in_editor": "在编辑器中打开",
+    "open_in_editor_hint": "将此草稿复制为视频编辑器中的新项目：镜头、音乐、旁白、标题和标志。闪光、圆形和模糊转场将以淡入淡出打开。",
+    "open_in_editor_failed": "无法在编辑器中打开草稿：{{message}}"
   },
   "appMenu": {
     "menu": "菜单",

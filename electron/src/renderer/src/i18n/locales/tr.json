@@ -4240,7 +4240,7 @@
     "cancel": "İptal",
     "export_saved": "Video kaydedildi.",
     "problem_empty": "Önce zaman çizelgesine bir şey ekleyin.",
-    "problem_too_long": "Video en fazla 5 dakika sürebilir.",
+    "problem_too_long": "Video en fazla {{minutes}} dakika olabilir.",
     "dismiss": "Kapat",
     "preview": "Önizleme",
     "properties": "Özellikler",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "Projenin zaman çizelgesi silinir. İçe aktarılan dosyalar kalır, çünkü başka projeler bunları kullanıyor olabilir.",
     "delete_label": "Sil",
     "project_copy_name": "{{name}} (kopya)",
-    "save_failed": "Proje kaydedilemedi. Depolama alanı dolu olabilir: artık gerekmeyen projeleri silin.",
+    "save_failed": "Proje diske kaydedilemedi. Düzenlemeleriniz burada açık kalır; yer açın veya yeniden kaydetmek için bir düzenleme daha yapın.",
     "transition": "Sonraki klibe geçiş",
     "transition_hint": "Geçiş sırasında iki klip üst üste biner, bu yüzden video geçiş süresi kadar kısalır.",
     "transition_none": "Yok",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "Şablon internete erişmeye çalıştı, bu yüzden sonuç atıldı.",
     "title_error_logo_missing": "Logo okunamadı. Yeniden aktarın.",
     "title_error_logo_too_large": "Logo 20 MB'tan büyük.",
-    "title_error_invalid_input": "Bazı başlık ayarları geçersiz."
+    "title_error_invalid_input": "Bazı başlık ayarları geçersiz.",
+    "loading": "Proje açılıyor…",
+    "load_failed": "Projeler okunamadı: {{message}}",
+    "load_retry": "Tekrar dene"
   },
   "promo": {
     "title": "Tanıtım videosu",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "%40 indirim",
     "scene_default_ticker": "Her siparişte ücretsiz kargo  •  Her hafta yeni ürünler",
     "scene_default_ticker_tag": "Bugün",
-    "scene_default_cta_sub": "Bağlantı profilde"
+    "scene_default_cta_sub": "Bağlantı profilde",
+    "open_in_editor": "Düzenleyicide aç",
+    "open_in_editor_hint": "Bu taslağı video düzenleyicide yeni bir projeye kopyalar: çekimler, müzik, anlatım, başlıklar ve logo. Flaş, daire ve bulanıklık geçişleri solma olarak açılır.",
+    "open_in_editor_failed": "Taslak düzenleyicide açılamadı: {{message}}"
   },
   "appMenu": {
     "menu": "Menü",

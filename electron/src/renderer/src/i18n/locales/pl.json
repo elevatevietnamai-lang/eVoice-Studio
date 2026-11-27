@@ -4246,7 +4246,7 @@
     "cancel": "Anuluj",
     "export_saved": "Zapisano wideo.",
     "problem_empty": "Najpierw dodaj coś do osi czasu.",
-    "problem_too_long": "Film może trwać najwyżej 5 minut.",
+    "problem_too_long": "Film może trwać maksymalnie {{minutes}} min.",
     "dismiss": "Zamknij",
     "preview": "Podgląd",
     "properties": "Właściwości",
@@ -4334,7 +4334,7 @@
     "project_delete_body": "Oś czasu projektu zostanie usunięta. Zaimportowane pliki zostają, bo mogą ich używać inne projekty.",
     "delete_label": "Usuń",
     "project_copy_name": "{{name}} (kopia)",
-    "save_failed": "Nie udało się zapisać projektu. Pamięć może być pełna: usuń projekty, których już nie potrzebujesz.",
+    "save_failed": "Nie udało się zapisać projektu na dysku. Zmiany pozostają tu otwarte; zwolnij miejsce lub wprowadź kolejną zmianę, aby zapisać ponownie.",
     "transition": "Przejście do następnego klipu",
     "transition_hint": "Oba klipy nakładają się podczas przejścia, więc film skraca się o jego długość.",
     "transition_none": "Brak",
@@ -4426,7 +4426,10 @@
     "title_error_network_blocked": "Szablon próbował połączyć się z internetem, więc wynik odrzucono.",
     "title_error_logo_missing": "Nie udało się odczytać logo. Zaimportuj je ponownie.",
     "title_error_logo_too_large": "Logo jest większe niż 20 MB.",
-    "title_error_invalid_input": "Niektóre ustawienia tytułu są nieprawidłowe."
+    "title_error_invalid_input": "Niektóre ustawienia tytułu są nieprawidłowe.",
+    "loading": "Otwieranie projektu…",
+    "load_failed": "Nie udało się odczytać projektów: {{message}}",
+    "load_retry": "Spróbuj ponownie"
   },
   "promo": {
     "title": "Film reklamowy",
@@ -4709,7 +4712,10 @@
     "scene_default_badge": "-40%",
     "scene_default_ticker": "Darmowa dostawa każdego zamówienia  •  Nowości co tydzień",
     "scene_default_ticker_tag": "Dziś",
-    "scene_default_cta_sub": "Link w bio"
+    "scene_default_cta_sub": "Link w bio",
+    "open_in_editor": "Otwórz w edytorze",
+    "open_in_editor_hint": "Kopiuje ten szkic do nowego projektu edytora wideo: ujęcia, muzykę, narrację, tytuły i logo. Przejścia błysk, koło i rozmycie otwierają się jako przenikanie.",
+    "open_in_editor_failed": "Nie udało się otworzyć szkicu w edytorze: {{message}}"
   },
   "appMenu": {
     "menu": "Menu",

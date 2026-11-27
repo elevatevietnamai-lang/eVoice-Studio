@@ -4240,7 +4240,7 @@
     "cancel": "취소",
     "export_saved": "동영상을 저장했습니다.",
     "problem_empty": "먼저 타임라인에 무언가를 추가하세요.",
-    "problem_too_long": "영상은 최대 5분까지 가능합니다.",
+    "problem_too_long": "동영상은 최대 {{minutes}}분까지 가능합니다.",
     "dismiss": "닫기",
     "preview": "미리보기",
     "properties": "속성",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "프로젝트의 타임라인이 삭제됩니다. 가져온 파일은 다른 프로젝트에서 사용할 수 있으므로 남아 있습니다.",
     "delete_label": "삭제",
     "project_copy_name": "{{name}} (사본)",
-    "save_failed": "프로젝트를 저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다. 더 이상 필요 없는 프로젝트를 삭제하세요.",
+    "save_failed": "프로젝트를 디스크에 저장하지 못했습니다. 편집 내용은 여기 열려 있습니다. 디스크 공간을 확보하거나 다시 편집하면 다시 저장합니다.",
     "transition": "다음 클립으로 전환",
     "transition_hint": "전환하는 동안 두 클립이 겹치므로 동영상이 전환 길이만큼 짧아집니다.",
     "transition_none": "없음",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "템플릿이 인터넷에 연결하려고 해서 결과를 버렸습니다.",
     "title_error_logo_missing": "로고를 읽지 못했습니다. 다시 가져오세요.",
     "title_error_logo_too_large": "로고가 20MB보다 큽니다.",
-    "title_error_invalid_input": "일부 제목 설정이 올바르지 않습니다."
+    "title_error_invalid_input": "일부 제목 설정이 올바르지 않습니다.",
+    "loading": "프로젝트를 여는 중…",
+    "load_failed": "프로젝트를 읽을 수 없습니다: {{message}}",
+    "load_retry": "다시 시도"
   },
   "promo": {
     "title": "홍보 영상",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "40% 할인",
     "scene_default_ticker": "모든 주문 무료 배송  •  매주 신상품 입고",
     "scene_default_ticker_tag": "오늘",
-    "scene_default_cta_sub": "링크는 프로필에"
+    "scene_default_cta_sub": "링크는 프로필에",
+    "open_in_editor": "편집기에서 열기",
+    "open_in_editor_hint": "이 초안을 동영상 편집기의 새 프로젝트로 복사합니다: 샷, 음악, 내레이션, 제목, 로고. 플래시·원·블러 전환은 페이드로 열립니다.",
+    "open_in_editor_failed": "초안을 편집기에서 열 수 없습니다: {{message}}"
   },
   "appMenu": {
     "menu": "메뉴",

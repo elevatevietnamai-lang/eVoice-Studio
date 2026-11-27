@@ -4240,7 +4240,7 @@
     "cancel": "取消",
     "export_saved": "影片已儲存。",
     "problem_empty": "請先在時間軸上加入內容。",
-    "problem_too_long": "影片最長 5 分鐘。",
+    "problem_too_long": "影片最長 {{minutes}} 分鐘。",
     "dismiss": "關閉",
     "preview": "預覽",
     "properties": "屬性",
@@ -4328,7 +4328,7 @@
     "project_delete_body": "專案的時間軸將被刪除。匯入的檔案會保留，因為其他專案可能正在使用。",
     "delete_label": "刪除",
     "project_copy_name": "{{name}}（副本）",
-    "save_failed": "無法儲存專案。儲存空間可能已滿：請刪除不再需要的專案。",
+    "save_failed": "無法將專案儲存到磁碟。你的編輯仍在此處開啟；請釋放磁碟空間或再編輯一次以重新儲存。",
     "transition": "轉場到下一個片段",
     "transition_hint": "轉場期間兩個片段會重疊，因此影片會縮短轉場的長度。",
     "transition_none": "無",
@@ -4420,7 +4420,10 @@
     "title_error_network_blocked": "範本嘗試連上網際網路，因此結果已捨棄。",
     "title_error_logo_missing": "無法讀取標誌。請重新匯入。",
     "title_error_logo_too_large": "標誌大於 20 MB。",
-    "title_error_invalid_input": "部分標題設定無效。"
+    "title_error_invalid_input": "部分標題設定無效。",
+    "loading": "正在開啟專案…",
+    "load_failed": "無法讀取專案：{{message}}",
+    "load_retry": "重試"
   },
   "promo": {
     "title": "宣傳影片",
@@ -4703,7 +4706,10 @@
     "scene_default_badge": "6折",
     "scene_default_ticker": "全館免運  •  每週上新",
     "scene_default_ticker_tag": "今日",
-    "scene_default_cta_sub": "連結在簡介"
+    "scene_default_cta_sub": "連結在簡介",
+    "open_in_editor": "在編輯器中開啟",
+    "open_in_editor_hint": "將此草稿複製為影片編輯器中的新專案：鏡頭、音樂、旁白、標題和標誌。閃光、圓形和模糊轉場將以淡入淡出開啟。",
+    "open_in_editor_failed": "無法在編輯器中開啟草稿：{{message}}"
   },
   "appMenu": {
     "menu": "選單",
