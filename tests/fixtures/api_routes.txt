@@ -119,6 +119,7 @@ GET /dub/tracks/{job_id}
 GET /dub/transcribe-stream/{job_id}
 GET /dub/vtt/{job_id}
 GET /dub/vtt/{job_id}/{filename}
+GET /editor/agent
 GET /editor/projects
 GET /editor/projects/{project_id}
 GET /engines
@@ -266,6 +267,7 @@ POST /dub/transcribe/{job_id}
 POST /dub/translate
 POST /dub/upload
 POST /dub/use-downloaded-captions/{job_id}
+POST /editor/agent/step
 POST /editor/finalize
 POST /editor/projects/import
 POST /editor/projects/{project_id}/open

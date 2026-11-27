@@ -13985,6 +13985,48 @@
     "summary": "Dub Export Vtt"
    }
   },
+  "/editor/agent": {
+   "get": {
+    "description": "Which LLM provider the Agent panel would send to, whether it runs on\nthis machine, and the skills. Nothing is sent by this call.",
+    "operationId": "editor_agent_editor_agent_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Agent Editor Agent Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Agent"
+   }
+  },
+  "/editor/agent/step": {
+   "post": {
+    "description": "One agent step with the provider the user confirmed.\n\nBody ``{provider_id, messages, tools, skill?, language?}``; returns\n``{content, tool_calls: [{id, name, arguments}], protocol}``. The editor\nruns the calls and sends their results in the next step. Errors carry\n``detail = \"editor_agent:<code>\"``.",
+    "operationId": "editor_agent_step_editor_agent_step_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Agent Step Editor Agent Step Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Agent Step"
+   }
+  },
   "/editor/finalize": {
    "post": {
     "description": "Turn a video editor export into an MP4 (H.264 + AAC).\n\nThe editor encodes in the app with WebCodecs; where the system has no\nH.264 encoder it writes WebM (VP9 + Opus) instead, and this converts it so\nevery platform saves the same MP4. Returns the new media like\n``/promo/media``.",

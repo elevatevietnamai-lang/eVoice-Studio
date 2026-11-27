@@ -1,4 +1,5 @@
-"""Video editor: projects saved on disk (``services.editor_projects``).
+"""Video editor: projects saved on disk (``services.editor_projects``) and the
+editing agent's LLM step (``services.editor_agent``).
 
 Projects are the editor's own JSON; the backend stores them in the user's
 data folder and never reads the timeline. Errors carry
@@ -9,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import re
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -17,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from services import editor_projects as store
 
 router = APIRouter()
+logger = logging.getLogger("omnivoice.editor")
 
 #: Room for the largest project plus the request around it.
 _MAX_BODY = store.MAX_PROJECT_BYTES + 64 * 1024
@@ -108,3 +112,47 @@ async def editor_projects_import(request: Request) -> dict:
     except ValueError:
         raise HTTPException(status_code=422, detail="editor_project:bad_project") from None
     return await asyncio.to_thread(store.import_projects, envelope.projects, envelope.current)
+
+
+# ── The editing agent (services.editor_agent) ─────────────────────────────────
+
+_LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
+_MAX_AGENT_BODY = 1024 * 1024
+
+
+@router.get("/editor/agent")
+async def editor_agent() -> dict:
+    """Which LLM provider the Agent panel would send to, whether it runs on
+    this machine, and the skills. Nothing is sent by this call."""
+    from services import editor_agent as agent
+
+    return await asyncio.to_thread(agent.describe)
+
+
+@router.post("/editor/agent/step")
+async def editor_agent_step(request: Request) -> dict:
+    """One agent step with the provider the user confirmed.
+
+    Body ``{provider_id, messages, tools, skill?, language?}``; returns
+    ``{content, tool_calls: [{id, name, arguments}], protocol}``. The editor
+    runs the calls and sends their results in the next step. Errors carry
+    ``detail = "editor_agent:<code>"``.
+    """
+    from services import editor_agent as agent
+    from services.promo_scene_writer import WriterError
+
+    body = await _json_body(request, _MAX_AGENT_BODY)
+    if not isinstance(body, dict) or not isinstance(body.get("provider_id"), str):
+        raise HTTPException(status_code=422, detail="editor_agent:bad_request")
+    language = body.get("language") if isinstance(body.get("language"), str) else "en"
+    if not _LANGUAGE_RE.match(language):
+        raise HTTPException(status_code=422, detail="editor_agent:bad_request")
+    skill = body.get("skill") if isinstance(body.get("skill"), str) else None
+    try:
+        return await asyncio.to_thread(
+            agent.step, body["provider_id"][:64], body.get("messages"), body.get("tools"), skill, language,
+        )
+    except WriterError as exc:
+        # The request, the project and the reply stay out of the log.
+        logger.info("editor agent refused: %s", exc.code)
+        raise HTTPException(status_code=exc.status, detail=f"editor_agent:{exc.code}")
