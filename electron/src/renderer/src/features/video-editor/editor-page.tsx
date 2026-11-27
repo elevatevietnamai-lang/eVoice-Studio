@@ -42,6 +42,8 @@ import {
   trackSaver,
 } from './disk-library';
 import { ProjectLibrary } from './project-library';
+import { AgentPanel, type AgentTurnHooks } from './agent-panel';
+import { createAgentServices } from './agent/services';
 import { AnimatedTitleDialog } from './animated-title';
 import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
@@ -161,12 +163,17 @@ export function VideoEditorPage() {
 }
 
 function EditorWorkspace({ initial }: { initial: { library: Library; opened: OpenProject } }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [library, setLibrary] = useState<Library>(initial.library);
   // The open project carries its id, so a save always lands on the project it came from.
   const [doc, setDoc] = useState<OpenProject>(initial.opened);
   const project = doc.project;
-  const setProject = useCallback((next: EditorProject) => setDoc((current) => ({ ...current, project: next })), []);
+  // Every change to the open project bumps the revision the agent's commands check.
+  const revision = useRef(0);
+  const setProject = useCallback((next: EditorProject) => {
+    revision.current += 1;
+    setDoc((current) => ({ ...current, project: next }));
+  }, []);
   const [history, setHistory] = useState<History<EditorProject>>({ past: [], future: [] });
   const merge = useRef<{ key: string; at: number } | null>(null);
   const [selection, setSelection] = useState<ElementRef | null>(null);
@@ -262,6 +269,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     merge.current = null;
     latest.current = opened.project;
     unchanged.current = opened;
+    revision.current += 1;
     setDoc(opened);
     setLibrary(next);
     setHistory({ past: [], future: [] });
@@ -449,7 +457,8 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     target.addEventListener('pointerup', onUp);
   };
 
-  const exportVideo = async () => {
+  const exportVideo = async (): Promise<boolean> => {
+    const project = latest.current;
     const controller = new AbortController();
     abort.current = controller;
     setExporting(0);
@@ -458,7 +467,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     player.current?.pause();
     try {
       const result = await exportProject(project, setExporting, controller.signal);
-      if (!result) return;
+      if (!result) return false;
       const base = (project.name.trim() || t('editor.untitled')).replace(/[\\/:*?"<>|]+/g, '-');
       let media = await uploadMedia(new File([result.blob], `${base}.${result.format}`, { type: result.blob.type }));
       if (result.format === 'webm')
@@ -471,6 +480,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       if (getBridge()) {
         const saved = await saveExport(url, `${base}.mp4`);
         if (saved) setNotice(t('editor.export_saved'));
+        return !!saved;
       } else {
         // The browser UI has no native save dialog: download the file instead.
         const link = document.createElement('a');
@@ -478,15 +488,63 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
         link.download = `${base}.mp4`;
         link.click();
         setNotice(t('editor.export_saved'));
+        return true;
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
       setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`, { minutes: MAX_EXPORT_SECONDS / 60 }) : describeError(cause));
+      return false;
     } finally {
       abort.current = null;
       setExporting(null);
     }
   };
+
+  /**
+   * The agent's turn: its first write records one undo step, later writes in
+   * the same turn add none, so Undo takes the whole turn back.
+   */
+  const turn = useRef<{ recorded: boolean; endRevision: number | null }>({ recorded: false, endRevision: null });
+  const services = useRef<ReturnType<typeof createAgentServices> | null>(null);
+  services.current ??= createAgentServices({
+    exportVideo: async () => ({ saved: await exportVideoRef.current() }),
+    language: () => i18n.language,
+  });
+  const exportVideoRef = useRef(exportVideo);
+  exportVideoRef.current = exportVideo;
+  const agentHooks: AgentTurnHooks = {
+    context: () => ({
+      current: () => ({ project: latest.current, revision: revision.current }),
+      commit: (next) => {
+        if (!turn.current.recorded) {
+          const before = latest.current;
+          setHistory((h) => record(h, before));
+          turn.current.recorded = true;
+        }
+        merge.current = null;
+        latest.current = next;
+        setProject(next);
+        if (!findElement(next, selectionRef.current)) setSelection(null);
+        return revision.current;
+      },
+      services: services.current!,
+    }),
+    begin: () => {
+      player.current?.pause();
+      turn.current = { recorded: false, endRevision: null };
+    },
+    end: () => {
+      turn.current.endRevision = turn.current.recorded ? revision.current : null;
+    },
+    canUndoTurn: () => turn.current.endRevision !== null && turn.current.endRevision === revision.current,
+    undoTurn: () => {
+      if (turn.current.endRevision !== revision.current) return;
+      turn.current.endRevision = null;
+      travel(undo);
+    },
+  };
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -552,7 +610,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
             }}
           />
         </SecondarySidebar>
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
           <Notice message={error} tone="error" onDismiss={() => setError(null)} />
           <Notice message={notice} tone="info" onDismiss={() => setNotice(null)} />
           <Notice message={saveFailed ? t('editor.save_failed') : null} tone="error" onDismiss={() => setSaveFailed(false)} />
@@ -652,6 +710,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
           {project.tracks.main.elements.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('editor.empty_hint')}</p>
           )}
+          <AgentPanel hooks={agentHooks} disabled={busy} />
         </main>
       </div>
       <AnimatedTitleDialog

@@ -170,7 +170,7 @@ const TOOLS: ToolSpec[] = [
       const media = findMedia(project, str(args, 'media_id'));
       if (!media) throw new ToolError('not_found', 'no such media');
       const start = num(args, 'start', { min: 0, fallback: media.kind === 'audio' ? 0 : projectSeconds(project) });
-      const placed = insertMedia(project, media, start, pick(args, 'placement', ['main', 'overlay'], 'main'));
+      const placed = insertMedia(project, media, start, pick(args, 'placement', ['main', 'overlay'] as const, 'main'));
       let next = placed.project;
       if (args.duration !== undefined) {
         const clip = element(next, placed.ref);

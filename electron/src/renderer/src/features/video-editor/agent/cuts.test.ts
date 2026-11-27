@@ -67,7 +67,7 @@ describe('keepRanges', () => {
 describe('alignToBeats', () => {
   it('puts every cut on a beat', () => {
     let project = emptyProject();
-    for (const [id, length] of [['a', 2.3], ['b', 1.7], ['c', 3.1]] as const)
+    for (const id of ['a', 'b', 'c'])
       project = insertMedia(project, video(id, 10), projectSeconds(project)).project;
     project = {
       ...project,
