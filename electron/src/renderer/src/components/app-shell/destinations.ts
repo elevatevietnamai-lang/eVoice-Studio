@@ -10,6 +10,7 @@ import {
   LibraryIcon,
   MicIcon,
   MusicIcon,
+  PaletteIcon,
   SquarePlayIcon,
   UsersRoundIcon,
   WandSparklesIcon,
@@ -124,6 +125,13 @@ export const destinations: readonly WorkspaceDestination[] = [
     icon: ClapperboardIcon,
     group: 'dub',
     home: true,
+  },
+  {
+    to: '/channel-kit',
+    label: 'channelKit.title',
+    description: 'channelKit.menu_description',
+    icon: PaletteIcon,
+    group: 'dub',
   },
   {
     to: '/batch',
