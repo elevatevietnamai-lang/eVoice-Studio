@@ -25,6 +25,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- Long dubs no longer slow down when removing repeated transcript chunks: the check now scales with video length instead of its square (a 2.5-hour transcript goes from about 6 s to a fraction of a second)
 - Open cards in the control panels (Starting points and others) no longer draw a line under their title (#64)
 - The language picker in the Clone and Voice Design toolbars is a borderless button with a hover, like the quality and voice buttons beside it (#63)
 - Windows: **Install & Restart** installs silently and reopens the app instead of stopping at a Setup window that waits for clicks (#62)

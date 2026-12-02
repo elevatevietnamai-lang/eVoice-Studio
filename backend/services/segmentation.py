@@ -866,8 +866,12 @@ def deduplicate_chunk_segments(segments: list[dict]) -> list[dict]:
 
     Preserve different speakers and genuine repeated speech at different times.
     Input order retains chunk provenance even when a later chunk starts earlier.
+
+    Kept words are indexed per speaker by start time, so each segment only
+    looks at prior words inside its own +-0.35 s window instead of re-walking
+    every earlier segment of that speaker (quadratic on long videos).
     """
-    import re
+    from bisect import bisect_left, bisect_right
 
     def token(word):
         return re.sub(r'[^\w]', '', str(word.get('text', word.get('word', ''))).casefold())
@@ -877,31 +881,65 @@ def deduplicate_chunk_segments(segments: list[dict]) -> list[dict]:
         return words if words and all(isinstance(w, dict) and isinstance(w.get('start'), (int, float))
                                      and isinstance(w.get('end'), (int, float)) for w in words) else []
 
+    # speaker_id -> [sorted word starts, (word, token, midpoint) aligned with them,
+    #                widest start-to-end span seen (bounds the start search)]
+    index_by_speaker: dict = {}
+
+    def window(speaker, lo, hi):
+        entry = index_by_speaker.get(speaker)
+        if entry is None or lo != lo or hi != hi:  # NaN bounds match nothing
+            return []
+        starts, items, span = entry
+        # w['end'] >= lo implies w['start'] >= lo - span for every indexed
+        # word; the extra second absorbs float rounding. The exact test below
+        # decides membership.
+        first = bisect_left(starts, lo - span - 1.0)
+        last = bisect_right(starts, hi)
+        return [item for item in items[first:last] if item[0]['end'] >= lo]
+
+    def remember(speaker, words):
+        entry = index_by_speaker.setdefault(speaker, [[], [], 0.0])
+        starts, items, _ = entry
+        for w in words:
+            if w['start'] != w['start'] or w['end'] != w['end']:
+                continue  # NaN never passes the window test; keep starts sortable
+            position = bisect_right(starts, w['start'])
+            starts.insert(position, w['start'])
+            items.insert(position, (w, token(w), (w['start'] + w['end']) / 2))
+            entry[2] = max(entry[2], w['end'] - w['start'])
+
     result = []
     for segment in segments:
         words = timed_words(segment)
+        speaker = segment.get('speaker_id')
         matches = []
-        if words and segment.get("speaker_id"):
-            prior_words = [w for previous in result
-                           if previous.get('speaker_id') == segment.get('speaker_id')
-                           for w in timed_words(previous)
-                           if w['end'] >= words[0]['start'] - .35 and w['start'] <= words[-1]['end'] + .35]
+        prior_words = []
+        if words and speaker:
+            prior_words = window(speaker, words[0]['start'] - .35, words[-1]['end'] + .35)
+            mids_by_token: dict = {}
+            for _, prior_token, prior_mid in prior_words:
+                mids_by_token.setdefault(prior_token, []).append(prior_mid)
             for index, word in enumerate(words):
-                if token(word) and any(token(word) == token(prior)
-                                      and abs((word['start'] + word['end']) / 2 - (prior['start'] + prior['end']) / 2) <= .35
-                                      for prior in prior_words):
-                    matches.append(index)
+                key = token(word)
+                if key and key in mids_by_token:
+                    mid = (word['start'] + word['end']) / 2
+                    if any(abs(mid - prior_mid) <= .35 for prior_mid in mids_by_token[key]):
+                        matches.append(index)
         # Require a substantial matching prefix; isolated common words cannot
         # authorize deleting speech. No timing-only truncation is performed.
         if len(matches) >= 3 and len(matches) / (matches[-1] + 1) >= .6:
-            cutoff = max((w['end'] for w in prior_words), default=0)
+            cutoff = max((w['end'] for w, _, _ in prior_words), default=0)
             remaining = [w for w in words[matches[-1] + 1:] if w['start'] >= cutoff - .05]
             if not remaining:
                 continue
             text = _clean(' '.join(str(w.get('text', w.get('word', ''))) for w in remaining))
             segment = {**segment, 'start': remaining[0]['start'], 'end': remaining[-1]['end'],
                        'text': text, 'text_original': text, 'words': remaining}
+            words = remaining
         result.append(segment)
+        if words:
+            remember(speaker, words)
+
     def bounds(row):
         words = timed_words(row)
         if not words:
@@ -918,15 +956,23 @@ def deduplicate_chunk_segments(segments: list[dict]) -> list[dict]:
 
     # Repair stale camera-cut bounds only when timed words prove the two
     # spoken intervals are disjoint. Genuine overlapping speech stays intact.
+    # The sweep only pairs rows whose stated bounds overlap; bounds are cached
+    # so each row's words are scanned once.
+    cached_bounds: dict[int, Optional[tuple]] = {}
+
+    def row_bounds(index):
+        if index not in cached_bounds:
+            cached_bounds[index] = bounds(result[index])
+        return cached_bounds[index]
+
     adjust = set()
     ordered = sorted(enumerate(result), key=lambda item: item[1]['start'])
     for position, (left_index, left) in enumerate(ordered):
         for right_index, right in ordered[position + 1:]:
             if right['start'] >= left['end']:
                 break
-            a, b = bounds(left), bounds(right)
+            a, b = row_bounds(left_index), row_bounds(right_index)
             if a and b and (a[1] <= b[0] or b[1] <= a[0]):
                 adjust.update((left_index, right_index))
-    result = [{**row, 'start': bounds(row)[0], 'end': bounds(row)[1]}
-              if index in adjust else row for index, row in enumerate(result)]
-    return result
+    return [{**row, 'start': row_bounds(index)[0], 'end': row_bounds(index)[1]}
+            if index in adjust else row for index, row in enumerate(result)]
