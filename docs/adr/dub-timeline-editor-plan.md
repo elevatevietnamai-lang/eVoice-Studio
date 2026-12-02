@@ -1,7 +1,14 @@
 # Kế hoạch — Timeline lồng tiếng kiểu CapCut và phát hiện "sub nhảy"
 
 **Ngày:** 2026-12-02
-**Trạng thái:** Đề xuất (chưa code)
+**Trạng thái:** P1a đã triển khai (2026-12-02); P1b–P5 chưa làm.
+
+> **Ghi chú P1a (khác bản đề xuất):**
+> - Phát hiện lệch/trôi dùng tìm kiếm lưới (offset ±8 s × tỉ lệ fps phổ biến), rồi fit Theil–Sen. Không ghép cặp trong cửa sổ cố định, vì cách đó bỏ sót lệch lớn hơn cửa sổ.
+> - Ngưỡng dùng chung là `backend/services/timing_rules.py`. `tests/test_timing_rules_parity.py` thay cho endpoint `/dub/timing-rules`.
+> - Chưa làm `gap_jump` / `no_speech`: onset chỉ có ở chỗ bắt đầu nói sau khoảng lặng, nên báo sai nhiều.
+> - Chưa làm nút "Dùng thời gian đo được" cho `qc_offset`: hiện chỉ báo.
+> - Lỗi timing hiện trên timeline (viền, tooltip, nút "lỗi tiếp theo"), chưa có bộ lọc trong danh sách đoạn ở `dub-page.tsx`. Phần đó làm sau khi các nhánh UI song song merge.
 **Phạm vi:** route Lồng tiếng (`electron/src/renderer/src/features/dub/`), backend dub (`backend/api/routers/dub_*.py`, `backend/services/`)
 
 ---

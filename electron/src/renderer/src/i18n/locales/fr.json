@@ -2595,7 +2595,18 @@
     "undo": "Annuler",
     "redo": "Refaire",
     "timeline": "Chronologie des segments",
-    "overlap": "Chevauche un segment adjacent — les deux répliques joueront ensemble"
+    "overlap": "Chevauche un segment adjacent — les deux répliques joueront ensemble",
+    "lint_too_short": "Trop court pour être lu ({{seconds}} s)",
+    "lint_too_long": "Ligne longue ({{seconds}} s) — mieux vaut la couper",
+    "lint_cps_high": "Lecture rapide : {{cps}} caractères par seconde",
+    "lint_out_of_range": "Se termine après la vidéo",
+    "lint_qc_offset": "La voix doublée commence à {{seconds}} s de ce sous-titre",
+    "lint_next": "Problèmes de synchro : {{count}} — voir le suivant",
+    "drift_early": "Les sous-titres commencent {{seconds}} s avant la voix",
+    "drift_late": "Les sous-titres commencent {{seconds}} s après la voix",
+    "drift_scale": "Les sous-titres se décalent au fil du temps (environ {{percent}} %), souvent une fréquence d’images différente",
+    "drift_fix": "Corriger la synchro",
+    "drift_dismiss": "Ignorer"
   },
   "sharing": {
     "title": "Partage et accès à distance",

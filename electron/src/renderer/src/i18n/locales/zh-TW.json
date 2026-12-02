@@ -2593,7 +2593,18 @@
     "undo": "撤銷",
     "redo": "重做",
     "timeline": "片段時間軸",
-    "overlap": "與相鄰片段重疊 — 兩句台詞將同時播放"
+    "overlap": "與相鄰片段重疊 — 兩句台詞將同時播放",
+    "lint_too_short": "太短，來不及閱讀（{{seconds}} 秒）",
+    "lint_too_long": "句子較長（{{seconds}} 秒），建議拆分",
+    "lint_cps_high": "閱讀過快：每秒 {{cps}} 個字元",
+    "lint_out_of_range": "結束時間晚於影片結尾",
+    "lint_qc_offset": "配音與此字幕的起點相差 {{seconds}} 秒",
+    "lint_next": "時間問題：{{count}} 處 — 查看下一處",
+    "drift_early": "字幕比語音早 {{seconds}} 秒出現",
+    "drift_late": "字幕比語音晚 {{seconds}} 秒出現",
+    "drift_scale": "字幕隨時間逐漸偏移（約 {{percent}}%），通常是影格率不一致",
+    "drift_fix": "修正時間",
+    "drift_dismiss": "忽略"
   },
   "sharing": {
     "title": "共享和遠端存取",

@@ -17,6 +17,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Sequence
 
+from services import timing_rules
+
 
 MIN_DUR = 1.5         # seconds — below this, a segment must merge
 MIN_CHARS = 12        # characters — below this, a segment must merge (Latin-ish)
@@ -24,7 +26,7 @@ MIN_WORDS = 3         # words — below this, a segment is considered a fragment
 STITCH_DUR = 2.5      # seconds — pair of short neighbors under this combine even when each is legal
 STITCH_GAP = 0.9      # seconds — max silence between two stitch candidates
 IDEAL_DUR = 4.5       # seconds — target length for splits
-MAX_DUR = 9.0         # seconds — above this, force a split
+MAX_DUR = timing_rules.MAX_SEG_DUR_S  # seconds — above this, force a split
 MAX_CHARS = 140       # characters — above this, force a split
 MERGE_GAP = 0.6       # seconds — tolerated silence when folding a fragment backward
 MERGE_GAP_ULTRA = 2.0 # seconds — wider gap tolerated for ultra-short (< 0.5s or < 3 chars)

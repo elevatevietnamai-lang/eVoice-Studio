@@ -18,10 +18,13 @@ metadata and the backend fallback mirror it.
 
 - Gemini with your Google account: the Antigravity provider is now **Gemini · Google account**, shows whether you are signed in, signs in with Google from Settings and lets you pick the Gemini model (#61)
 - **Translate with Agent** uses the Gemini model picked in Settings when Gemini is the chosen agent (#61)
+- Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them
+- Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step
 
 ### Docs
 
 - The LLM provider guide explains Gemini sign-in and shows the Antigravity install folder correctly (#61)
+- Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`)
 
 ### Fixed
 

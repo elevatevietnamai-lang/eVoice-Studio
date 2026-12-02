@@ -2593,7 +2593,18 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "timeline": "Segment zaman çizelgesi",
-    "overlap": "Bitişik bir segmentle çakışıyor — iki replik birlikte çalınacak"
+    "overlap": "Bitişik bir segmentle çakışıyor — iki replik birlikte çalınacak",
+    "lint_too_short": "Okunamayacak kadar kısa ({{seconds}} sn)",
+    "lint_too_long": "Uzun satır ({{seconds}} sn) — bölmek iyi olur",
+    "lint_cps_high": "Hızlı okuma: saniyede {{cps}} karakter",
+    "lint_out_of_range": "Videodan sonra bitiyor",
+    "lint_qc_offset": "Dublaj sesi bu altyazıdan {{seconds}} sn uzakta başlıyor",
+    "lint_next": "Zamanlama sorunları: {{count}} — sonrakini göster",
+    "drift_early": "Altyazılar konuşmadan {{seconds}} sn önce başlıyor",
+    "drift_late": "Altyazılar konuşmadan {{seconds}} sn sonra başlıyor",
+    "drift_scale": "Altyazılar zamanla kayıyor (yaklaşık %{{percent}}), genellikle kare hızı uyuşmazlığı",
+    "drift_fix": "Zamanlamayı düzelt",
+    "drift_dismiss": "Kapat"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

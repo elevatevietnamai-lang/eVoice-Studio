@@ -43,7 +43,7 @@ import {
   partsFor,
   type SegmentPart,
 } from '@shared/utils/segmentParts';
-import { commitMoveResize } from '@shared/utils/timeline';
+import { MIN_SEG_DUR, commitMoveResize } from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
 import type {
   DubAgentTranslationRequest,
@@ -830,6 +830,30 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
         : item,
     ),
   );
+}
+
+/**
+ * Re-time every line as start' = scale·start + offset — the fix for a whole
+ * subtitle track that sits off the speech (a constant offset, or frame-rate
+ * drift). One undo step. A pure shift keeps each line's length, so it stays
+ * a move and keeps rendered audio fresh; a scale changes the slots the
+ * source timing was wrong about, without stamping a user speed change.
+ */
+export function shiftScaleDubSegments(scale: number, offset: number, duration = Infinity) {
+  if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) return false;
+  if (scale === 1 && offset === 0) return false;
+  const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+  const next: DubSegment[] = [];
+  for (const segment of dubSession.state.segments) {
+    const start = Math.min(Math.max(0, scale * segment.start + offset), limit);
+    const end = Math.min(Math.max(0, scale * segment.end + offset), limit);
+    if (end - start < MIN_SEG_DUR) {
+      next.push(segment);
+      continue;
+    }
+    next.push(invalidateQc({ ...segment, start: +start.toFixed(3), end: +end.toFixed(3) }));
+  }
+  return commitSegmentEdit(next);
 }
 
 export function applyDubQc(

@@ -2595,7 +2595,18 @@
     "undo": "Annulla",
     "redo": "Rifare",
     "timeline": "Timeline dei segmenti",
-    "overlap": "Si sovrappone a un segmento adiacente — le due battute suoneranno insieme"
+    "overlap": "Si sovrappone a un segmento adiacente — le due battute suoneranno insieme",
+    "lint_too_short": "Troppo breve da leggere ({{seconds}} s)",
+    "lint_too_long": "Riga lunga ({{seconds}} s): meglio dividerla",
+    "lint_cps_high": "Lettura veloce: {{cps}} caratteri al secondo",
+    "lint_out_of_range": "Finisce dopo il video",
+    "lint_qc_offset": "La voce doppiata inizia a {{seconds}} s da questo sottotitolo",
+    "lint_next": "Problemi di sincronia: {{count}} — mostra il successivo",
+    "drift_early": "I sottotitoli iniziano {{seconds}} s prima del parlato",
+    "drift_late": "I sottotitoli iniziano {{seconds}} s dopo il parlato",
+    "drift_scale": "I sottotitoli si sfasano col tempo (circa {{percent}}%), di solito per un frame rate diverso",
+    "drift_fix": "Correggi sincronia",
+    "drift_dismiss": "Ignora"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

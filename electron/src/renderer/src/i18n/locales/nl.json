@@ -2593,7 +2593,18 @@
     "undo": "Ongedaan maken",
     "redo": "Opnieuw uitvoeren",
     "timeline": "Segmenttijdlijn",
-    "overlap": "Overlapt een aangrenzend segment — beide regels klinken tegelijk"
+    "overlap": "Overlapt een aangrenzend segment — beide regels klinken tegelijk",
+    "lint_too_short": "Te kort om te lezen ({{seconds}} s)",
+    "lint_too_long": "Lange regel ({{seconds}} s) — beter splitsen",
+    "lint_cps_high": "Snel te lezen: {{cps}} tekens per seconde",
+    "lint_out_of_range": "Eindigt na de video",
+    "lint_qc_offset": "De nagesynchroniseerde stem begint {{seconds}} s naast deze ondertitel",
+    "lint_next": "Timingproblemen: {{count}} — volgende tonen",
+    "drift_early": "Ondertitels beginnen {{seconds}} s vóór de spraak",
+    "drift_late": "Ondertitels beginnen {{seconds}} s na de spraak",
+    "drift_scale": "Ondertitels lopen in de loop van de tijd uit de pas (ongeveer {{percent}}%), meestal door een andere framerate",
+    "drift_fix": "Timing herstellen",
+    "drift_dismiss": "Negeren"
   },
   "sharing": {
     "title": "Delen en externe toegang",

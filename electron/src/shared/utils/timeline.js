@@ -311,3 +311,173 @@ export function nearestOnset(t, onsets) {
   }
   return best;
 }
+
+// ── Timing lint ("sub nhảy" detection) ───────────────────────────────────────
+// Thresholds mirror backend/services/timing_rules.py; tests/test_timing_rules_parity.py
+// fails when the two drift apart.
+export const LINT_MIN_DUR = 0.7;
+export const LINT_MAX_DUR = 9.0;
+export const LINT_MAX_CPS = 20;
+export const LINT_MAX_CPS_NO_SPACE = 11;
+export const LINT_QC_OFFSET = 0.5;
+export const DRIFT_MIN_PAIRS = 6;
+export const DRIFT_MIN_MATCHED = 0.4;
+export const DRIFT_OFFSET_MIN = 0.3;
+export const DRIFT_SCALE_TOL = 0.002;
+export const DRIFT_MAX_RESIDUAL = 0.25;
+
+// Scripts written without spaces (same set as backend/services/dub_qc.py):
+// their reading speed is counted per character at a lower ceiling.
+const NO_SPACE_CHAR =
+  /[\u3005-\u3007\u303b\u3041-\u3096\u3099-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u1000-\u103f\u1780-\u17d3]/u;
+const LETTER = /[\p{L}\p{N}]/u;
+
+/** Readable characters per second and the ceiling that applies to the text. */
+export function readingSpeed(text, seconds) {
+  const chars = [...String(text || '')].filter((c) => LETTER.test(c));
+  if (!chars.length || !(seconds > 0)) return { cps: 0, limit: LINT_MAX_CPS };
+  const noSpace = chars.filter((c) => NO_SPACE_CHAR.test(c)).length;
+  const limit = noSpace * 2 > chars.length ? LINT_MAX_CPS_NO_SPACE : LINT_MAX_CPS;
+  return { cps: chars.length / seconds, limit };
+}
+
+/**
+ * lintSegments — timing problems per segment, keyed by String(id).
+ * Each issue is { code, severity: 'error' | 'warn', value? }. Pure and
+ * advisory: nothing here changes a segment.
+ */
+export function lintSegments(segments, { duration = Infinity } = {}) {
+  const issues = new Map();
+  const add = (id, issue) => {
+    const key = String(id);
+    if (!issues.has(key)) issues.set(key, []);
+    issues.get(key).push(issue);
+  };
+  for (const id of detectOverlaps(segments)) add(id, { code: 'overlap', severity: 'error' });
+  for (const segment of segments) {
+    const length = segment.end - segment.start;
+    if (Number.isFinite(duration) && segment.end > duration + 0.05)
+      add(segment.id, { code: 'out_of_range', severity: 'error' });
+    if (length < LINT_MIN_DUR)
+      add(segment.id, { code: 'too_short', severity: 'warn', value: +length.toFixed(2) });
+    else if (length > LINT_MAX_DUR)
+      add(segment.id, { code: 'too_long', severity: 'warn', value: +length.toFixed(1) });
+    const { cps, limit } = readingSpeed(segment.text, length);
+    if (cps > limit)
+      add(segment.id, { code: 'cps_high', severity: 'warn', value: Math.round(cps) });
+    const measured = segment.qc_measured_start;
+    if (Number.isFinite(measured) && Math.abs(measured - segment.start) > LINT_QC_OFFSET)
+      add(segment.id, {
+        code: 'qc_offset',
+        severity: 'warn',
+        value: +Math.abs(measured - segment.start).toFixed(1),
+      });
+  }
+  return issues;
+}
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+// Frame-rate conversions a mistimed .srt typically carries (target/source).
+const FPS_SCALES = [
+  1,
+  25 / 23.976,
+  23.976 / 25,
+  24 / 23.976,
+  23.976 / 24,
+  25 / 24,
+  24 / 25,
+  30 / 29.97,
+  29.97 / 30,
+  30 / 25,
+  25 / 30,
+];
+const DRIFT_SEARCH_S = 8;
+const DRIFT_SEARCH_STEP = 0.1;
+const DRIFT_HIT_S = 0.25;
+
+const lowerBound = (values, t) => {
+  let a = 0;
+  let b = values.length;
+  while (a < b) {
+    const mid = (a + b) >> 1;
+    if (values[mid] < t) a = mid + 1;
+    else b = mid;
+  }
+  return a;
+};
+const nearestSorted = (values, t) => {
+  const i = lowerBound(values, t);
+  const before = i > 0 ? values[i - 1] : -Infinity;
+  const after = i < values.length ? values[i] : Infinity;
+  return t - before <= after - t ? before : after;
+};
+
+/**
+ * estimateTimingDrift — does the whole subtitle track sit off the speech?
+ *
+ * Grid-searches onset ≈ scale·start + offset over common frame-rate scales
+ * and ±DRIFT_SEARCH_S offsets, scoring how many segment starts land on a
+ * speech onset. The winner must clearly beat the as-is timing; it is then
+ * refined on its own pairs with a Theil–Sen fit (median of pairwise slopes),
+ * which shrugs off stray wrong pairings. Returns
+ * { kind: 'offset' | 'scale', scale, offset, matched } or null when the
+ * timing already fits or the evidence is too thin. `kind: 'scale'` is the
+ * frame-rate class (a 25 fps .srt on a 23.976 fps video drifts ~4 %).
+ * Only meaningful on onsets from the separated vocals track.
+ */
+export function estimateTimingDrift(segments, onsets) {
+  if (segments.length < DRIFT_MIN_PAIRS || !onsets.length) return null;
+  const sortedOnsets = [...onsets].sort((a, b) => a - b);
+  const step = Math.max(1, Math.ceil(segments.length / 300));
+  const starts = segments.filter((_, index) => index % step === 0).map((s) => s.start);
+  const hits = (scale, offset) => {
+    let count = 0;
+    for (const start of starts) {
+      const t = scale * start + offset;
+      if (Math.abs(nearestSorted(sortedOnsets, t) - t) <= DRIFT_HIT_S) count += 1;
+    }
+    return count;
+  };
+  const asIs = hits(1, 0);
+  let best = { scale: 1, offset: 0, count: asIs };
+  const steps = Math.round(DRIFT_SEARCH_S / DRIFT_SEARCH_STEP);
+  for (const scale of FPS_SCALES)
+    for (let k = -steps; k <= steps; k += 1) {
+      const offset = k * DRIFT_SEARCH_STEP;
+      const count = hits(scale, offset);
+      if (count > best.count) best = { scale, offset, count };
+    }
+  if (best.count < starts.length * DRIFT_MIN_MATCHED || best.count < asIs * 1.5 + 3) return null;
+
+  const pairs = [];
+  for (const segment of segments) {
+    const t = best.scale * segment.start + best.offset;
+    const onset = nearestSorted(sortedOnsets, t);
+    if (Math.abs(onset - t) <= DRIFT_HIT_S * 2) pairs.push([segment.start, onset]);
+  }
+  if (pairs.length < DRIFT_MIN_PAIRS) return null;
+  const sampleStep = Math.max(1, Math.ceil(pairs.length / 200));
+  const sample = pairs.filter((_, index) => index % sampleStep === 0);
+  const slopes = [];
+  for (let i = 0; i < sample.length; i += 1)
+    for (let j = i + 1; j < sample.length; j += 1) {
+      const dx = sample[j][0] - sample[i][0];
+      if (dx > 1) slopes.push((sample[j][1] - sample[i][1]) / dx);
+    }
+  let scale = slopes.length ? median(slopes) : best.scale;
+  if (Math.abs(scale - 1) < DRIFT_SCALE_TOL) scale = 1;
+  const offset = median(pairs.map(([x, y]) => y - scale * x));
+  const residual = median(pairs.map(([x, y]) => Math.abs(y - (scale * x + offset))));
+  if (residual > DRIFT_MAX_RESIDUAL) return null;
+  const result = { scale: +scale.toFixed(5), offset: +offset.toFixed(3), matched: pairs.length };
+  if (scale !== 1) {
+    const span = pairs[pairs.length - 1][0] - pairs[0][0];
+    return Math.abs(scale - 1) * span >= DRIFT_OFFSET_MIN ? { kind: 'scale', ...result } : null;
+  }
+  return Math.abs(offset) >= DRIFT_OFFSET_MIN ? { kind: 'offset', ...result } : null;
+}

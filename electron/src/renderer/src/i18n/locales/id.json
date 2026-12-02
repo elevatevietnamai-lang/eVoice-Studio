@@ -2593,7 +2593,18 @@
     "undo": "Membatalkan",
     "redo": "Ulangi",
     "timeline": "Lini masa segmen",
-    "overlap": "Tumpang tindih dengan segmen di sebelahnya — kedua dialog akan berbunyi bersamaan"
+    "overlap": "Tumpang tindih dengan segmen di sebelahnya — kedua dialog akan berbunyi bersamaan",
+    "lint_too_short": "Terlalu singkat untuk dibaca ({{seconds}} dtk)",
+    "lint_too_long": "Baris panjang ({{seconds}} dtk) — sebaiknya dipecah",
+    "lint_cps_high": "Terbaca cepat: {{cps}} karakter per detik",
+    "lint_out_of_range": "Berakhir setelah video selesai",
+    "lint_qc_offset": "Suara dubbing mulai {{seconds}} dtk dari subtitle ini",
+    "lint_next": "Masalah waktu: {{count}} — tampilkan berikutnya",
+    "drift_early": "Subtitle mulai {{seconds}} dtk sebelum ucapan",
+    "drift_late": "Subtitle mulai {{seconds}} dtk setelah ucapan",
+    "drift_scale": "Subtitle makin bergeser seiring waktu (sekitar {{percent}}%), biasanya karena frame rate berbeda",
+    "drift_fix": "Perbaiki waktu",
+    "drift_dismiss": "Tutup"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

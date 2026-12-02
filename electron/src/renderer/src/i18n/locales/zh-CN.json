@@ -2593,7 +2593,18 @@
     "undo": "撤消",
     "redo": "重做",
     "timeline": "片段时间轴",
-    "overlap": "与相邻片段重叠 — 两句台词将同时播放"
+    "overlap": "与相邻片段重叠 — 两句台词将同时播放",
+    "lint_too_short": "太短，来不及阅读（{{seconds}} 秒）",
+    "lint_too_long": "句子较长（{{seconds}} 秒），建议拆分",
+    "lint_cps_high": "阅读过快：每秒 {{cps}} 个字符",
+    "lint_out_of_range": "结束时间晚于视频结尾",
+    "lint_qc_offset": "配音与此字幕的起点相差 {{seconds}} 秒",
+    "lint_next": "时间问题：{{count}} 处 — 查看下一处",
+    "drift_early": "字幕比语音早 {{seconds}} 秒出现",
+    "drift_late": "字幕比语音晚 {{seconds}} 秒出现",
+    "drift_scale": "字幕随时间逐渐偏移（约 {{percent}}%），通常是帧率不一致",
+    "drift_fix": "修正时间",
+    "drift_dismiss": "忽略"
   },
   "sharing": {
     "title": "共享和远程访问",
