@@ -51,6 +51,8 @@ Chọn phương thức dịch ở mục **Trình dịch**:
 - Bấm **Dịch bằng agent** để giao toàn bộ hội thoại, bảng thuật ngữ và thời lượng từng câu cho agent trên máy hoặc LLM dịch và tự căn chỉnh độ dài câu.
 - Bấm **Dịch thuật** để dùng engine dịch đang bật trong phần cài đặt.
 
+**Nghiên cứu video trước khi dịch.** Dưới ô chỉ dẫn dịch có nút **Nghiên cứu video bằng <agent>**. Bấm nút này, agent đang chọn sẽ đọc lời thoại kèm mốc thời gian, tên file và 5 khung hình của video, tìm thêm trên web, rồi viết một bản tóm tắt bằng ngôn ngữ đích: chủ đề, bối cảnh trên màn hình, giọng văn và cách xưng hô, bảng thuật ngữ, các lỗi OCR có thể gặp, quy tắc dịch và nguồn tham khảo. Bản tóm tắt thay nội dung ô chỉ dẫn (ghi chú cũ của bạn được giữ nếu còn phù hợp), được lưu cùng dự án, và bạn sửa được trước khi dịch. Khi dịch, agent hoặc LLM dùng đúng thuật ngữ và cách sửa lỗi OCR trong đó. Lưu ý: lời thoại và khung hình được gửi tới mô hình đám mây của agent đó, nên việc này chỉ chạy khi bạn bấm nút.
+
 ![Khung chọn cách dịch bằng agent hoặc dịch thuật](shots/trinh-dich.png)
 
 Khi dùng **Dịch thuật**, bạn chọn một trong ba mức chất lượng:
@@ -87,6 +89,8 @@ Thiết lập phần âm thanh nền và xử lý chữ in trên hình ở cột
 - Trong phần **Tùy chọn đầu ra:**, bật **Trộn nhạc nền** nếu bạn muốn giữ lại nhạc nền và âm thanh môi trường ngoài các khoảng thoại, hoặc tạo nhạc nền thay thế khi đã cấu hình máy chủ nhạc nền cục bộ.
 - Nếu video gốc có phụ đề in cứng trên hình, bạn dùng bảng công cụ phụ đề trên hình ở cột trái để khoanh vùng chứa chữ trên khung hình, đọc nội dung phụ đề theo khung hình hoặc xóa chữ cũ khỏi mặt hình trước khi xuất.
 - Nếu muốn gắn phụ đề mới vào tệp kết quả, hãy bật **In phụ đề vào video** (in cứng phụ đề lên hình) hoặc bật thêm **Phụ đề kép** để hiển thị bản dịch ở dòng trên và văn bản gốc in nghiêng ở dòng dưới.
+
+Nếu bạn chỉ cần dịch phụ đề in cứng mà không lồng tiếng: đọc phụ đề trên hình, xóa chữ cũ, dịch (hoặc **Dán bản dịch**), rồi trong **Tùy chọn xuất** chọn định dạng **Video + phụ đề** và bấm **Xuất**. Video giữ nguyên âm thanh gốc, phụ đề đã dịch được in vào đúng chỗ phụ đề gốc đã xóa; không cần bấm **Tạo lồng tiếng**. Bật **Song ngữ (bản dịch + bản gốc)** nếu muốn giữ cả dòng gốc.
 
 ### 8. Tạo lồng tiếng và xuất file
 

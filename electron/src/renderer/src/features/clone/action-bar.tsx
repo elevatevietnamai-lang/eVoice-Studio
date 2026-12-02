@@ -1,9 +1,10 @@
 import { PipelineFailure } from '@/components/pipeline-failure';
+import { DisclosureHelp, HelpHint } from '@/components/help-hint';
 import { Reveal } from '@/components/motion';
 import { InstallSttButton } from './install-stt-button';
 import { openTake } from '@/lib/store/takes';
 import { setWorkspace } from '@/lib/store/workspace';
-import { Progress as ProgressPrimitive } from '@base-ui/react/progress';
+import { JobProgress, formatClock, useEta } from '@/components/busy-label';
 import {
   AudioLinesIcon,
   ChevronDownIcon,
@@ -32,7 +33,6 @@ import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { isMac } from '@/components/bridge';
 import { Label } from '@/components/ui/label';
-import { ProgressIndicator, ProgressTrack } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { useGenerateClone } from '@/hooks/use-generate';
@@ -45,6 +45,7 @@ import {
 import { cn } from '@/lib/utils';
 import { EngineLanguagePicker } from './engine-language-picker';
 import { PresetVoicePicker } from './preset-voice-picker';
+import { EmotionControls } from './emotion-controls';
 import { QualityControls } from './quality-controls';
 import { CloneDemoAction } from './clone-demo';
 import { useCloneDemo } from '@/hooks/use-clone-demo';
@@ -204,10 +205,13 @@ function Overrides({ settings }: OverridesProps) {
             <SliderRow key={spec.key} spec={spec} value={settings[spec.key]} />
           ))}
           <div className="flex min-w-0 flex-col gap-2 px-1 py-2">
-            <Label htmlFor={durationId} className="gap-1.5 text-xs font-medium">
-              <ClockIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              {t('clone.duration')}
-            </Label>
+            <span className="flex min-w-0 items-center gap-1">
+              <Label htmlFor={durationId} className="gap-1.5 text-xs font-medium">
+                <ClockIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                {t('clone.duration')}
+              </Label>
+              <HelpHint label={t('clone.duration')}>{t('voiceControls.basics')}</HelpHint>
+            </span>
             <Input
               id={durationId}
               inputMode="decimal"
@@ -218,7 +222,6 @@ function Overrides({ settings }: OverridesProps) {
             />
           </div>
         </div>
-        <p className="px-1 text-[11px] text-muted-foreground">{t('voiceControls.basics')}</p>
       </div>
       <div className="border-t border-border/50 py-1.5">
         <SwitchRow
@@ -234,21 +237,22 @@ function Overrides({ settings }: OverridesProps) {
           checked={settings.postprocess}
         />
       </div>
-      <details className="group border-t border-border/50 pt-2.5">
-        <summary className="flex cursor-pointer list-none items-center justify-between rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          {t('voiceControls.advanced')}
-          <ChevronDownIcon
-            className="size-3.5 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <p className="mt-2 px-1 text-[11px] text-muted-foreground">{t('voiceControls.hint')}</p>
-        <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
-          {SLIDERS.filter((spec) => spec.key !== 'speed' && spec.key !== 'steps').map((spec) => (
-            <SliderRow key={spec.key} spec={spec} value={settings[spec.key]} />
-          ))}
-        </div>
-      </details>
+      <DisclosureHelp label={t('voiceControls.advanced')} help={t('voiceControls.hint')}>
+        <details className="group border-t border-border/50 pt-2.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            {t('voiceControls.advanced')}
+            <ChevronDownIcon
+              className="size-3.5 transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
+            {SLIDERS.filter((spec) => spec.key !== 'speed' && spec.key !== 'steps').map((spec) => (
+              <SliderRow key={spec.key} spec={spec} value={settings[spec.key]} />
+            ))}
+          </div>
+        </details>
+      </DisclosureHelp>
     </div>
   );
 }
@@ -351,6 +355,12 @@ export function ActionBar() {
               : 'clone.generating_status',
       )
     : t('clone.synthesize');
+  // The stage's own percent (model load, then synthesis), 0..100; the estimate restarts per stage.
+  const shownProgress = stage === 'loading' ? modelProgress : progress;
+  const eta = useEta(shownProgress == null ? null : shownProgress / 100, {
+    running: isGenerating,
+    resetKey: stage,
+  });
 
   return (
     <section className="@container/composer">
@@ -423,6 +433,7 @@ export function ActionBar() {
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
           <QualityControls disabled={isGenerating} />
           <VoiceControls />
+          <EmotionControls disabled={isGenerating} />
         </div>
 
         <div className="relative ml-auto flex shrink-0 gap-2">
@@ -451,7 +462,11 @@ export function ActionBar() {
               </span>
               {isGenerating ? (
                 <span className="shrink-0 text-xs font-normal tabular-nums opacity-80">
-                  {`${modelProgress != null && stage === 'loading' ? `${Math.round(modelProgress)}% · ` : ''}${elapsedSeconds.toFixed(1)}s`}
+                  {`${shownProgress != null ? `${Math.round(Math.min(shownProgress, 99))}% · ` : ''}${
+                    eta != null
+                      ? t('common.time_left', { time: formatClock(eta) })
+                      : `${elapsedSeconds.toFixed(1)}s`
+                  }`}
                 </span>
               ) : (
                 <KbdGroup aria-hidden="true" className="shrink-0">
@@ -479,20 +494,7 @@ export function ActionBar() {
             </Button>
           ) : null}
           {isGenerating ? (
-            <ProgressPrimitive.Root
-              value={stage === 'loading' ? modelProgress : progress}
-              aria-label={t('clone.generating_status')}
-              className="absolute inset-x-1 -bottom-2"
-            >
-              <ProgressTrack>
-                <ProgressIndicator
-                  className={cn(
-                    (stage === 'loading' ? modelProgress : progress) == null &&
-                      'w-full animate-pulse motion-reduce:animate-none',
-                  )}
-                />
-              </ProgressTrack>
-            </ProgressPrimitive.Root>
+            <JobProgress value={shownProgress} label={t('clone.generating_status')} />
           ) : null}
         </div>
       </div>
