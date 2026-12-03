@@ -16,18 +16,18 @@ metadata and the backend fallback mirror it.
 
 ### Added
 
-- Promo scenes can use Motion, Anime.js, dotLottie and three.js, bundled with the app and seeked frame by frame so the video matches the preview
-- Four built-in scenes show them off: Letter drop, Lottie sticker, Logo spring and 3D card
-- Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact
-- 3D scenes check that this computer can draw WebGL before rendering, and say so when it cannot
+- Promo scenes can use Motion, Anime.js, dotLottie and three.js, bundled with the app and seeked frame by frame so the video matches the preview (#114)
+- Four built-in scenes show them off: Letter drop, Lottie sticker, Logo spring and 3D card (#114)
+- Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact (#114)
+- 3D scenes check that this computer can draw WebGL before rendering, and say so when it cannot (#114)
 
 ### Changed
 
-- SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed
+- SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
 
 ### Fixed
 
-- Rendering a custom scene no longer waits 45 seconds before the first frame
+- Rendering a custom scene no longer waits 45 seconds before the first frame (#114)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
