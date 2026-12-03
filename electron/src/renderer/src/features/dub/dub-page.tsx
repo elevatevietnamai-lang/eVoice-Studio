@@ -2596,6 +2596,7 @@ export function DubPage() {
                         }),
                       );
                   }}
+                  onEditText={setEditingSegmentId}
                   onPreviewSegment={(segment) => void previewDubSegment(segment)}
                 />
               )}

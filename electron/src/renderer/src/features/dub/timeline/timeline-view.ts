@@ -12,13 +12,22 @@ export type TimelineView = {
   /** Pixels per second; `null` fits the whole job into the viewport. */
   pxPerSec: number | null;
   hiddenTracks: TimelineTrackId[];
+  /**
+   * What dragging a box edge changes: `speed` (default, as before) re-times
+   * the voice to fill the new slot; `slot` keeps the voice's pace.
+   */
+  resizeMode: 'speed' | 'slot';
 };
 
 export const MAX_PX_PER_SEC = 400;
 /** Width used before the viewport has been measured (and in jsdom). */
 export const FALLBACK_VIEWPORT_PX = 1000;
 
-const initialView = (): TimelineView => ({ pxPerSec: null, hiddenTracks: [] });
+const initialView = (): TimelineView => ({
+  pxPerSec: null,
+  hiddenTracks: [],
+  resizeMode: 'speed',
+});
 
 export const timelineView = new Store<TimelineView>(initialView());
 export const useTimelineView = () => useStore(timelineView);
@@ -34,6 +43,10 @@ export function toggleTimelineTrack(track: TimelineTrackId) {
       ? view.hiddenTracks.filter((id) => id !== track)
       : [...view.hiddenTracks, track],
   }));
+}
+
+export function setTimelineResizeMode(resizeMode: TimelineView['resizeMode']) {
+  timelineView.setState((view) => ({ ...view, resizeMode }));
 }
 
 export function resetTimelineView() {

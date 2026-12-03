@@ -2628,7 +2628,16 @@
     "track_subtitles": "Altyazılar",
     "track_source": "Orijinal ses",
     "track_hide": "{{track}} izini gizle",
-    "track_show": "{{track}} izini göster"
+    "track_show": "{{track}} izini göster",
+    "split_playhead": "Oynatma başlığında böl (B)",
+    "add_segment": "Oynatma başlığına satır ekle (N)",
+    "lock": "Satırı kilitle",
+    "unlock": "Satırın kilidini aç",
+    "locked": "Kilitli",
+    "resize_keep_speed": "Kenarı sürüklemek ses hızını korur",
+    "resize_speed_hint": "Kenarı sürüklemek, aralığı doldurmak için ses hızını değiştirir. Hızı koruyup yalnızca aralığı değiştirmek için tıklayın.",
+    "resize_slot_hint": "Kenarı sürüklemek yalnızca aralığı değiştirir; ses hızını korur. Bunun yerine hızı değiştirmek için tıklayın.",
+    "shortcuts": "Kısayollar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat · B oynatma başlığında böl · N satır ekle · Delete sil · S başlangıcı konuşmaya hizala"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

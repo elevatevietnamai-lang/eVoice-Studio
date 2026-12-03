@@ -2628,7 +2628,16 @@
     "track_subtitles": "Undertexter",
     "track_source": "Originalröst",
     "track_hide": "Dölj spåret {{track}}",
-    "track_show": "Visa spåret {{track}}"
+    "track_show": "Visa spåret {{track}}",
+    "split_playhead": "Dela vid spelhuvudet (B)",
+    "add_segment": "Lägg till rad vid spelhuvudet (N)",
+    "lock": "Lås rad",
+    "unlock": "Lås upp rad",
+    "locked": "Låst",
+    "resize_keep_speed": "Dra i en kant behåller rösttempot",
+    "resize_speed_hint": "Dra i en kant ändrar rösttempot så att luckan fylls. Klicka för att behålla tempot och bara ändra luckan.",
+    "resize_slot_hint": "Dra i en kant ändrar bara luckan; rösten behåller sitt tempo. Klicka för att ändra tempot i stället.",
+    "shortcuts": "Kortkommandon: Blanksteg spela/pausa · J 5 s bakåt · K pausa · L spela · B dela vid spelhuvudet · N lägg till rad · Delete ta bort · S fäst början vid tal"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

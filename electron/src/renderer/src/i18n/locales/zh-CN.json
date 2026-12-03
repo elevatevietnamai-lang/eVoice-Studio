@@ -2628,7 +2628,16 @@
     "track_subtitles": "字幕",
     "track_source": "原声",
     "track_hide": "隐藏{{track}}轨道",
-    "track_show": "显示{{track}}轨道"
+    "track_show": "显示{{track}}轨道",
+    "split_playhead": "在播放头处拆分 (B)",
+    "add_segment": "在播放头处添加一行 (N)",
+    "lock": "锁定此行",
+    "unlock": "解锁此行",
+    "locked": "已锁定",
+    "resize_keep_speed": "拖动边缘时保持语速",
+    "resize_speed_hint": "拖动边缘会改变语速以填满时段。点击可保持语速，只改变时段。",
+    "resize_slot_hint": "拖动边缘只改变时段，语速保持不变。点击可改为改变语速。",
+    "shortcuts": "快捷键：Space 播放/暂停 · J 后退 5 秒 · K 暂停 · L 播放 · B 在播放头处拆分 · N 添加一行 · Delete 删除 · S 将开头对齐语音"
   },
   "sharing": {
     "title": "共享和远程访问",

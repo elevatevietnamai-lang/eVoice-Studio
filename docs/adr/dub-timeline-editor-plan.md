@@ -1,9 +1,11 @@
 # Kế hoạch — Timeline lồng tiếng kiểu CapCut và phát hiện "sub nhảy"
 
 **Ngày:** 2026-12-02
-**Trạng thái:** P1a đã triển khai (2026-12-02); P1b đã triển khai (2026-12-03); P2 đã triển khai (2026-12-04); P3–P5 chưa làm.
+**Trạng thái:** P1a đã triển khai (2026-12-02); P1b đã triển khai (2026-12-03); P2 và P3 đã triển khai (2026-12-04); P4–P5 chưa làm.
 
 > **Ghi chú P2:** khung nằm ở `features/dub/timeline/` (`timeline-workspace.tsx`, `timeline-ruler.tsx`, `track-subtitles.tsx`, `track-source-audio.tsx`). `dub-timeline.tsx` chỉ còn re-export `DubTimeline`. Store `timeline-view.ts` giữ `pxPerSec` (`null` = vừa khung) và `hiddenTracks`; vị trí cuộn do DOM giữ. Canvas giọng gốc bằng bề rộng khung nhìn và chỉ vẽ cửa sổ đang thấy. Khi kéo, chỉ đoạn đang kéo và hai đoạn kề được lint lại. Chưa có toolbar tách/thêm đoạn, phím Space/J/K/L (để P3).
+
+> **Ghi chú P3:** `addDubSegmentAt`, `splitDubSegmentAtTime` (chia chữ tại ranh giới từ gần nhất theo tỉ lệ thời gian; chữ không dấu cách chia theo ký tự; một từ thì nằm nguyên bên trái), `setDubSegmentsLocked` trong `dub-session.ts`. `moveResizeDubSegment(..., { keepSpeed })` cho chế độ "đổi khe". `resizeMode` nằm trong store `timelineView`. Đoạn khóa cũng được `shiftScaleDubSegments` bỏ qua. Space/K cần `paused` từ player, nên `publishPlaybackClock` nhận thêm `paused` và có `requestPlaybackToggle`/`requestPlaybackPause`. J lùi 5 giây thay vì phát ngược (thẻ media không phát ngược ổn định). Undo/redo dùng phím Ctrl/⌘+Z sẵn có của trang Lồng tiếng.
 
 > **Ghi chú P1b:** `backend/services/timing_lint.py` dùng chung fixture `tests/fixtures/timing_lint/cases.json` với `lintSegments`. `/dub/import-srt` trả `stats.timing_issues` (hiện trong dòng tóm tắt import). `/dub/use-downloaded-captions` trả `timing`, chưa có thông báo riêng trên UI vì timeline đã tô viền. Chưa gắn vào luồng phiên âm (SSE): đoạn từ ASR đã qua bước gộp/tách, và timeline báo ngay khi đoạn hiện lên.
 

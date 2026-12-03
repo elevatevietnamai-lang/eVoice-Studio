@@ -405,7 +405,25 @@ seek 1 s (Shift 5 s). The eye button beside a track name hides or shows it.
 Only the lines in view are drawn, so jobs with thousands of lines stay smooth.
 Zoom and hidden tracks are view settings: they are not undone, saved in the
 draft, or stored in a project. Tiny overview bars cannot be accidentally dragged
-or resized. Click an overlap warning to zoom to the first affected segment. Nested overlaps are
+or resized. Click an overlap warning to zoom to the first affected segment.
+
+Editing on the Subtitles track: double-click empty space to add a 2 s line there,
+or drag across empty space to draw one; a new line fits itself into the gap,
+takes the speaker, voice and language of the line before it, and opens its text
+box. The toolbar splits the line under the playhead (text divides at the nearest
+word boundary in proportion to the time; scripts without spaces divide by
+character), adds a line at the playhead, and locks or unlocks the selected line.
+A locked line cannot be dragged, nudged, snapped, split, deleted from the
+timeline, or moved by **Fix timing**. The gauge button chooses what dragging an
+edge does: by default the voice speed changes to fill the new slot (as before);
+switched on, only the slot changes and the voice keeps its pace.
+
+Timeline shortcuts work while focus is inside the timeline and not in a text
+field, the same on macOS, Windows and Linux: Space play/pause, J back 5 s,
+K pause, L play, B or Ctrl/⌘+B split at the playhead, N add a line at the
+playhead, ←/→ select, Enter nudge mode, Delete remove, S / Shift+S snap the
+start / end to speech. Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo anywhere on the
+Dub page. Each edit is one undo step. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
 The timeline also checks subtitle timing as you edit. Lines that are too short

@@ -2628,7 +2628,16 @@
     "track_subtitles": "Subtitle",
     "track_source": "Suara asli",
     "track_hide": "Sembunyikan trek {{track}}",
-    "track_show": "Tampilkan trek {{track}}"
+    "track_show": "Tampilkan trek {{track}}",
+    "split_playhead": "Pisah di playhead (B)",
+    "add_segment": "Tambah baris di playhead (N)",
+    "lock": "Kunci baris",
+    "unlock": "Buka kunci baris",
+    "locked": "Terkunci",
+    "resize_keep_speed": "Menyeret tepi mempertahankan kecepatan suara",
+    "resize_speed_hint": "Menyeret tepi mengubah kecepatan suara agar mengisi slot. Klik untuk mempertahankan kecepatan dan hanya mengubah slot.",
+    "resize_slot_hint": "Menyeret tepi hanya mengubah slot; suara mempertahankan kecepatannya. Klik untuk mengubah kecepatan.",
+    "shortcuts": "Pintasan: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar · B pisah di playhead · N tambah baris · Delete hapus · S paskan awal ke ucapan"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

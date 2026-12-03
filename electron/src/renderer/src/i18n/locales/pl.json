@@ -2632,7 +2632,16 @@
     "track_subtitles": "Napisy",
     "track_source": "Oryginalny głos",
     "track_hide": "Ukryj ścieżkę {{track}}",
-    "track_show": "Pokaż ścieżkę {{track}}"
+    "track_show": "Pokaż ścieżkę {{track}}",
+    "split_playhead": "Podziel w miejscu głowicy (B)",
+    "add_segment": "Dodaj wiersz w miejscu głowicy (N)",
+    "lock": "Zablokuj wiersz",
+    "unlock": "Odblokuj wiersz",
+    "locked": "Zablokowany",
+    "resize_keep_speed": "Przeciąganie krawędzi zachowuje tempo głosu",
+    "resize_speed_hint": "Przeciąganie krawędzi zmienia tempo głosu, by wypełnić okno czasowe. Kliknij, by zachować tempo i zmieniać tylko okno.",
+    "resize_slot_hint": "Przeciąganie krawędzi zmienia tylko okno czasowe; głos zachowuje tempo. Kliknij, by zamiast tego zmieniać tempo.",
+    "shortcuts": "Skróty: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz · B podziel w miejscu głowicy · N dodaj wiersz · Delete usuń · S dopasuj początek do mowy"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

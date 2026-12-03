@@ -2630,7 +2630,16 @@
     "track_subtitles": "Legendas",
     "track_source": "Voz original",
     "track_hide": "Ocultar faixa {{track}}",
-    "track_show": "Mostrar faixa {{track}}"
+    "track_show": "Mostrar faixa {{track}}",
+    "split_playhead": "Dividir no cursor de reprodução (B)",
+    "add_segment": "Adicionar linha no cursor de reprodução (N)",
+    "lock": "Bloquear linha",
+    "unlock": "Desbloquear linha",
+    "locked": "Bloqueada",
+    "resize_keep_speed": "Arrastar uma borda mantém a velocidade da voz",
+    "resize_speed_hint": "Arrastar uma borda muda a velocidade da voz para preencher o intervalo. Clique para manter a velocidade e mudar só o intervalo.",
+    "resize_slot_hint": "Arrastar uma borda muda só o intervalo; a voz mantém a velocidade. Clique para mudar a velocidade em vez disso.",
+    "shortcuts": "Atalhos: Espaço reproduzir/pausar · J voltar 5 s · K pausar · L reproduzir · B dividir no cursor · N adicionar linha · Delete remover · S alinhar início à fala"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

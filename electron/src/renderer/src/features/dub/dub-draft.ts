@@ -67,6 +67,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           translations: Object.keys(translations).length ? translations : undefined,
           agent_generated_lang: activeAgentLanguage,
           agent_generated_langs: agentGeneratedLangs.length ? agentGeneratedLangs : undefined,
+          locked: segment.locked === true ? true : undefined,
           translate_error: rejectedProviderOutput
             ? 'translation provider returned invalid output'
             : segment.translate_error,

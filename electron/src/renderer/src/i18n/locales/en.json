@@ -2702,7 +2702,16 @@
     "track_subtitles": "Subtitles",
     "track_source": "Original voice",
     "track_hide": "Hide {{track}} track",
-    "track_show": "Show {{track}} track"
+    "track_show": "Show {{track}} track",
+    "split_playhead": "Split at playhead (B)",
+    "add_segment": "Add a line at the playhead (N)",
+    "lock": "Lock line",
+    "unlock": "Unlock line",
+    "locked": "Locked",
+    "resize_keep_speed": "Dragging an edge keeps the voice speed",
+    "resize_speed_hint": "Dragging an edge changes the voice speed to fill the slot. Click to keep the speed and change only the slot.",
+    "resize_slot_hint": "Dragging an edge changes only the slot; the voice keeps its speed. Click to change the speed instead.",
+    "shortcuts": "Shortcuts: Space play/pause · J back 5 s · K pause · L play · B split at playhead · N add line · Delete remove · S snap start to speech"
   },
   "sharing": {
     "title": "Sharing & Remote Access",
