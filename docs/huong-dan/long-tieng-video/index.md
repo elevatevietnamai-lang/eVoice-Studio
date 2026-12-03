@@ -76,6 +76,8 @@ Chờ ứng dụng hoàn tất các bước trích xuất âm thanh, tách nhạ
 Xem các khối thoại trên thanh timeline nằm phía trên danh sách đoạn:
 
 - Kéo khối thoại để đổi vị trí bắt đầu, hoặc kéo hai cạnh đầu/cuối để thay đổi thời lượng của đoạn. Các đoạn bị chồng lấn thời gian sẽ được đánh dấu cảnh báo ngay trên timeline.
+- Timeline tự kiểm tra thời gian phụ đề khi bạn sửa. Đoạn quá ngắn, quá dài, đọc quá nhanh, kéo dài quá cuối video, hoặc có giọng lồng tiếng lệch xa phụ đề sẽ có viền màu cam. Rê chuột lên đoạn để xem lý do, bấm **Lỗi thời gian** dưới timeline để nhảy lần lượt tới từng đoạn.
+- Nếu cả file phụ đề lệch đều so với giọng nói (sớm hoặc muộn vài giây) hoặc trôi dần do sai tốc độ khung hình, timeline hiện thông báo kèm nút **Sửa thời gian** để dời toàn bộ trong một bước, có thể hoàn tác.
 - Bấm vào nội dung văn bản của một đoạn bất kỳ để sửa trực tiếp lời dịch.
 - Bấm vào tên người nói trên đoạn đó để mở khung tùy chọn riêng: đổi giọng nói cho riêng câu đó, chỉnh âm lượng, tốc độ, hướng dẫn cách đọc, hoặc nhập thời gian **Bắt đầu** và **Kết thúc**.
 - Bấm nút **Xem trước trực tiếp** để nghe thử câu thoại vừa sửa mà không cần tạo lại toàn bộ video.

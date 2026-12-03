@@ -2611,7 +2611,18 @@
     "undo": "元に戻す",
     "redo": "やり直し",
     "timeline": "セグメントタイムライン",
-    "overlap": "隣のセグメントと重なっています — 両方のセリフが同時に再生されます"
+    "overlap": "隣のセグメントと重なっています — 両方のセリフが同時に再生されます",
+    "lint_too_short": "短すぎて読めません（{{seconds}} 秒）",
+    "lint_too_long": "長い行です（{{seconds}} 秒）。分割をおすすめします",
+    "lint_cps_high": "読む速度が速すぎます：毎秒 {{cps}} 文字",
+    "lint_out_of_range": "動画の終了後に終わります",
+    "lint_qc_offset": "吹き替え音声がこの字幕から {{seconds}} 秒ずれて始まります",
+    "lint_next": "タイミングの問題：{{count}} 件 — 次を表示",
+    "drift_early": "字幕が音声より {{seconds}} 秒早く始まります",
+    "drift_late": "字幕が音声より {{seconds}} 秒遅れて始まります",
+    "drift_scale": "字幕が時間とともにずれていきます（約 {{percent}}%）。多くはフレームレートの違いが原因です",
+    "drift_fix": "タイミングを修正",
+    "drift_dismiss": "閉じる"
   },
   "sharing": {
     "title": "共有とリモートアクセス",

@@ -13,10 +13,13 @@ import { useTranslation } from 'react-i18next';
 import {
   clampSegmentEdit,
   detectOverlaps,
+  estimateTimingDrift,
+  lintSegments,
   nearestOnset,
   snapCandidates,
   snapTime,
 } from '@shared/utils/timeline';
+import type { TimingIssue } from '@shared/utils/timeline';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -25,7 +28,7 @@ import {
   usePlaybackClock,
 } from '@/lib/audio/playback-clock';
 import type { DubSegment } from './dub-session';
-import { deleteDubSegment, moveResizeDubSegment } from './dub-session';
+import { deleteDubSegment, moveResizeDubSegment, shiftScaleDubSegments } from './dub-session';
 
 type Gesture = {
   index: number;
@@ -44,6 +47,7 @@ export function DubTimeline({
   disabled,
   mediaDuration,
   onsets = [],
+  onsetSource = null,
   peaks = [],
   playbackSource = 'dub-preview',
   previewingId,
@@ -55,6 +59,8 @@ export function DubTimeline({
   disabled: boolean;
   mediaDuration?: number;
   onsets?: number[];
+  /** Where the onsets came from; drift is only judged on separated vocals. */
+  onsetSource?: string | null;
   peaks?: number[];
   playbackSource?: string;
   previewingId?: string | null;
@@ -91,6 +97,42 @@ export function DubTimeline({
     [live, segments],
   );
   const overlaps = useMemo(() => detectOverlaps(effective), [effective]);
+  const mediaEnd =
+    Number.isFinite(mediaDuration) && Number(mediaDuration) > 0 ? Number(mediaDuration) : Infinity;
+  const issues = useMemo(
+    () => lintSegments(effective, { duration: mediaEnd }),
+    [effective, mediaEnd],
+  );
+  const warned = useMemo(
+    () =>
+      segments.filter((segment) =>
+        (issues.get(segment.id) || []).some((issue) => issue.code !== 'overlap'),
+      ),
+    [issues, segments],
+  );
+  const drift = useMemo(
+    () => (onsetSource === 'vocals' ? estimateTimingDrift(segments, onsets) : null),
+    [onsetSource, onsets, segments],
+  );
+  const driftKey = drift ? `${drift.kind}:${drift.scale}:${drift.offset}` : null;
+  const [dismissedDrift, setDismissedDrift] = useState<string | null>(null);
+  const issueText = (issue: TimingIssue) => {
+    const seconds = issue.value;
+    switch (issue.code) {
+      case 'overlap':
+        return t('segmentEditing.overlap');
+      case 'out_of_range':
+        return t('segmentEditing.lint_out_of_range');
+      case 'too_short':
+        return t('segmentEditing.lint_too_short', { seconds });
+      case 'too_long':
+        return t('segmentEditing.lint_too_long', { seconds });
+      case 'cps_high':
+        return t('segmentEditing.lint_cps_high', { cps: issue.value });
+      case 'qc_offset':
+        return t('segmentEditing.lint_qc_offset', { seconds });
+    }
+  };
 
   useEffect(() => {
     if (focusId && segments.some((segment) => segment.id === focusId)) return;
@@ -344,6 +386,34 @@ export function DubTimeline({
           <MaximizeIcon />
         </Button>
       </div>
+      {drift && driftKey !== dismissedDrift && (
+        <div
+          role="status"
+          className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning"
+        >
+          <TriangleAlertIcon className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1">
+            {drift.kind === 'scale'
+              ? t('segmentEditing.drift_scale', {
+                  percent: (Math.abs(drift.scale - 1) * 100).toFixed(1),
+                })
+              : drift.offset > 0
+                ? t('segmentEditing.drift_early', { seconds: drift.offset.toFixed(1) })
+                : t('segmentEditing.drift_late', { seconds: Math.abs(drift.offset).toFixed(1) })}
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => shiftScaleDubSegments(drift.scale, drift.offset, mediaEnd)}
+          >
+            {t('segmentEditing.drift_fix')}
+          </Button>
+          <Button size="xs" variant="ghost" onClick={() => setDismissedDrift(driftKey)}>
+            {t('segmentEditing.drift_dismiss')}
+          </Button>
+        </div>
+      )}
       <div ref={viewport} className="overflow-x-auto rounded-lg [scrollbar-width:thin]">
         <div
           ref={host}
@@ -383,7 +453,18 @@ export function DubTimeline({
               role="option"
               tabIndex={focusId === segment.id || (!focusId && index === 0) ? 0 : -1}
               data-timeline-segment={segment.id}
-              aria-label={`${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`}
+              aria-label={[
+                `${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`,
+                ...(issues.get(segment.id) || []).map(issueText),
+              ].join('. ')}
+              title={(issues.get(segment.id) || []).map(issueText).join('\n') || undefined}
+              data-timing-issue={
+                (issues.get(segment.id) || []).some((issue) => issue.severity === 'error')
+                  ? 'error'
+                  : issues.has(segment.id)
+                    ? 'warn'
+                    : undefined
+              }
               aria-selected={selectedId === segment.id}
               onClick={() => selectAndFocus(segment.id)}
               onDoubleClick={() => requestPlaybackRange(playbackSource, segment.start, segment.end)}
@@ -403,6 +484,9 @@ export function DubTimeline({
                 focusId === segment.id &&
                   editMode &&
                   'ring-2 ring-primary ring-offset-1 ring-offset-background',
+                issues.has(segment.id) &&
+                  !overlaps.has(segment.id) &&
+                  'border border-warning bg-warning/25',
                 overlaps.has(segment.id) && 'border-destructive bg-destructive/20',
               )}
               style={{
@@ -487,6 +571,24 @@ export function DubTimeline({
           >
             <TriangleAlertIcon className="size-3" />
             {t('segmentEditing.overlap')}
+          </button>
+        )}
+        {warned.length > 0 && (
+          <button
+            type="button"
+            className="flex items-center gap-1 text-left text-warning"
+            onClick={() => {
+              const at = warned.findIndex((segment) => segment.id === focusId);
+              const id = warned[(at + 1) % warned.length].id;
+              setZoom((current) => Math.max(current, 8));
+              selectAndFocus(id);
+              requestAnimationFrame(() =>
+                segmentRefs.current.get(id)?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+              );
+            }}
+          >
+            <TriangleAlertIcon className="size-3" />
+            {t('segmentEditing.lint_next', { count: warned.length })}
           </button>
         )}
         <span>{formatTime(duration)}</span>

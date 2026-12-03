@@ -2611,7 +2611,18 @@
     "undo": "Ångra",
     "redo": "Gör om",
     "timeline": "Segmenttidslinje",
-    "overlap": "Överlappar ett intilliggande segment — båda replikerna spelas samtidigt"
+    "overlap": "Överlappar ett intilliggande segment — båda replikerna spelas samtidigt",
+    "lint_too_short": "För kort för att läsas ({{seconds}} s)",
+    "lint_too_long": "Lång rad ({{seconds}} s) – dela gärna upp den",
+    "lint_cps_high": "Snabb läsning: {{cps}} tecken per sekund",
+    "lint_out_of_range": "Slutar efter videon",
+    "lint_qc_offset": "Dubbningsrösten börjar {{seconds}} s från den här undertexten",
+    "lint_next": "Tidsproblem: {{count}} – visa nästa",
+    "drift_early": "Undertexterna börjar {{seconds}} s före talet",
+    "drift_late": "Undertexterna börjar {{seconds}} s efter talet",
+    "drift_scale": "Undertexterna glider ur synk över tid (cirka {{percent}} %), oftast fel bildfrekvens",
+    "drift_fix": "Rätta tidsinställningen",
+    "drift_dismiss": "Stäng"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

@@ -2613,7 +2613,18 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "timeline": "Linha do tempo de segmentos",
-    "overlap": "Sobrepõe um segmento adjacente — as duas falas tocarão juntas"
+    "overlap": "Sobrepõe um segmento adjacente — as duas falas tocarão juntas",
+    "lint_too_short": "Curto demais para ler ({{seconds}} s)",
+    "lint_too_long": "Linha longa ({{seconds}} s) — convém dividir",
+    "lint_cps_high": "Leitura rápida: {{cps}} caracteres por segundo",
+    "lint_out_of_range": "Termina depois do vídeo",
+    "lint_qc_offset": "A voz dublada começa a {{seconds}} s desta legenda",
+    "lint_next": "Problemas de sincronia: {{count}} — ver o próximo",
+    "drift_early": "As legendas começam {{seconds}} s antes da fala",
+    "drift_late": "As legendas começam {{seconds}} s depois da fala",
+    "drift_scale": "As legendas se desalinham com o tempo (cerca de {{percent}}%), geralmente por taxa de quadros diferente",
+    "drift_fix": "Corrigir sincronia",
+    "drift_dismiss": "Dispensar"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

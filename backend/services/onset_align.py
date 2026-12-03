@@ -52,6 +52,8 @@ from typing import Sequence
 
 import numpy as np
 
+from services import timing_rules
+
 logger = logging.getLogger("omnivoice.onset_align")
 
 # Analysis frame for RMS energy. 20 ms is fine-grained enough to localise
@@ -64,7 +66,7 @@ PRE_ROLL_S = 0.05
 # usually accurate to ~0.1 s, so don't churn segment data for less.
 MIN_SHIFT_S = 0.15
 # Never shrink a segment below this duration when shifting its start.
-MIN_SEG_DUR_S = 0.30
+MIN_SEG_DUR_S = timing_rules.MIN_SEG_DUR_S
 # A frame must exceed `RELATIVE_THRESHOLD × peak RMS of the window` to
 # count as speech onset…
 RELATIVE_THRESHOLD = 0.10

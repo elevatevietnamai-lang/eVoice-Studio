@@ -2615,7 +2615,18 @@
     "undo": "Cofnij",
     "redo": "Powtórz",
     "timeline": "Oś czasu segmentów",
-    "overlap": "Nakłada się na sąsiedni segment — obie kwestie zagrają jednocześnie"
+    "overlap": "Nakłada się na sąsiedni segment — obie kwestie zagrają jednocześnie",
+    "lint_too_short": "Za krótkie do przeczytania ({{seconds}} s)",
+    "lint_too_long": "Długa linia ({{seconds}} s) — warto ją podzielić",
+    "lint_cps_high": "Szybkie czytanie: {{cps}} znaków na sekundę",
+    "lint_out_of_range": "Kończy się po zakończeniu wideo",
+    "lint_qc_offset": "Głos dubbingu zaczyna się {{seconds}} s od tego napisu",
+    "lint_next": "Problemy z synchronizacją: {{count}} — pokaż następny",
+    "drift_early": "Napisy zaczynają się {{seconds}} s przed mową",
+    "drift_late": "Napisy zaczynają się {{seconds}} s po mowie",
+    "drift_scale": "Napisy z czasem rozjeżdżają się (około {{percent}}%), zwykle przez inną liczbę klatek",
+    "drift_fix": "Popraw synchronizację",
+    "drift_dismiss": "Odrzuć"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

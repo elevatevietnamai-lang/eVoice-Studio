@@ -2611,7 +2611,18 @@
     "undo": "Rückgängig machen",
     "redo": "Wiederholen",
     "timeline": "Segment-Zeitleiste",
-    "overlap": "Überlappt ein benachbartes Segment — beide Zeilen werden zusammen abgespielt"
+    "overlap": "Überlappt ein benachbartes Segment — beide Zeilen werden zusammen abgespielt",
+    "lint_too_short": "Zu kurz zum Lesen ({{seconds}} s)",
+    "lint_too_long": "Lange Zeile ({{seconds}} s) – besser aufteilen",
+    "lint_cps_high": "Schnell zu lesen: {{cps}} Zeichen pro Sekunde",
+    "lint_out_of_range": "Endet nach dem Video",
+    "lint_qc_offset": "Die Synchronstimme beginnt {{seconds}} s neben diesem Untertitel",
+    "lint_next": "Timing-Probleme: {{count}} – nächstes zeigen",
+    "drift_early": "Untertitel beginnen {{seconds}} s vor der Sprache",
+    "drift_late": "Untertitel beginnen {{seconds}} s nach der Sprache",
+    "drift_scale": "Untertitel laufen mit der Zeit auseinander (etwa {{percent}} %), meist wegen falscher Bildrate",
+    "drift_fix": "Timing korrigieren",
+    "drift_dismiss": "Ausblenden"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

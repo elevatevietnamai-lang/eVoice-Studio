@@ -402,6 +402,18 @@ horizontally. Tiny overview bars cannot be accidentally dragged or resized. Clic
 an overlap warning to zoom to the first affected segment. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
+The timeline also checks subtitle timing as you edit. Lines that are too short
+(under 0.7 s), too long (over 9 s), read too fast (over 20 letters per second,
+11 for scripts written without spaces), run past the end of the video, or whose
+dubbed speech QC measured more than 0.5 s from the cue start get an amber
+outline and a tooltip; **Timing issues** below the lane steps through them.
+When onsets come from the separated vocals track, the timeline also checks
+whether the whole subtitle track sits off the speech by a constant offset or
+drifts over time (a frame-rate mismatch such as a 25 fps `.srt` on a
+23.976 fps video). A banner then offers **Fix timing**, which re-times every
+line in one undoable step. These checks only advise; nothing moves until you
+click. Thresholds live in `backend/services/timing_rules.py`.
+
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same
 speaker. New words beyond that context remain. Stale segment boundaries are aligned

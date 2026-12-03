@@ -2611,7 +2611,18 @@
     "undo": "실행 취소",
     "redo": "다시 실행",
     "timeline": "세그먼트 타임라인",
-    "overlap": "인접 세그먼트와 겹칩니다 — 두 대사가 동시에 재생됩니다"
+    "overlap": "인접 세그먼트와 겹칩니다 — 두 대사가 동시에 재생됩니다",
+    "lint_too_short": "읽기에 너무 짧습니다 ({{seconds}}초)",
+    "lint_too_long": "긴 줄입니다 ({{seconds}}초). 나누는 것이 좋습니다",
+    "lint_cps_high": "읽기 속도가 빠릅니다: 초당 {{cps}}자",
+    "lint_out_of_range": "영상이 끝난 뒤에 끝납니다",
+    "lint_qc_offset": "더빙 음성이 이 자막에서 {{seconds}}초 떨어져 시작합니다",
+    "lint_next": "타이밍 문제: {{count}}개 — 다음 보기",
+    "drift_early": "자막이 음성보다 {{seconds}}초 먼저 시작합니다",
+    "drift_late": "자막이 음성보다 {{seconds}}초 늦게 시작합니다",
+    "drift_scale": "자막이 시간이 갈수록 어긋납니다(약 {{percent}}%). 보통 프레임 레이트 차이 때문입니다",
+    "drift_fix": "타이밍 수정",
+    "drift_dismiss": "닫기"
   },
   "sharing": {
     "title": "공유 및 원격 액세스",

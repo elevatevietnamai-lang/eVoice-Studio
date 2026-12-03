@@ -2575,6 +2575,7 @@ export function DubPage() {
                   disabled={busy || Boolean(session.recovery)}
                   mediaDuration={session.duration}
                   onsets={timelineOnsets.onsets}
+                  onsetSource={timelineOnsets.source}
                   peaks={timelineOnsets.peaks}
                   previewingId={previewingSegmentId}
                   selectedId={selectedSegmentId}

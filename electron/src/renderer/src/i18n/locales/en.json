@@ -2685,7 +2685,18 @@
     "undo": "Undo",
     "redo": "Redo",
     "timeline": "Segment timeline",
-    "overlap": "Overlaps an adjacent segment — both lines will play together"
+    "overlap": "Overlaps an adjacent segment — both lines will play together",
+    "lint_too_short": "Too short to read ({{seconds}} s)",
+    "lint_too_long": "Long line ({{seconds}} s) — consider splitting it",
+    "lint_cps_high": "Reads fast: {{cps}} characters per second",
+    "lint_out_of_range": "Ends after the video",
+    "lint_qc_offset": "Dubbed speech starts {{seconds}} s away from this subtitle",
+    "lint_next": "Timing issues: {{count}} — show next",
+    "drift_early": "Subtitles start {{seconds}} s before the speech",
+    "drift_late": "Subtitles start {{seconds}} s after the speech",
+    "drift_scale": "Subtitles drift out of sync over time (about {{percent}}%), usually a frame-rate mismatch",
+    "drift_fix": "Fix timing",
+    "drift_dismiss": "Dismiss"
   },
   "sharing": {
     "title": "Sharing & Remote Access",

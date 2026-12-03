@@ -2611,7 +2611,18 @@
     "undo": "Hoàn tác",
     "redo": "Làm lại",
     "timeline": "Dòng thời gian của đoạn",
-    "overlap": "Chồng lấn với đoạn liền kề — cả hai câu sẽ phát cùng lúc"
+    "overlap": "Chồng lấn với đoạn liền kề — cả hai câu sẽ phát cùng lúc",
+    "lint_too_short": "Quá ngắn để đọc ({{seconds}} giây)",
+    "lint_too_long": "Câu dài ({{seconds}} giây), nên tách ra",
+    "lint_cps_high": "Đọc nhanh: {{cps}} ký tự mỗi giây",
+    "lint_out_of_range": "Kết thúc sau khi video đã hết",
+    "lint_qc_offset": "Giọng lồng tiếng bắt đầu lệch {{seconds}} giây so với phụ đề này",
+    "lint_next": "Lỗi thời gian: {{count}} — xem lỗi tiếp theo",
+    "drift_early": "Phụ đề hiện sớm hơn giọng nói {{seconds}} giây",
+    "drift_late": "Phụ đề hiện muộn hơn giọng nói {{seconds}} giây",
+    "drift_scale": "Phụ đề trôi lệch dần theo thời gian (khoảng {{percent}}%), thường do sai tốc độ khung hình",
+    "drift_fix": "Sửa thời gian",
+    "drift_dismiss": "Bỏ qua"
   },
   "sharing": {
     "title": "Chia sẻ & truy cập từ xa",

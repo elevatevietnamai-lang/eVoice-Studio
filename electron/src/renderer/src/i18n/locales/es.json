@@ -2613,7 +2613,18 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "timeline": "Línea de tiempo de segmentos",
-    "overlap": "Se solapa con un segmento adyacente — ambas líneas sonarán a la vez"
+    "overlap": "Se solapa con un segmento adyacente — ambas líneas sonarán a la vez",
+    "lint_too_short": "Demasiado corto para leer ({{seconds}} s)",
+    "lint_too_long": "Línea larga ({{seconds}} s): conviene dividirla",
+    "lint_cps_high": "Lectura rápida: {{cps}} caracteres por segundo",
+    "lint_out_of_range": "Termina después del vídeo",
+    "lint_qc_offset": "La voz doblada empieza a {{seconds}} s de este subtítulo",
+    "lint_next": "Problemas de sincronía: {{count}} — ver el siguiente",
+    "drift_early": "Los subtítulos empiezan {{seconds}} s antes de la voz",
+    "drift_late": "Los subtítulos empiezan {{seconds}} s después de la voz",
+    "drift_scale": "Los subtítulos se desfasan con el tiempo (aprox. {{percent}} %), normalmente por una tasa de fotogramas distinta",
+    "drift_fix": "Corregir sincronía",
+    "drift_dismiss": "Descartar"
   },
   "sharing": {
     "title": "Compartir y acceso remoto",
