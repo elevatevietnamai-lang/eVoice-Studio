@@ -1,4 +1,4 @@
-import { CommandIcon, KeyboardIcon, ScissorsIcon } from 'lucide-react';
+import { CommandIcon, FilmIcon, KeyboardIcon, ScissorsIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getBridge, isMac } from '@/components/bridge';
@@ -60,6 +60,22 @@ export function shortcutSections(t: TFunction, host: ShortcutHost): ShortcutSect
         { keys: [modifier, 'Shift', 'Z'], label: t('keyboard.seg_redo') },
       ],
     },
+    {
+      // Keys handled by the dub timeline (timeline-workspace and track-subtitles).
+      id: 'timeline',
+      title: t('keyboard.timeline'),
+      icon: FilmIcon,
+      shortcuts: [
+        { keys: ['Space'], label: t('keyboard.tl_playPause') },
+        { keys: ['J'], label: t('keyboard.tl_back') },
+        { keys: ['K'], label: t('keyboard.tl_pause') },
+        { keys: ['L'], label: t('keyboard.tl_play') },
+        { keys: ['B'], label: t('keyboard.tl_split') },
+        { keys: ['N'], label: t('keyboard.tl_add') },
+        { keys: ['Delete'], label: t('keyboard.tl_delete') },
+        { keys: ['S'], label: t('keyboard.tl_snap') },
+      ],
+    },
   ];
 }
 
@@ -78,7 +94,7 @@ export function KeyboardCheatsheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-5 p-5" aria-describedby={undefined}>
+      <DialogContent className="gap-5 p-5 sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
