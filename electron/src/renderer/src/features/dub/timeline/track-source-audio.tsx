@@ -51,7 +51,8 @@ export function TrackSourceAudio({
         const last = Math.min(peaks.length, Math.ceil(viewEnd / perPeak) + 1);
         const barWidth = Math.max(1, perPeak * scale * 0.65);
         context.fillStyle = color;
-        context.globalAlpha = 0.28;
+        // The canvas draws in the muted text colour; dim it here, not with a class opacity.
+        context.globalAlpha = 0.13;
         for (let index = first; index < last; index += 1) {
           const amplitude = Math.min(1, Math.max(0.02, peaks[index])) * canvas.height * 0.42;
           context.fillRect(
@@ -64,6 +65,7 @@ export function TrackSourceAudio({
         context.globalAlpha = 1;
       }
       context.strokeStyle = color;
+      context.globalAlpha = 0.45;
       context.lineWidth = dpr;
       context.beginPath();
       for (const onset of onsets) {
@@ -99,7 +101,7 @@ export function TrackSourceAudio({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 text-muted-foreground/45"
+        className="pointer-events-none absolute top-0 text-muted-foreground"
         style={{ left: viewStart * pxPerSec }}
       />
     </div>
