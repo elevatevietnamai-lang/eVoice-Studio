@@ -8,14 +8,19 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+- The video editor has an Agent that edits from a request in words
+- Video editor projects are saved as files and can run up to 10 minutes
+- Promo drafts open in the video editor
+
 ### Added
-- Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn
-- Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design
-- Promo video: Open in editor copies the draft into a new video editor project
+- Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn (#117)
+- Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design (#117)
+- Promo video: Open in editor copies the draft into a new video editor project (#117)
 
 ### Changed
-- Video editor projects are saved as files in the data folder; projects from browser storage move over on first open
-- Video editor exports up to 10 minutes (was 5)
+- Video editor projects are saved as files in the data folder; projects from browser storage move over on first open (#117)
+- Video editor exports up to 10 minutes (was 5) (#117)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
