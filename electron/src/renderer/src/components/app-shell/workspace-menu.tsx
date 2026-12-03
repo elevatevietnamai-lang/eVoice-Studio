@@ -1,26 +1,28 @@
 import { useEffect } from 'react';
 import { setMenuGroup, useMenuGroup } from '@/lib/store/workspace';
 import { Link, useRouterState } from '@tanstack/react-router';
-import {
-  AudioLinesIcon,
-  FilmIcon,
-  FingerprintIcon,
-  LayoutDashboardIcon,
-  WrenchIcon,
-} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APP_MENU_HOME, APP_MENU_HOME_ACCELERATOR, APP_MENU_PAGES } from '@shared/app-menu';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MenuReveal, MenuRevealItem, menuSurfaceMotion } from '@/components/motion';
-import { inGroup, type DestinationGroup, type WorkspaceDestination } from './destinations';
+import {
+  COMMAND_ICONS,
+  GROUP_ICONS,
+  groupLabel,
+  inGroup,
+  type DestinationGroup,
+  type WorkspaceDestination,
+} from './destinations';
 import { ShellTooltip } from './shell-tooltip';
 import './workspace-menu.css';
 
 /** The keyboard shortcut the application menu gives a page, shown in its rail tooltip. */
 function pageAccelerator(path: string): string | undefined {
   if (path === APP_MENU_HOME) return APP_MENU_HOME_ACCELERATOR;
-  return APP_MENU_PAGES.find((page) => page.path === path)?.accelerator;
+  const page = APP_MENU_PAGES.find((entry) => entry.path === path);
+  return page && 'accelerator' in page ? page.accelerator : undefined;
 }
 
 type Destination = WorkspaceDestination;
@@ -30,7 +32,7 @@ const HOME: Destination = {
   to: '/',
   label: 'nav.home',
   description: 'shell.home_hint',
-  icon: LayoutDashboardIcon,
+  icon: COMMAND_ICONS.home,
   group: 'library',
 };
 
@@ -129,7 +131,7 @@ function NavigationGroup({
 }: {
   group: DestinationGroup;
   label: string;
-  icon: typeof AudioLinesIcon;
+  icon: LucideIcon;
   children: Destination[];
   pathname: string;
 }) {
@@ -194,34 +196,16 @@ export function WorkspaceNavigation() {
       )}
     >
       <NavigationLink destination={HOME} compact exact />
-      <NavigationGroup
-        group="voice"
-        label="nav.voice"
-        icon={FingerprintIcon}
-        children={inGroup('voice')}
-        pathname={pathname}
-      />
-      <NavigationGroup
-        group="stories"
-        label="nav.stories"
-        icon={AudioLinesIcon}
-        children={inGroup('stories')}
-        pathname={pathname}
-      />
-      <NavigationGroup
-        group="dub"
-        label="nav.dub"
-        icon={FilmIcon}
-        children={inGroup('dub')}
-        pathname={pathname}
-      />
-      <NavigationGroup
-        group="more"
-        label="nav.more"
-        icon={WrenchIcon}
-        children={inGroup('more')}
-        pathname={pathname}
-      />
+      {RAIL_GROUPS.map((group) => (
+        <NavigationGroup
+          key={group}
+          group={group}
+          label={GROUPS[group]}
+          icon={GROUP_ICONS[group]}
+          children={inGroup(group)}
+          pathname={pathname}
+        />
+      ))}
       {inGroup('library').map((destination) => (
         <NavigationLink key={destination.to} destination={destination} compact />
       ))}
@@ -231,19 +215,13 @@ export function WorkspaceNavigation() {
 
 const GROUP_MENU_ID = 'workspace-group-menu';
 
-const GROUPS: Record<Exclude<DestinationGroup, 'library'>, string> = {
-  voice: 'nav.voice',
-  stories: 'nav.stories',
-  dub: 'nav.dub',
-  more: 'nav.more',
-};
-
-const GROUP_ICONS: Record<keyof typeof GROUPS, typeof AudioLinesIcon> = {
-  voice: FingerprintIcon,
-  stories: AudioLinesIcon,
-  dub: FilmIcon,
-  more: WrenchIcon,
-};
+/** Groups the rail opens as a menu; Projects, alone in its group, is a direct link. */
+type MenuGroup = Exclude<DestinationGroup, 'library'>;
+const RAIL_GROUPS: readonly MenuGroup[] = ['voice', 'stories', 'dub', 'more'];
+const GROUPS = Object.fromEntries(RAIL_GROUPS.map((group) => [group, groupLabel(group)])) as Record<
+  MenuGroup,
+  string
+>;
 
 /**
  * The menu of the rail group the user opened, in the panel column: section name, then each page
@@ -260,7 +238,6 @@ export function GroupMenuPanel() {
 function GroupMenu({ group }: { group: keyof typeof GROUPS }) {
   const { t } = useTranslation();
   const reduced = useReducedMotion() ?? false;
-  const GroupIcon = GROUP_ICONS[group];
   const close = () => {
     setMenuGroup(null);
     document.querySelector<HTMLElement>(`[data-menu-group="${group}"]`)?.focus();
@@ -278,12 +255,9 @@ function GroupMenu({ group }: { group: keyof typeof GROUPS }) {
       }}
       className="absolute inset-y-0 left-0 z-30 flex w-[max(100%,18rem)] flex-col border-r border-border/55 bg-sidebar"
     >
-      {/* The panel header it covers, in the same grammar: tile, then the name in sentence case
+      {/* The panel header it covers, in the same grammar: the name alone, in sentence case
           (all-caps and letter spacing break Vietnamese diacritics, DESIGN.md section 3). */}
       <div className="workspace-titlebar flex h-12 shrink-0 items-center gap-2.5 border-b border-border/45 px-3">
-        <span className={cn(tileClass, 'text-sidebar-foreground')} aria-hidden="true">
-          <GroupIcon className="size-4" />
-        </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-sidebar-foreground">
           {t(GROUPS[group])}
         </span>

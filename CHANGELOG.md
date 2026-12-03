@@ -10,9 +10,24 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 - Explanations across the app open from a "?" beside each title
+- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
+- **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
 
 ### Changed
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
+- The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts** (#105)
+- Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind (#105)
+- Panel headers show the page title alone, without an icon (#105)
+
+### Added
+- **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
+
+### Docs
+- The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
+
+### Fixed
+- Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
+- Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 
 ## [0.5.7-beta.12] — 2026-11-22
 

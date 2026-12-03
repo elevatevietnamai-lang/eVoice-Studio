@@ -1,7 +1,6 @@
 import { Textarea } from '@/components/ui/textarea';
 import { DisclosureHelp, HelpHint, TitleWithHelp } from '@/components/help-hint';
 import { engineAvailabilityText } from '@/lib/engine-availability';
-import { DubProjects } from './dub-projects';
 import { Reveal } from '@/components/motion';
 import { BusyLabel, useEta } from '@/components/busy-label';
 import { Menu } from '@base-ui/react/menu';
@@ -1063,8 +1062,6 @@ export function DubPage() {
           icon={FilmIcon}
           size="spacious"
           variant="controls"
-          library={(active) => <DubProjects active={active} />}
-          libraryLabel={t('projects.title')}
           className="flex flex-col gap-2"
         >
           <section
@@ -2447,25 +2444,29 @@ export function DubPage() {
                   }
                 />
               )}
-              {pasteTranslationOpen && code && session.segments.length > 0 && (
-                <PasteTranslation
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onClose={() => setPasteTranslationOpen(false)}
-                  onApply={(rows) => applyDubTranslationRows(code, rows)}
-                />
-              )}
-              {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
-                <GlossaryPanel
-                  projectId={session.jobId}
-                  sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
-                  targetLang={code}
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onCountChange={setGlossaryCount}
-                  onClose={() => setGlossaryOpen(false)}
-                />
-              )}
+              <Reveal>
+                {pasteTranslationOpen && code && session.segments.length > 0 && (
+                  <PasteTranslation
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onClose={() => setPasteTranslationOpen(false)}
+                    onApply={(rows) => applyDubTranslationRows(code, rows)}
+                  />
+                )}
+              </Reveal>
+              <Reveal>
+                {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
+                  <GlossaryPanel
+                    projectId={session.jobId}
+                    sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
+                    targetLang={code}
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onCountChange={setGlossaryCount}
+                    onClose={() => setGlossaryOpen(false)}
+                  />
+                )}
+              </Reveal>
               <Reveal>
                 {selectedSegmentIds.size > 0 && (
                   <div className="flex flex-wrap items-center gap-2 rounded-(--card-radius) border border-border bg-card p-2.5">

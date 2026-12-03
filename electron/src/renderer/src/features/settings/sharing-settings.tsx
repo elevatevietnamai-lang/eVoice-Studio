@@ -247,7 +247,7 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-lan"
           title={t('sharing.local_network')}
-          description={t('sharing.local_help')}
+          help={t('sharing.local_help')}
         >
           {state?.enabled ? (
             <>
@@ -390,7 +390,7 @@ export function SharingSettings() {
                 : t('sharing.tailscale_not_logged_in')
               : t('sharing.tailscale_absent')
           }
-          description={t('sharing.help')}
+          help={t('sharing.help')}
         >
           {tailscale.isPending ? (
             <LoaderCircleIcon

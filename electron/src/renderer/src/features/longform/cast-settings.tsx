@@ -1,6 +1,7 @@
 import { castVoice } from './cast-map';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { useDetailsOpen } from '@/lib/details-motion';
 export function CastSettings({
   names,
   cast,
@@ -15,8 +16,10 @@ export function CastSettings({
   onChange: (cast: Record<string, string>) => void;
 }) {
   const { t } = useTranslation();
+  // Opens by itself once the story has cast names, with the same movement as a click.
+  const castRef = useDetailsOpen(names.length > 0);
   return (
-    <details className="space-y-3" open={names.length > 0}>
+    <details className="space-y-3" ref={castRef}>
       <summary className="cursor-pointer text-sm font-medium">{t('audiobook.cast')}</summary>
       {!names.length && (
         <p className="text-xs text-muted-foreground">{t('audiobook.cast_empty')}</p>

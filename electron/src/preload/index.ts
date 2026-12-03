@@ -16,6 +16,7 @@ import {
   APP_MENU_LABELS_CHANNEL,
   APP_MENU_POPUP_CHANNEL,
   APP_NAVIGATE_CHANNEL,
+  type AppMenuAction,
 } from '../shared/app-menu';
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
@@ -83,7 +84,7 @@ const bridge: VoiceStudioBridge = {
     menu: {
       setLabels: (labels) => ipcRenderer.invoke(APP_MENU_LABELS_CHANNEL, labels),
       popup: (point) => ipcRenderer.invoke(APP_MENU_POPUP_CHANNEL, point),
-      onAction: (callback) => subscribe<'command-palette'>(APP_MENU_ACTION_CHANNEL, callback),
+      onAction: (callback) => subscribe<AppMenuAction>(APP_MENU_ACTION_CHANNEL, callback),
     },
     isFullScreen: () => ipcRenderer.invoke('app:is-fullscreen'),
     onFullScreen: (callback) => subscribe<boolean>('app:fullscreen', callback),
