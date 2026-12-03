@@ -9,6 +9,10 @@
 @source '../../../shared/components/VoiceSelector.jsx';
 
 @custom-variant dark (&:is(.dark, .dark *));
+/* A closing card (lib/details-motion.ts) keeps its `open` attribute until the height animation
+   ends. It already reads as closed, so `open:` and `group-open:` styles (chevron, title colour)
+   turn back with the body instead of snapping 220 ms later. */
+@custom-variant open (&:is([open]:not([data-closing='true']), :popover-open, :open:not([data-closing='true'])));
 
 @theme inline {
   --font-heading: var(--font-display);
@@ -413,8 +417,8 @@ details > summary .lucide-chevron-right {
   align-items: center;
   user-select: none;
 }
-[data-slot='secondary-sidebar-content'] details[open] > summary,
-[data-slot='workspace-pane-content'] details[open] > summary {
+[data-slot='secondary-sidebar-content'] details[open]:not([data-closing='true']) > summary,
+[data-slot='workspace-pane-content'] details[open]:not([data-closing='true']) > summary {
   color: var(--foreground);
 }
 /* Navigation rows. Layered at class specificity (the scope is in :where), so the row's own

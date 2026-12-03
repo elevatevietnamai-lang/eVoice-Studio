@@ -13,29 +13,17 @@ import { selectCloneProfile } from '@/lib/store/reference';
 import { patchCloneSettings } from '@/lib/store/clone-settings';
 import { cn } from '@/lib/utils';
 import { Kbd } from '@/components/ui/kbd';
-import { isMac } from '@/components/bridge';
+import { getBridge, isMac } from '@/components/bridge';
 import { KeyboardCheatsheet } from '@/components/keyboard-cheatsheet';
+import { paletteEntries, SHORTCUTS_EVENT } from '@/lib/app-menu';
 import {
-  AudioLinesIcon,
-  BookOpenIcon,
-  FilmIcon,
-  FolderIcon,
   HistoryIcon,
-  HomeIcon,
-  LayersIcon,
-  LibraryIcon,
-  MicIcon,
-  PhoneCallIcon,
   PlayIcon,
   SearchIcon,
-  SettingsIcon,
-  KeyboardIcon,
   UsersRoundIcon,
   WandSparklesIcon,
-  WrenchIcon,
   XIcon,
   type LucideIcon,
-  MusicIcon,
 } from 'lucide-react';
 import {
   designDraftFromTake,
@@ -44,6 +32,13 @@ import {
   restoreDesignProfile,
   writeDraft,
 } from '@/features/design/design-draft';
+
+/** The renderer's full-screen toggle (the native menu's item calls the window's own). */
+function toggleDocumentFullScreen(): Promise<void> {
+  return document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+}
 
 interface CommandItem {
   id: string;
@@ -92,146 +87,40 @@ export function CommandPalette() {
         runRendererTask('Keyboard navigation to settings', () => navigate({ to: '/settings' }));
       }
     };
+    const showShortcuts = () => {
+      setOpen(false);
+      setShortcutsOpen(true);
+    };
     window.addEventListener('keydown', key);
     window.addEventListener('voicestudio:commands', show);
+    window.addEventListener(SHORTCUTS_EVENT, showShortcuts);
     return () => {
       window.removeEventListener('keydown', key);
       window.removeEventListener('voicestudio:commands', show);
+      window.removeEventListener(SHORTCUTS_EVENT, showShortcuts);
     };
   }, [navigate]);
-  const workspaceGroup = t('nav.workspaces');
   const actionGroup = t('nav.clone');
   const personaGroup = t('nav.persona');
   const takeGroup = t('clone.history_title');
-  const modifier = isMac() ? '⌘' : 'Ctrl';
+  const host = { mac: isMac(), nativeMenu: Boolean(getBridge()?.app?.menu) };
+  const modifier = host.mac ? '⌘' : 'Ctrl';
+  // Pages and app commands come from the shared registry, as in the rail and the native menu.
+  const navigation: CommandItem[] = paletteEntries(t, host).map((entry) => ({
+    id: entry.id,
+    label: entry.label,
+    group: entry.group,
+    icon: entry.icon,
+    shortcut: entry.shortcut,
+    run: () => {
+      if (entry.command === 'keyboard-shortcuts') return setShortcutsOpen(true);
+      if (entry.command === 'toggle-full-screen') return toggleDocumentFullScreen();
+      entry.activate?.();
+      if (entry.path) return navigate({ to: entry.path });
+    },
+  }));
   const source: CommandItem[] = [
-    {
-      id: 'home',
-      label: t('app.name'),
-      group: workspaceGroup,
-      icon: HomeIcon,
-      run: () => navigate({ to: '/' }),
-    },
-    {
-      id: 'clone',
-      label: t('nav.clone'),
-      group: workspaceGroup,
-      icon: AudioLinesIcon,
-      run: () => navigate({ to: '/clone' }),
-    },
-    {
-      id: 'stories',
-      label: t('nav.stories'),
-      group: workspaceGroup,
-      icon: AudioLinesIcon,
-      run: () => navigate({ to: '/stories' }),
-    },
-    {
-      id: 'dub',
-      label: t('nav.dub'),
-      group: workspaceGroup,
-      icon: FilmIcon,
-      run: () => navigate({ to: '/dub' }),
-    },
-    {
-      id: 'music',
-      label: t('musicStudio.title'),
-      group: workspaceGroup,
-      icon: MusicIcon,
-      run: () => navigate({ to: '/music' }),
-    },
-    {
-      id: 'batch',
-      label: t('nav.batch_dub'),
-      group: workspaceGroup,
-      icon: LayersIcon,
-      run: () => navigate({ to: '/batch' }),
-    },
-    {
-      id: 'voices',
-      label: `${t('nav.persona')} · ${t('nav.saved')}`,
-      group: workspaceGroup,
-      icon: UsersRoundIcon,
-      run: () => {
-        setWorkspace({ libraryTab: 'voices' });
-        return navigate({ to: '/personas' });
-      },
-    },
-    {
-      id: 'gallery',
-      label: `${t('nav.persona')} · ${t('nav.gallery')}`,
-      group: workspaceGroup,
-      icon: LibraryIcon,
-      run: () => navigate({ to: '/gallery' }),
-    },
-    {
-      id: 'transcriptions',
-      label: t('nav.transcribe'),
-      group: workspaceGroup,
-      icon: MicIcon,
-      run: () => navigate({ to: '/transcriptions' }),
-    },
-    {
-      id: 'calls',
-      label: t('workflows.title'),
-      group: workspaceGroup,
-      icon: PhoneCallIcon,
-      run: () => navigate({ to: '/calls' }),
-    },
-    {
-      id: 'design',
-      label: t('designWorkspace.title'),
-      group: workspaceGroup,
-      icon: WandSparklesIcon,
-      run: () => navigate({ to: '/design' }),
-    },
-    {
-      id: 'audiobook',
-      label: t('audiobook.title'),
-      group: workspaceGroup,
-      icon: BookOpenIcon,
-      run: () => navigate({ to: '/audiobook' }),
-    },
-    {
-      id: 'projects',
-      label: t('projects.title'),
-      group: workspaceGroup,
-      icon: FolderIcon,
-      run: () => navigate({ to: '/projects' }),
-    },
-    {
-      id: 'tools',
-      label: t('tools.title'),
-      group: workspaceGroup,
-      icon: WrenchIcon,
-      run: () => navigate({ to: '/tools' }),
-    },
-    {
-      id: 'shortcuts',
-      label: t('keyboard.title'),
-      group: workspaceGroup,
-      icon: KeyboardIcon,
-      shortcut: '?',
-      run: () => setShortcutsOpen(true),
-    },
-    {
-      id: 'settings',
-      label: t('nav.settings'),
-      group: workspaceGroup,
-      icon: SettingsIcon,
-      shortcut: `${modifier} ,`,
-      run: () => navigate({ to: '/settings' }),
-    },
-    {
-      id: 'takes',
-      label: t('clone.history_title'),
-      group: workspaceGroup,
-      icon: HistoryIcon,
-      run: () => {
-        setWorkspace({ libraryTab: 'takes' });
-        return navigate({ to: '/clone' });
-      },
-    },
+    ...navigation,
     ...(generation.canGenerate
       ? [
           {
@@ -279,6 +168,16 @@ export function CommandPalette() {
         await navigate({ to: '/clone' });
       },
     })),
+    {
+      id: 'takes',
+      label: t('clone.history_title'),
+      group: takeGroup,
+      icon: HistoryIcon,
+      run: () => {
+        setWorkspace({ libraryTab: 'takes' });
+        return navigate({ to: '/clone' });
+      },
+    },
     ...(history.data ?? [])
       .filter((item) => item.mode === 'clone' || item.mode === 'design')
       .map((item) => ({

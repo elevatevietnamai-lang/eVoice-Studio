@@ -9,24 +9,40 @@ metadata and the backend fallback mirror it.
 ## [Unreleased]
 
 **Highlights**
-
+- Explanations across the app open from a "?" beside each title
+- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
+- **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
 - Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video
-- Four new built-in scenes, including a 3D card
 - Custom scene renders start 45 seconds sooner
 
-### Added
+### Changed
+- Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
+- The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts** (#105)
+- Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind (#105)
+- Panel headers show the page title alone, without an icon (#105)
+- SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
 
+### Added
+- **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
+- Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them (#107)
+- Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step (#107)
+- Importing a subtitle file says how many lines have timing problems (#109)
+- Dubbing timeline is a multi-track workspace: a time ruler you drag to scrub, one playhead across the Subtitles and Original voice tracks, zoom in pixels per second with Ctrl/⌘ + wheel around the pointer, hideable tracks, and only the lines in view drawn so long jobs stay smooth (#110)
+- Dubbing timeline editing: double-click or drag on empty space to add a line, split at the playhead, lock lines, choose whether dragging an edge changes the voice speed or only the slot, and Space/J/K/L/B/N shortcuts (#111)
+- Dubbing timeline gains Video (filmstrip), Dubbed voice (each rendered line coloured by how it fit its slot) and Music tracks; the Music track mutes the music in exports and sets its volume (#112)
+- Dubbing timeline selects several lines with a Shift+drag box, Ctrl/⌘+click or Shift+click, then moves, deletes or locks them together (#113)
 - Promo scenes can use Motion, Anime.js, dotLottie and three.js, bundled with the app and seeked frame by frame so the video matches the preview (#114)
 - Four built-in scenes show them off: Letter drop, Lottie sticker, Logo spring and 3D card (#114)
 - Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact (#114)
 - 3D scenes check that this computer can draw WebGL before rendering, and say so when it cannot (#114)
 
-### Changed
-
-- SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
+### Docs
+- The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
+- Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`) (#107)
 
 ### Fixed
-
+- Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
+- Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - Rendering a custom scene no longer waits 45 seconds before the first frame (#114)
 
 ## [0.5.7-beta.12] — 2026-11-22

@@ -87,3 +87,59 @@ it('reveals user-toggled blocks instead of popping them in', () => {
   }
   expect(offenders).toEqual([]);
 });
+
+/**
+ * The rule above only knew boolean state, a fixed tag list and short conditions, so disclosures
+ * keyed by an id (`expandedSegmentId === segment.id`), a confirm row (`pending === project.id`)
+ * or a component (`<GlossaryPanel>`) still popped in and out. Any user-driven disclosure state,
+ * of any type, opening any element, goes through `<Reveal>`.
+ */
+it('reveals every user-driven disclosure, whatever its state type or element', () => {
+  const allowed = new Set([
+    // Mounts inside its own <details>, whose open animation ends on `auto` and so includes it.
+    'components/setup-recovery.tsx: opened',
+    // A side column of the workflow grid, not a block in the flow; it swaps with the inspector.
+    'features/workflows/workflows-page.tsx: runnerOpen',
+  ]);
+  const disclosure = /^(open|opened|\w*Open|expanded\w*|\w*Expanded|confirm\w*|pending\w*)$/;
+  const offenders: string[] = [];
+  for (const { file, text } of sources) {
+    if (!file.endsWith('.tsx') || file.startsWith('components/ui/')) continue;
+    for (const [, state, setter] of text.matchAll(
+      /const \[(\w+),\s*(set\w+)\]\s*=\s*useState\b/g,
+    )) {
+      if (!disclosure.test(state)) continue;
+      const userDriven = new RegExp(
+        `on(Click|CheckedChange|OpenChange|PressedChange|ValueChange|Toggle)=\\{[^}]*${setter}|${setter}\\(\\(?\\w*\\)? =>`,
+      ).test(text);
+      if (!userDriven) continue;
+      const pattern = new RegExp(`\\{\\s*!?${state}\\b[^{}\\n]{0,120}?&&\\s*\\(?\\s*<[A-Za-z]`, 'g');
+      for (const match of text.matchAll(pattern)) {
+        const before = text.slice(Math.max(0, match.index - 160), match.index);
+        const key = `${file}: ${state}`;
+        if (!/<(Reveal|AnimatePresence|Swap)\b[^>]*>\s*$/.test(before) && !allowed.has(key))
+          offenders.push(key);
+      }
+    }
+  }
+  expect(offenders).toEqual([]);
+});
+
+/**
+ * A `<details>` whose `open` comes from React state snapped open or shut whenever that state
+ * changed from code (an accordion, a preset that closes its card, a script that opens one), and
+ * assigning `.open` did the same. Both go through lib/details-motion.ts instead:
+ * `<ControlledDetails open onOpenChange>`, `useDetailsOpen` or `setDetailsOpen`.
+ */
+it('opens and closes cards from code through the details animation', () => {
+  const offenders: string[] = [];
+  for (const { file, text } of sources) {
+    if (file === 'lib/details-motion.ts') continue;
+    for (const match of text.matchAll(/<details\b[^>]*?\sopen=\{(\w+)/g))
+      // A fixed first state the card never changes from code is fine.
+      if (match[1] !== 'defaultOpen') offenders.push(`${file}: <details open={${match[1]}}>`);
+    for (const match of text.matchAll(/\w+\.open = (?:true|false)\b/g))
+      offenders.push(`${file}: ${match[0]}`);
+  }
+  expect(offenders).toEqual([]);
+});

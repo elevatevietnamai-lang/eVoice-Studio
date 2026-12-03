@@ -67,6 +67,8 @@ import type { Profile } from '@/lib/api/types';
 import { CATEGORIES, PRESETS } from '@shared/utils/constants';
 import { buildDesignInstruct, mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { pickDesignSeed } from '@shared/utils/seed';
+import { setDetailsOpen } from '@/lib/details-motion';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 export function DesignPage() {
   const { t } = useTranslation();
   const selectedTake = useSelectedTake();
@@ -320,9 +322,9 @@ export function DesignPage() {
               ))}
             </div>
           </details>
-          <details
+          <ControlledDetails
             open={startingOpen}
-            onToggle={(event) => setStartingOpen(event.currentTarget.open)}
+            onOpenChange={setStartingOpen}
             className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3 text-sm"
           >
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
@@ -362,7 +364,7 @@ export function DesignPage() {
                 ))}
               </div>
             </div>
-          </details>
+          </ControlledDetails>
           <details className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
               <SlidersHorizontalIcon className="size-4 text-muted-foreground" />
@@ -470,11 +472,12 @@ export function DesignPage() {
               onClick={() => {
                 const control = savedProfilesRef.current;
                 if (!control) return;
-                control.open = true;
-                control.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'nearest',
-                });
+                setDetailsOpen(control, true);
+                // Scroll once the card has its full height, so the saved list is in view.
+                const reveal = () => control.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const opening = control.getAnimations?.()[0];
+                if (opening) void opening.finished.then(reveal, reveal);
+                else reveal();
                 control.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
               }}
             >

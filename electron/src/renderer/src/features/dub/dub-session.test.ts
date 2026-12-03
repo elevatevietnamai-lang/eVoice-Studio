@@ -21,6 +21,7 @@ import {
   insertDubSegment,
   mergeDubSegment,
   moveResizeDubSegment,
+  shiftScaleDubSegments,
   cancelDub,
   dubCancelling,
   redoDubEdit,
@@ -964,4 +965,30 @@ it('removing an interrupted run cancels its backend task before clearing the sou
   vi.mocked(apiJson).mockReset();
   await expect(removeDubSource()).resolves.toBe(true);
   expect(apiJson).not.toHaveBeenCalled();
+});
+
+it('re-times the whole track in one undo step', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    recovery: null,
+    segments: [
+      { id: 'a', start: 1, end: 3, text: 'a', text_original: 'a', qc_measured_start: 4 },
+      { id: 'b', start: 5, end: 7, text: 'b', text_original: 'b' },
+    ],
+  }));
+  clearDubEditHistory();
+  expect(shiftScaleDubSegments(1, 0)).toBe(false);
+  expect(shiftScaleDubSegments(1, 2.5, 9)).toBe(true);
+  expect(dubSession.state.segments).toMatchObject([
+    { id: 'a', start: 3.5, end: 5.5 },
+    { id: 'b', start: 7.5, end: 9 },
+  ]);
+  expect(dubSession.state.segments[0].qc_measured_start).toBeUndefined();
+  expect(dubSession.state.segments[0].speed).toBeUndefined();
+  undoDubEdit();
+  expect(dubSession.state.segments.map((s) => s.start)).toEqual([1, 5]);
+  shiftScaleDubSegments(1.04271, 0);
+  expect(dubSession.state.segments[1]).toMatchObject({ start: 5.214, end: 7.299 });
+  expect(dubSession.state.segments[1].speed).toBeUndefined();
 });

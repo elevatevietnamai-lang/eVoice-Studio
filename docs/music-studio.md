@@ -101,6 +101,20 @@ locally with ACE-Step 1.5 (MIT). The same engine powers the optional **AI backgr
   yours (case, punctuation and spacing aside) or one goes missing, your lyrics stay and the dialog
   says so (`lyrics_kept` in the response). The 0.6B model needs this: in real runs it sometimes slipped junk
   lines in, in English as well as Vietnamese.
+- **AI Prompt (from a video):** the *AI Prompt* button beside *Prompt* (with a *?* that explains it)
+  drafts the prompt for a dub's video. It reads the transcript of the current dub or a saved dub
+  project (speech recognition or imported subtitles) with its timing, works out the length, how busy
+  the speech is in each quarter, pauses, speakers and any delivery directions, and sends that brief
+  with an evenly sampled excerpt to the LLM provider you set up in **Settings → LLM Providers**. Video
+  frames are not analysed (there is no local vision model), so pacing is estimated from speech timing.
+  Opening the dialog sends nothing: it names the provider and whether it runs on this computer, says
+  what is sent (transcript lines, their timing, the title and your note) and waits for *Write prompt*.
+  Without a provider, or with the LLM set to Off, it says why and offers *Open LLM Providers*. The
+  answer comes back as ACE-Step tags (genre, mood, instruments, tempo feel, production), BPM, key and
+  meter, plus lyrics with section tags when *Vocals with lyrics* is on; the length always follows the
+  video (up to 240 s). Every field is checked like user input. You can edit the caption, BPM and lyrics
+  in the dialog, and everything else in the form after *Use in form*. Unlike *Format*, which tidies
+  what you wrote with the music engine's own model, AI Prompt starts from the video.
 - **Models (Advanced → Model):** *Turbo* (default, installed with the engine: 4–8 steps, no
   guidance) or the optional *SFT* and *Base* models (about 4.8 GB each, MIT, pinned downloads of
   `ACE-Step/acestep-v15-sft` and `ACE-Step/acestep-v15-base` into `<engines dir>/acestep/src/checkpoints`).
@@ -138,7 +152,9 @@ locally with ACE-Step 1.5 (MIT). The same engine powers the optional **AI backgr
   on the Base model `task=extract|lego|complete` with `track_name`, `track_classes`, `global_caption`;
   with Thinking `lm_temperature`, `lm_cfg_scale`, `lm_top_k`, `lm_top_p`, `lm_repetition_penalty`,
   `lm_negative_prompt`), `POST /music/format` (the formatter's suggestions, nothing
-  saved), `POST /music/upload` (multipart `file`; returns `upload_id`, `name`, `duration`),
+  saved), `GET /music/prompt-writer` (which LLM provider AI Prompt would use; nothing sent),
+  `POST /music/prompt-writer` (`segments`, `duration`, `title`, `notes`, `instrumental`, `provider_id`,
+  `language`; returns `suggestion`, `rationale`, `analysis`, `duration_clamped`), `POST /music/upload` (multipart `file`; returns `upload_id`, `name`, `duration`),
   `GET /music/models` (turbo, sft, base and which are downloaded), `GET /music/model-install-stream?model=sft|base`
   (SSE), and on generate `model`, `guidance_scale`, `shift`, `use_adg`, `cfg_interval_start`, `cfg_interval_end`,
   `GET`/`POST`/`PATCH`/`DELETE /music/lora` (the POST takes only a desktop grant `authorization`

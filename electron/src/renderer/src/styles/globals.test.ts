@@ -105,6 +105,27 @@ it('leaves details height to the script controller', () => {
   expect(css).not.toMatch(/::details-content\s*\{[^}]*transition/);
 });
 
+/**
+ * A closing card keeps `open` until its height animation ends. Chevrons (`group-open:rotate-*`)
+ * and open-card title colours used to turn back only then, a visible snap after the body had
+ * already collapsed. The `open` variant and every `details[open]` style rule skip a card marked
+ * `data-closing`; only the spacing under an open title stays, because the closing height is
+ * measured with it.
+ */
+it('treats a closing card as closed in every open style', () => {
+  expect(css).toMatch(
+    /@custom-variant open \(&:is\(\[open\]:not\(\[data-closing='true'\]\), :popover-open, :open:not\(\[data-closing='true'\]\)\)\);/,
+  );
+  const selectors = [...css.matchAll(/([^{};/]+)\{/g)]
+    .map(([, selector]) => selector.replace(/\s+/g, ' ').trim())
+    .filter((selector) => selector.includes('details[open]'));
+  expect(selectors.length).toBeGreaterThan(0);
+  for (const selector of selectors)
+    for (const part of selector.split(','))
+      if (part.includes('details[open]') && !/> summary \+ \*$/.test(part.trim()))
+        expect(part).toContain("details[open]:not([data-closing='true'])");
+});
+
 /** Elevate: success is monochrome in the default theme; only warnings and errors carry a hue. */
 it('keeps the default success colour on the brand graphite and white', () => {
   const theme = nodeProcess

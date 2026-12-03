@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   detach: vi.fn(),
   edit: vi.fn(),
+  navigate: vi.fn(),
+  kind: undefined as string | undefined,
   active: false,
   drafts: { stories: { projectId: 'book' }, audiobook: { projectId: null } },
   history: [] as Record<string, unknown>[],
@@ -30,7 +32,10 @@ vi.mock('@/components/pipeline-failure', () => ({
   PipelineFailure: ({ fallback }: any) => <p role="alert">{fallback}</p>,
 }));
 vi.mock('@/components/profile-avatar', () => ({ ProfileAvatar: () => null }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => mocks.navigate,
+  useSearch: () => ({ kind: mocks.kind }),
+}));
 vi.mock('@/hooks/use-profiles', () => ({
   useProfiles: () => ({ data: [] }),
   useDeleteProfile: () => ({ mutateAsync: vi.fn() }),
@@ -69,6 +74,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mocks.active = false;
+  mocks.kind = undefined;
   mocks.history = [];
   exports = [{ id: 'same', filename: 'Exported audio', destination_path: '/kept/audio.wav' }];
   dubs = [{ id: 'same', name: 'Dub project' }];
@@ -89,7 +95,7 @@ afterEach(() => {
   clients.forEach((c) => c.clear());
   clients = [];
 });
-async function mount() {
+async function mount(ready = 'Select Exported audio') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -99,7 +105,7 @@ async function mount() {
       <ProjectsPage />
     </QueryClientProvider>,
   );
-  await screen.findByRole('checkbox', { name: 'Select Exported audio' });
+  await screen.findByRole('checkbox', { name: ready });
 }
 function deletions() {
   return mocks.api.mock.calls.filter(([, options]) => options?.method === 'DELETE');
@@ -228,6 +234,29 @@ it('prevents duplicate submissions and cancellation while deletion is pending', 
   expect(deletions()).toHaveLength(1);
   finish();
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('lists video editor projects, opens one in the editor and follows ?kind=', async () => {
+  const { createProject, readLibrary, renameProject } = await import('../video-editor/library');
+  const { safeStorage } = await import('../video-editor/project');
+  const teaser = createProject(safeStorage()).opened.id;
+  renameProject(safeStorage(), teaser, 'Teaser');
+  const cut = createProject(safeStorage()).opened.id;
+  renameProject(safeStorage(), cut, 'Launch cut');
+  expect(readLibrary().current).toBe(cut);
+  mocks.kind = 'editor';
+  await mount('Select Teaser');
+  // Only editor projects under ?kind=editor.
+  expect(screen.getByRole('checkbox', { name: 'Select Launch cut' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Select Exported audio' })).toBeNull();
+  expect(screen.getByRole('button', { name: /Video editor/, pressed: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Teaser' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/editor' }));
+  expect(readLibrary().current).toBe(teaser);
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }));
+  expect(mocks.navigate).toHaveBeenLastCalledWith({ to: '/projects', search: {}, replace: true });
+  await screen.findByRole('checkbox', { name: 'Select Exported audio' });
 });
 
 it('gives every control in a take row the same 28 px height', async () => {
