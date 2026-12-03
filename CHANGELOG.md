@@ -21,9 +21,12 @@ metadata and the backend fallback mirror it.
 
 ### Added
 - **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
+- Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them (#107)
+- Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step (#107)
 
 ### Docs
 - The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
+- Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`) (#107)
 
 ### Fixed
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
@@ -237,15 +240,12 @@ Windows install silently.
 - Gemini with your Google account: the Antigravity provider is now **Gemini · Google account**, shows whether you are signed in, signs in with Google from Settings and lets you pick the Gemini model (#61)
 - **Translate with Agent** uses the Gemini model picked in Settings when Gemini is the chosen agent (#61)
 - Gemini is a harness in **Ask VoiceStudio Agent**: it operates the app in Plan and Autopilot and diagnoses source in Plan, with only the VoiceStudio API and read-only file tools (#66)
-- Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them
-- Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step
 
 ### Docs
 
 - The LLM provider guide explains Gemini sign-in and shows the Antigravity install folder correctly (#61)
 - The LLM provider guide explains how Gemini translation keeps Antigravity's browser tools out of reach, and the Windows install path is no longer garbled (#65)
 - The LLM provider guide explains how Gemini is confined in Ask VoiceStudio Agent and why it does not edit source (#66)
-- Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`)
 
 ### Fixed
 
