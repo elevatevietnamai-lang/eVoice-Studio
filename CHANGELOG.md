@@ -15,10 +15,10 @@ metadata and the backend fallback mirror it.
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
 
 ### Added
-- **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#PR)
+- **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
 
 ### Docs
-- The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#PR)
+- The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
