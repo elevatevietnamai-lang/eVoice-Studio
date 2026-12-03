@@ -7,6 +7,8 @@
 * ``POST   /music/stop``                  — stop the music server now (frees VRAM)
 * ``POST   /music/generate``              — generate 1-4 variants and save them to the library (SSE)
 * ``POST   /music/format``                — the language model tidies caption and lyrics, suggests metadata
+* ``GET    /music/prompt-writer``         — which LLM provider AI Prompt would send a transcript to
+* ``POST   /music/prompt-writer``         — AI Prompt: draft a prompt that fits a video's transcript
 * ``POST   /music/upload``                — store a source or reference audio file; returns its id
 * ``GET    /music/models``                — the DiT models (turbo, SFT, base) and which are downloaded
 * ``GET    /music/model-install-stream``  — download the pinned SFT or base model (SSE)
@@ -20,18 +22,20 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from api.dependencies import require_admin, require_desktop
 from core.browser_guard import reject_cross_site_get
-from services import gpu_exclusive, music, music_library
+from services import gpu_exclusive, music, music_library, music_prompt_writer
 
 router = APIRouter()
 logger = logging.getLogger("omnivoice.api")
@@ -380,6 +384,58 @@ async def music_format(body: GenerateBody):
         logger.warning("music format failed: %s", exc)
         raise HTTPException(status_code=502, detail={"error_code": "music_format_failed",
                                                      "reason": music.public_reason(exc)})
+
+
+_LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
+
+
+class PromptLine(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    start: float = Field(ge=0, le=86_400)
+    end: float = Field(ge=0, le=86_400)
+    text: str = Field("", max_length=4000)
+    speaker_id: str = Field("", max_length=128)
+    direction: str = Field("", max_length=500)
+
+
+class PromptWriterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    #: The transcript with timing: the current dub or a saved dub project.
+    segments: list[PromptLine] = Field(min_length=1, max_length=music_prompt_writer.MAX_LINES)
+    duration: float | None = Field(None, ge=0, le=86_400)
+    title: str = Field("", max_length=500)
+    notes: str = Field("", max_length=2000)
+    instrumental: bool = True
+    #: The provider the page showed; the request is refused if it changed.
+    provider_id: str = Field(min_length=1, max_length=64)
+    language: str = Field(default="en", max_length=16)
+
+
+@router.get("/music/prompt-writer", dependencies=[Depends(reject_cross_site_get)])
+async def music_prompt_writer_info() -> dict:
+    """Which LLM provider AI Prompt would send the transcript to, and whether it is ready.
+    Nothing is sent by this call."""
+    return await asyncio.to_thread(music_prompt_writer.describe)
+
+
+@router.post("/music/prompt-writer")
+async def music_prompt_write(body: PromptWriterRequest) -> dict:
+    """Draft caption, BPM, key, meter (and lyrics when vocals are asked for) that fit the video.
+    Errors carry ``detail = "prompt_writer:<code>"`` for a localized message."""
+    if not _LANGUAGE_RE.match(body.language):
+        raise HTTPException(status_code=422, detail="prompt_writer:language")
+    lines = [music_prompt_writer.Line(s.start, s.end, s.text, s.speaker_id, s.direction) for s in body.segments]
+    try:
+        return await asyncio.to_thread(
+            music_prompt_writer.write_prompt, lines, body.duration, body.provider_id, body.language,
+            title=body.title, notes=body.notes, instrumental=body.instrumental,
+        )
+    except music_prompt_writer.PromptError as exc:
+        # The transcript and the reply stay out of the log.
+        logger.info("music prompt writer refused: %s", exc.code)
+        raise HTTPException(status_code=exc.status, detail=f"prompt_writer:{exc.code}")
 
 
 class LoraPick(BaseModel):

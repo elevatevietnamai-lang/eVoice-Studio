@@ -99,6 +99,8 @@ GET /dub/download/{job_id}
 GET /dub/download/{job_id}/{filename}
 GET /dub/export-segments/{job_id}
 GET /dub/export-stems/{job_id}
+GET /dub/filmstrip/{job_id}
+GET /dub/filmstrip/{job_id}/sprite.jpg
 GET /dub/hardsub/clean-stream/{job_id}
 GET /dub/hardsub/frame/{job_id}
 GET /dub/hardsub/install-stream
@@ -108,6 +110,7 @@ GET /dub/hardsub/status
 GET /dub/history
 GET /dub/media/{job_id}
 GET /dub/onsets/{job_id}
+GET /dub/peaks/{job_id}
 GET /dub/preview-video/{job_id}
 GET /dub/preview/{job_id}/{segment_index}
 GET /dub/segments-text/{job_id}
@@ -161,6 +164,7 @@ GET /music/lm-install-stream
 GET /music/lora
 GET /music/model-install-stream
 GET /music/models
+GET /music/prompt-writer
 GET /music/status
 GET /openapi.json
 GET /personalities
@@ -312,6 +316,7 @@ POST /models/licenses/verify/{plan_digest}
 POST /music/format
 POST /music/generate
 POST /music/lora
+POST /music/prompt-writer
 POST /music/stop
 POST /music/upload
 POST /personas/export/{profile_id}

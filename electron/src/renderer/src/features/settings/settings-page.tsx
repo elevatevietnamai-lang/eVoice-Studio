@@ -25,7 +25,6 @@ import { runRendererTask } from '@/lib/global-error-recovery';
 import {
   ArrowLeftIcon,
   ExternalLinkIcon,
-  SettingsIcon,
   WifiIcon,
   Share2Icon,
   CpuIcon,
@@ -303,9 +302,6 @@ export function SettingsPage() {
         <header className="workspace-titlebar flex h-12 shrink-0 items-center gap-2.5 border-b border-sidebar-border/45 bg-background px-3.5">
           {/* The brand and window controls live in the main sidebar to the
               left; this column is the Settings section list. */}
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-sidebar-border/45 bg-background/45 text-primary">
-            <SettingsIcon aria-hidden="true" className="size-4" />
-          </span>
           <span className="truncate text-sm font-semibold tracking-[-0.014em]">
             {t('nav.settings')}
           </span>
@@ -679,7 +675,7 @@ export function SettingsPage() {
                   <SettingsRow
                     id="language-label"
                     title={t('settings.language')}
-                    description={t('settings.language_desc')}
+                    help={t('settings.language_desc')}
                   >
                     <Select
                       items={APP_LANGUAGE_ITEMS}
@@ -702,7 +698,7 @@ export function SettingsPage() {
                   <SettingsRow
                     id="review-mode-label"
                     title={t('settings.review_mode')}
-                    description={t('settings.review_mode_desc')}
+                    help={t('settings.review_mode_desc')}
                   >
                     <div
                       role="group"

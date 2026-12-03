@@ -42,7 +42,7 @@ dialogue with a retryable error state.
 
 Long projects virtualize transcript rows, so only the visible editors are mounted.
 
-The Dubbing pane has a Projects tab beside its controls that lists saved dub projects, newest first. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+Saved dub projects live on the **Projects** page (rail, or `/projects?kind=dub`) with every other feature's projects; the Dubbing pane has no Projects tab of its own. Opening one there and confirming loads it in Dubbing (it waits while a dub is running); the same page saves, renames and deletes them.
 Timeline waveform peaks and onsets are computed once by the backend and cached as a
 small JSON payload; Chromium never decodes the full separated-vocals WAV to draw the
 timeline. Video previews are written atomically with MP4 fast-start metadata and are
@@ -396,11 +396,85 @@ the active translation and prevents late results from applying.
 
 ### Long timelines and duplicate ASR context
 
-The timeline draws segments at their actual duration. Use Zoom in/out and Fit all
-above it to inspect short lines in long recordings; the zoomed view scrolls
-horizontally. Tiny overview bars cannot be accidentally dragged or resized. Click
-an overlap warning to zoom to the first affected segment. Nested overlaps are
+The timeline is a workspace of stacked tracks (**Subtitles** and **Original
+voice**) under a time ruler, sharing one horizontal scroll and one playhead.
+Zoom is in pixels per second: Zoom in/out and Fit all sit above it, and
+Ctrl+wheel (⌘+wheel on macOS) zooms around the pointer; plain wheel scrolls as
+usual. Click or drag the ruler to seek and scrub; with the ruler focused, ←/→
+seek 1 s (Shift 5 s). The eye button beside a track name hides or shows it.
+Only the lines in view are drawn, so jobs with thousands of lines stay smooth.
+Zoom and hidden tracks are view settings: they are not undone, saved in the
+draft, or stored in a project. Tiny overview bars cannot be accidentally dragged
+or resized. Click an overlap warning to zoom to the first affected segment.
+
+Editing on the Subtitles track: double-click empty space to add a 2 s line there,
+or drag across empty space to draw one; a new line fits itself into the gap,
+takes the speaker, voice and language of the line before it, and opens its text
+box. The toolbar splits the line under the playhead (text divides at the nearest
+word boundary in proportion to the time; scripts without spaces divide by
+character), adds a line at the playhead, and locks or unlocks the selected line.
+A locked line cannot be dragged, nudged, snapped, split, deleted from the
+timeline, or moved by **Fix timing**. The gauge button chooses what dragging an
+edge does: by default the voice speed changes to fill the new slot (as before);
+switched on, only the slot changes and the voice keeps its pace.
+
+Timeline shortcuts work while focus is inside the timeline and not in a text
+field, the same on macOS, Windows and Linux: Space play/pause, J back 5 s,
+K pause, L play, B or Ctrl/⌘+B split at the playhead, N add a line at the
+playhead, ←/→ select, Enter nudge mode, Delete remove, S / Shift+S snap the
+start / end to speech. Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo anywhere on the
+Dub page. Each edit is one undo step.
+
+To work on several lines at once, Shift+drag across empty space on the
+Subtitles track (every line the box touches is selected), Ctrl/⌘+click lines to
+add or remove them, or Shift+click to select every line between the selected
+one and the clicked one; from the keyboard, Shift+←/→ adds the next line. Dragging any selected line moves the whole group by the
+same amount; it stops at the first line that is not moving, unless you hold Alt.
+Delete removes the selected lines, the lock button locks or unlocks them all,
+and Esc or a click on empty space clears the selection. Locked lines stay where
+they are. A group move keeps each line's length, so rendered audio stays usable.
+
+Once a job exists, more tracks join as their data does. **Video** shows a
+filmstrip of the source (video jobs only). **Dubbed voice** shows each rendered
+line of the language selected in the preview (the first dubbed language while
+Original is selected), drawn from its start for as long as the audio actually
+runs: blue when it fits its slot, amber when the fit step stretched the video or
+slowed the voice, red with the overflow in seconds when it runs past the slot,
+and grey once the line was edited after rendering. **Music** shows the AI
+background track; its header mutes it (an export then carries no music) and sets
+its volume, the same setting as the music panel's volume slider.
+
+The data comes from two cached backend routes, both refused for cross-site
+requests:
+
+- `GET /dub/peaks/{job_id}?track=dub&lang=` returns `{id, duration, peaks}` for
+  every rendered line WAV of that language (lines not rendered yet are left out),
+  and `?track=bgm` the music's peaks and revision. Results are cached per file
+  stamp in the job folder (`peaks_dub_{lang}.json`, `peaks_bgm.json`).
+- `GET /dub/filmstrip/{job_id}?h=48` returns the layout of a JPEG sprite (frame
+  `k` covers `k·interval` to `(k+1)·interval` seconds, at most 240 frames, 20
+  per row) and builds it once with ffmpeg; the sprite itself is
+  `GET /dub/filmstrip/{job_id}/sprite.jpg?h=48&v={version}`. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
+
+The timeline also checks subtitle timing as you edit. Lines that are too short
+(under 0.7 s), too long (over 9 s), read too fast (over 20 letters per second,
+11 for scripts written without spaces), run past the end of the video, or whose
+dubbed speech QC measured more than 0.5 s from the cue start get an amber
+outline and a tooltip; **Timing issues** below the lane steps through them.
+When onsets come from the separated vocals track, the timeline also checks
+whether the whole subtitle track sits off the speech by a constant offset or
+drifts over time (a frame-rate mismatch such as a 25 fps `.srt` on a
+23.976 fps video). A banner then offers **Fix timing**, which re-times every
+line in one undoable step. These checks only advise; nothing moves until you
+click. Thresholds live in `backend/services/timing_rules.py`.
+
+Importing a `.srt`/`.vtt` file also reports how many lines have timing problems
+in the import summary. `POST /dub/import-srt/{job_id}` returns that count as
+`stats.timing_issues`, and `POST /dub/use-downloaded-captions/{job_id}` returns
+`timing: {lines, by_code}`. Both come from `backend/services/timing_lint.py`,
+which shares its test cases (`tests/fixtures/timing_lint/cases.json`) with the
+editor's lint.
 
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same

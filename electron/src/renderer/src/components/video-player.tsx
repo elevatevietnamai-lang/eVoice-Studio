@@ -136,12 +136,16 @@ function VideoControls({
     resetPlaybackClock(source);
     return () => resetPlaybackClock(source);
   }, [source, sourceIdentity]);
-  useEffect(() => publishPlaybackClock(source, time, duration), [duration, source, time]);
+  useEffect(
+    () => publishPlaybackClock(source, time, duration, paused),
+    [duration, paused, source, time],
+  );
   useEffect(() => {
     if (!seek || !player.current) return;
     player.current.currentTime = seek.time;
     rangeEnd.current = seek.end ?? null;
-    if (seek.play) remote.play();
+    if (seek.pause) remote.pause();
+    else if (seek.play) remote.play();
   }, [player, remote, seek]);
   useEffect(() => {
     if (rangeEnd.current == null || time < rangeEnd.current) return;

@@ -5,12 +5,15 @@ interface SeekRequest {
   id: number;
   time: number;
   play?: boolean;
+  pause?: boolean;
   end?: number;
 }
 
 interface PlaybackClock {
   time: number;
   duration: number;
+  /** Published by the player; unknown until it reports. */
+  paused?: boolean;
   seek?: SeekRequest;
 }
 
@@ -19,14 +22,44 @@ let seekId = 0;
 
 const emptyClock: PlaybackClock = { time: 0, duration: 0 };
 
-export function publishPlaybackClock(source: string, time: number, duration: number): void {
+export function publishPlaybackClock(
+  source: string,
+  time: number,
+  duration: number,
+  paused?: boolean,
+): void {
   const current = clocks.state[source];
   const nextTime = Number.isFinite(time) && time >= 0 ? time : 0;
   const nextDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
-  if (current?.time === nextTime && current.duration === nextDuration) return;
+  const nextPaused = paused ?? current?.paused;
+  if (
+    current?.time === nextTime &&
+    current.duration === nextDuration &&
+    current.paused === nextPaused
+  )
+    return;
   clocks.setState((state) => ({
     ...state,
-    [source]: { ...current, time: nextTime, duration: nextDuration },
+    [source]: { ...current, time: nextTime, duration: nextDuration, paused: nextPaused },
+  }));
+}
+
+/** Play from the current position, or pause when the player says it is playing. */
+export function requestPlaybackToggle(source: string): void {
+  const current = clocks.state[source] || emptyClock;
+  if (current.paused === false) requestPlaybackPause(source);
+  else
+    clocks.setState((state) => ({
+      ...state,
+      [source]: { ...current, seek: { id: ++seekId, time: current.time, play: true } },
+    }));
+}
+
+export function requestPlaybackPause(source: string): void {
+  const current = clocks.state[source] || emptyClock;
+  clocks.setState((state) => ({
+    ...state,
+    [source]: { ...current, seek: { id: ++seekId, time: current.time, pause: true } },
   }));
 }
 

@@ -73,9 +73,24 @@ Chờ ứng dụng hoàn tất các bước trích xuất âm thanh, tách nhạ
 
 ### 6. Sửa từng đoạn trên timeline
 
-Xem các khối thoại trên thanh timeline nằm phía trên danh sách đoạn:
+Xem các khối thoại trên timeline nằm phía trên danh sách đoạn. Timeline gồm thước thời gian và các làn xếp chồng (**Phụ đề**, **Giọng gốc**), dùng chung một thanh cuộn ngang và một vạch phát:
+
+- Bấm hoặc kéo trên thước thời gian để tua. Khi thước đang được chọn, phím ←/→ tua 1 giây (giữ Shift để tua 5 giây).
+- Phóng to, thu nhỏ bằng các nút phía trên timeline, hoặc giữ Ctrl (⌘ trên macOS) rồi lăn chuột để phóng to quanh vị trí con trỏ. **Vừa khung** đưa cả video về một màn hình.
+- Bấm biểu tượng con mắt cạnh tên làn để ẩn hoặc hiện làn đó. Mức phóng to và làn bị ẩn không nằm trong lịch sử hoàn tác.
+- Thêm đoạn: bấm đúp vào chỗ trống trên làn **Phụ đề** (đoạn dài 2 giây), hoặc kéo trên chỗ trống để vẽ đoạn mới. Đoạn mới tự co vào khoảng trống, dùng người nói và giọng của đoạn đứng trước, và mở ngay ô nhập chữ.
+- Nút kéo trên thanh công cụ tách đoạn đang nằm dưới vạch phát. Chữ được chia theo tỉ lệ thời gian, tại ranh giới từ gần nhất.
+- Nút khóa khóa đoạn đang chọn: đoạn bị khóa không kéo, tách, xóa trên timeline được, và **Sửa thời gian** cũng bỏ qua nó.
+- Nút đồng hồ chọn kiểu kéo mép. Mặc định, kéo mép đổi tốc độ giọng cho vừa khe; khi bật, chỉ khe thay đổi còn giọng giữ nguyên tốc độ.
+- Chọn nhiều câu cùng lúc: giữ Shift rồi kéo trên chỗ trống của làn phụ đề (chọn mọi câu khung chạm vào), Ctrl/⌘ + bấm để thêm hoặc bỏ từng câu, Shift + bấm để chọn mọi câu từ câu đang chọn đến câu vừa bấm, hoặc Shift + ←/→ trên bàn phím để thêm câu kế bên. Kéo một câu trong nhóm để dời cả nhóm; nhóm dừng ở câu đầu tiên không dời (giữ Alt để cho chồng lên). Delete xoá cả nhóm, nút khoá khoá hoặc mở khoá cả nhóm, Esc hoặc bấm vào chỗ trống để bỏ chọn. Câu đã khoá đứng yên.
+- Khi đã có job, timeline có thêm các làn: **Video** (dải khung hình của video gốc), **Lồng tiếng** và **Nhạc nền**. Làn **Lồng tiếng** vẽ từng câu đã tạo theo đúng độ dài âm thanh. Màu xanh là vừa khe, màu cam là đã giãn video hoặc đọc chậm lại cho vừa, màu đỏ là tràn khe (rê chuột để xem số giây), màu xám là câu đã sửa sau khi tạo. Câu xám sẽ được cập nhật khi bạn bấm tạo lại.
+- Trên đầu làn **Nhạc nền**, nút loa tắt nhạc nền khi xuất video, thanh trượt chỉnh âm lượng nhạc nền. Thanh trượt này dùng chung với thanh âm lượng trong bảng nhạc nền.
+- Phím tắt (khi đang ở trong timeline, không gõ chữ): Space phát/dừng, J lùi 5 giây, K dừng, L phát, B hoặc Ctrl/⌘+B tách tại vạch phát, N thêm đoạn tại vạch phát, Delete xóa, S khớp đầu đoạn với giọng nói. Ctrl/⌘+Z hoàn tác.
 
 - Kéo khối thoại để đổi vị trí bắt đầu, hoặc kéo hai cạnh đầu/cuối để thay đổi thời lượng của đoạn. Các đoạn bị chồng lấn thời gian sẽ được đánh dấu cảnh báo ngay trên timeline.
+- Timeline tự kiểm tra thời gian phụ đề khi bạn sửa. Đoạn quá ngắn, quá dài, đọc quá nhanh, kéo dài quá cuối video, hoặc có giọng lồng tiếng lệch xa phụ đề sẽ có viền màu cam. Rê chuột lên đoạn để xem lý do, bấm **Lỗi thời gian** dưới timeline để nhảy lần lượt tới từng đoạn.
+- Nếu cả file phụ đề lệch đều so với giọng nói (sớm hoặc muộn vài giây) hoặc trôi dần do sai tốc độ khung hình, timeline hiện thông báo kèm nút **Sửa thời gian** để dời toàn bộ trong một bước, có thể hoàn tác.
+- Khi nhập file phụ đề, dòng tóm tắt dưới nút nhập cũng cho biết có bao nhiêu dòng lệch thời gian.
 - Bấm vào nội dung văn bản của một đoạn bất kỳ để sửa trực tiếp lời dịch.
 - Bấm vào tên người nói trên đoạn đó để mở khung tùy chọn riêng: đổi giọng nói cho riêng câu đó, chỉnh âm lượng, tốc độ, hướng dẫn cách đọc, hoặc nhập thời gian **Bắt đầu** và **Kết thúc**.
 - Bấm nút **Xem trước trực tiếp** để nghe thử câu thoại vừa sửa mà không cần tạo lại toàn bộ video.

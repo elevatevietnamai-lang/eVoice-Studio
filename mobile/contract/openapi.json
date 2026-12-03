@@ -5269,6 +5269,108 @@
     "title": "PromoShotRequest",
     "type": "object"
    },
+   "PromptLine": {
+    "properties": {
+     "direction": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Direction",
+      "type": "string"
+     },
+     "end": {
+      "maximum": 86400.0,
+      "minimum": 0.0,
+      "title": "End",
+      "type": "number"
+     },
+     "speaker_id": {
+      "default": "",
+      "maxLength": 128,
+      "title": "Speaker Id",
+      "type": "string"
+     },
+     "start": {
+      "maximum": 86400.0,
+      "minimum": 0.0,
+      "title": "Start",
+      "type": "number"
+     },
+     "text": {
+      "default": "",
+      "maxLength": 4000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ],
+    "title": "PromptLine",
+    "type": "object"
+   },
+   "PromptWriterRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "maximum": 86400.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "instrumental": {
+      "default": true,
+      "title": "Instrumental",
+      "type": "boolean"
+     },
+     "language": {
+      "default": "en",
+      "maxLength": 16,
+      "title": "Language",
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Notes",
+      "type": "string"
+     },
+     "provider_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Provider Id",
+      "type": "string"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/PromptLine"
+      },
+      "maxItems": 4000,
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+     },
+     "title": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "segments",
+     "provider_id"
+    ],
+    "title": "PromptWriterRequest",
+    "type": "object"
+   },
    "PronEntry": {
     "properties": {
      "enabled": {
@@ -13846,6 +13948,105 @@
     "summary": "Dub Export Stems"
    }
   },
+  "/dub/filmstrip/{job_id}": {
+   "get": {
+    "description": "Layout of the video track's filmstrip, building the sprite on first use.\n\nFrame ``k`` sits at column ``k % columns``, row ``k // columns`` of the\nsprite and covers ``[k\u00b7interval, (k+1)\u00b7interval)`` seconds. ``version``\nchanges whenever the sprite is rebuilt; put it in the sprite URL.",
+    "operationId": "dub_get_filmstrip_dub_filmstrip__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "h",
+      "required": false,
+      "schema": {
+       "default": 48,
+       "maximum": 120,
+       "minimum": 24,
+       "title": "H",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Filmstrip"
+   }
+  },
+  "/dub/filmstrip/{job_id}/sprite.jpg": {
+   "get": {
+    "operationId": "dub_get_filmstrip_sprite_dub_filmstrip__job_id__sprite_jpg_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "h",
+      "required": false,
+      "schema": {
+       "default": 48,
+       "maximum": 120,
+       "minimum": 24,
+       "title": "H",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Filmstrip Sprite"
+   }
+  },
   "/dub/generate/{job_id}": {
    "post": {
     "description": "Adds a dub generation job to the async batch task pool.",
@@ -14493,6 +14694,64 @@
      }
     },
     "summary": "Dub Parse Subtitle Text"
+   }
+  },
+  "/dub/peaks/{job_id}": {
+   "get": {
+    "description": "Waveform peaks for the timeline's Dubbed audio or Music track.\n\n``track=dub`` returns one entry per rendered line WAV of ``lang`` (the\nlast generated language by default): ``{id, duration, peaks}``. Lines\nnot rendered yet are left out. ``track=bgm`` returns the AI background\nmusic. Cached in the job dir and recomputed when a file is rewritten.",
+    "operationId": "dub_get_peaks_dub_peaks__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "track",
+      "required": false,
+      "schema": {
+       "default": "dub",
+       "pattern": "^(dub|bgm)$",
+       "title": "Track",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lang",
+      "required": false,
+      "schema": {
+       "title": "Lang",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Peaks"
    }
   },
   "/dub/preview-segment/{job_id}": {
@@ -20147,6 +20406,66 @@
      }
     },
     "summary": "Music Models"
+   }
+  },
+  "/music/prompt-writer": {
+   "get": {
+    "description": "Which LLM provider AI Prompt would send the transcript to, and whether it is ready.\nNothing is sent by this call.",
+    "operationId": "music_prompt_writer_info_music_prompt_writer_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Music Prompt Writer Info Music Prompt Writer Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Music Prompt Writer Info"
+   },
+   "post": {
+    "description": "Draft caption, BPM, key, meter (and lyrics when vocals are asked for) that fit the video.\nErrors carry ``detail = \"prompt_writer:<code>\"`` for a localized message.",
+    "operationId": "music_prompt_write_music_prompt_writer_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PromptWriterRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Music Prompt Write Music Prompt Writer Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Music Prompt Write"
    }
   },
   "/music/status": {

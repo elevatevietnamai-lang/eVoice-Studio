@@ -49,6 +49,7 @@ from services.segmentation import (
     clean_up_segments,
 )
 from services.onset_align import snap_segment_starts
+from services.timing_lint import timing_summary
 from services import dub_pipeline, gpu_exclusive
 from core.browser_guard import reject_cross_site_get
 
@@ -385,6 +386,8 @@ async def dub_import_srt(job_id: str, file: UploadFile = File(...)):
             "skipped_malformed": result.skipped_cues,
             "dropped_overlap": result.dropped_overlaps,
             "clamped_to_duration": clamped,
+            # Lines the editor will outline for timing problems (sub nhảy).
+            "timing_issues": timing_summary(segments, job.get("duration"))["lines"],
         },
     }
 
@@ -533,6 +536,7 @@ def dub_use_downloaded_captions(job_id: str):
         "source_lang": source_lang,
         "caption_lang": caption_lang,
         "available": sorted(tracks.keys()),
+        "timing": timing_summary(segments, job.get("duration")),
     }
 
 
