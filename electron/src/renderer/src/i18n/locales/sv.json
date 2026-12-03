@@ -2623,7 +2623,12 @@
     "drift_late": "Undertexterna börjar {{seconds}} s efter talet",
     "drift_scale": "Undertexterna glider ur synk över tid (cirka {{percent}} %), oftast fel bildfrekvens",
     "drift_fix": "Rätta tidsinställningen",
-    "drift_dismiss": "Stäng"
+    "drift_dismiss": "Stäng",
+    "ruler": "Tidslinjal — dra för att spola",
+    "track_subtitles": "Undertexter",
+    "track_source": "Originalröst",
+    "track_hide": "Dölj spåret {{track}}",
+    "track_show": "Visa spåret {{track}}"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

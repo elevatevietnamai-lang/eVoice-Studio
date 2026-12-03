@@ -2623,7 +2623,12 @@
     "drift_late": "Altyazılar konuşmadan {{seconds}} sn sonra başlıyor",
     "drift_scale": "Altyazılar zamanla kayıyor (yaklaşık %{{percent}}), genellikle kare hızı uyuşmazlığı",
     "drift_fix": "Zamanlamayı düzelt",
-    "drift_dismiss": "Kapat"
+    "drift_dismiss": "Kapat",
+    "ruler": "Zaman cetveli — sarmak için sürükleyin",
+    "track_subtitles": "Altyazılar",
+    "track_source": "Orijinal ses",
+    "track_hide": "{{track}} izini gizle",
+    "track_show": "{{track}} izini göster"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

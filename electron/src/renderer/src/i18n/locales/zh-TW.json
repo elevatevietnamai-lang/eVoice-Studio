@@ -2623,7 +2623,12 @@
     "drift_late": "字幕比語音晚 {{seconds}} 秒出現",
     "drift_scale": "字幕隨時間逐漸偏移（約 {{percent}}%），通常是影格率不一致",
     "drift_fix": "修正時間",
-    "drift_dismiss": "忽略"
+    "drift_dismiss": "忽略",
+    "ruler": "時間尺規 — 拖曳以定位",
+    "track_subtitles": "字幕",
+    "track_source": "原聲",
+    "track_hide": "隱藏{{track}}軌道",
+    "track_show": "顯示{{track}}軌道"
   },
   "sharing": {
     "title": "共享和遠端存取",

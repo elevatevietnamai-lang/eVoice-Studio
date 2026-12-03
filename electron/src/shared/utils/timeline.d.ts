@@ -21,6 +21,12 @@ export function commitMoveResize<T extends TimelineSegment>(
   segment: T,
   timing: { start: number; end: number },
 ): T;
+export function visibleSegmentRange(
+  segments: TimelineSegment[],
+  viewStart: number,
+  viewEnd: number,
+  bufferS?: number,
+): [number, number];
 export function detectOverlaps(segments: TimelineSegment[], epsilon?: number): Set<string>;
 export function snapCandidates(options: {
   onsets?: number[];

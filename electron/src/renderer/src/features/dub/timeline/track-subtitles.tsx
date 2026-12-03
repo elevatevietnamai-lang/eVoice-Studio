@@ -1,0 +1,413 @@
+import { formatTimestamp } from '@shared/utils/timeFormat';
+import { HeadphonesIcon, LoaderCircleIcon, PlayIcon } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  SNAP_PX,
+  clampSegmentEdit,
+  detectOverlaps,
+  lintSegments,
+  nearestOnset,
+  snapCandidates,
+  snapTime,
+  visibleSegmentRange,
+} from '@shared/utils/timeline';
+import type { TimingIssue } from '@shared/utils/timeline';
+import { cn } from '@/lib/utils';
+import { requestPlaybackRange } from '@/lib/audio/playback-clock';
+import type { DubSegment } from '../dub-session';
+import { deleteDubSegment, moveResizeDubSegment } from '../dub-session';
+
+type Gesture = {
+  index: number;
+  id: string;
+  mode: 'start' | 'end' | 'move';
+  pointerId: number;
+  x: number;
+  start: number;
+  end: number;
+};
+
+type Live = { id: string; index: number; start: number; end: number };
+
+const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
+
+/**
+ * Subtitle lane: one box per segment, positioned in px from the workspace's
+ * zoom. Only segments inside the visible window (plus the focused, selected
+ * and dragged ones, so roving focus and pointer capture survive) are
+ * mounted, which keeps a 2000-line job cheap to scroll and drag.
+ */
+export function TrackSubtitles({
+  segments,
+  issues,
+  overlaps,
+  issueText,
+  disabled,
+  duration,
+  mediaEnd,
+  onsets,
+  pxPerSec,
+  viewStart,
+  viewEnd,
+  playheadTime,
+  playbackSource,
+  previewingId,
+  selectedId,
+  focusId,
+  editMode,
+  segmentRefs,
+  pendingFocus,
+  onEditModeChange,
+  onFocusChange,
+  onSelectAndFocus,
+  onSelect,
+  onSeek,
+  onPreviewSegment,
+}: {
+  segments: DubSegment[];
+  issues: Map<string, TimingIssue[]>;
+  overlaps: Set<string>;
+  issueText: (issue: TimingIssue) => string;
+  disabled: boolean;
+  duration: number;
+  mediaEnd: number;
+  onsets: number[];
+  pxPerSec: number;
+  viewStart: number;
+  viewEnd: number;
+  playheadTime: number;
+  playbackSource: string;
+  previewingId?: string | null;
+  selectedId: string | null;
+  focusId: string | null;
+  editMode: boolean;
+  segmentRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+  pendingFocus: React.MutableRefObject<string | null>;
+  onEditModeChange: (value: boolean | ((current: boolean) => boolean)) => void;
+  onFocusChange: (id: string) => void;
+  onSelectAndFocus: (id: string) => void;
+  onSelect: (id: string) => void;
+  onSeek: (time: number) => void;
+  onPreviewSegment?: (segment: DubSegment) => void;
+}) {
+  const { t } = useTranslation();
+  const gesture = useRef<Gesture | null>(null);
+  const liveRef = useRef<Live | null>(null);
+  const [live, setLive] = useState<Live | null>(null);
+
+  useLayoutEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    const element = segmentRefs.current.get(id);
+    if (!element) return;
+    pendingFocus.current = null;
+    element.focus({ preventScroll: true });
+  });
+
+  // While dragging, re-lint only the dragged segment and its neighbours.
+  const liveCheck = useMemo(() => {
+    if (!live) return null;
+    const from = Math.max(0, live.index - 1);
+    const slice = segments
+      .slice(from, live.index + 2)
+      .map((segment) =>
+        segment.id === live.id ? { ...segment, start: live.start, end: live.end } : segment,
+      );
+    return {
+      ids: new Set(slice.map((segment) => segment.id)),
+      issues: lintSegments(slice, { duration: mediaEnd }),
+      overlaps: detectOverlaps(slice),
+    };
+  }, [live, mediaEnd, segments]);
+  const issuesOf = (id: string) =>
+    (liveCheck?.ids.has(id) ? liveCheck.issues.get(id) : issues.get(id)) || [];
+  const overlapping = (id: string) =>
+    liveCheck?.ids.has(id) ? liveCheck.overlaps.has(id) : overlaps.has(id);
+
+  const rovingIndex = Math.max(
+    0,
+    segments.findIndex((segment) => segment.id === focusId),
+  );
+  const buffer = Math.max(2, 200 / pxPerSec);
+  const [lo, hi] = useMemo(
+    () => visibleSegmentRange(segments, viewStart, viewEnd, buffer),
+    [buffer, segments, viewEnd, viewStart],
+  );
+  const indices = useMemo(() => {
+    const list: number[] = [];
+    for (let index = lo; index < hi; index += 1) list.push(index);
+    const pinned = [selectedId, live?.id]
+      .map((id) => (id ? segments.findIndex((segment) => segment.id === id) : -1))
+      .concat(segments.length ? [rovingIndex] : [])
+      .filter((index) => index >= 0 && (index < lo || index >= hi));
+    return [...new Set([...list, ...pinned])].sort((a, b) => a - b);
+  }, [hi, live?.id, lo, rovingIndex, segments, selectedId]);
+
+  const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
+    if (disabled || event.button !== 0) return;
+    const segment = segments[index];
+    if ((segment.end - segment.start) * pxPerSec < 16) return;
+    const edge = (event.target as HTMLElement).dataset.edge;
+    gesture.current = {
+      index,
+      id: segment.id,
+      mode: edge === 'start' ? 'start' : edge === 'end' ? 'end' : 'move',
+      pointerId: event.pointerId,
+      x: event.clientX,
+      start: segment.start,
+      end: segment.end,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* Pointer capture is absent in some embedded/test DOMs. */
+    }
+    onSelect(segment.id);
+  };
+
+  const move = (event: React.PointerEvent<HTMLDivElement>) => {
+    const active = gesture.current;
+    if (!active || !pxPerSec) return;
+    const delta = (event.clientX - active.x) / pxPerSec;
+    const proposed =
+      active.mode === 'move'
+        ? { start: active.start + delta, end: active.end + delta }
+        : active.mode === 'start'
+          ? { start: active.start + delta, end: active.end }
+          : { start: active.start, end: active.end + delta };
+    let snapped = proposed;
+    if (!event.altKey) {
+      const edge = active.mode === 'end' ? proposed.end : proposed.start;
+      const candidates = snapCandidates({
+        onsets,
+        prevEnd: segments[active.index - 1]?.end,
+        nextStart: segments[active.index + 1]?.start,
+        playhead: playheadTime,
+        pxPerSec,
+        t: edge,
+      });
+      const result = snapTime(edge, candidates, SNAP_PX / pxPerSec);
+      if (result.candidate != null) {
+        if (active.mode === 'move') {
+          const length = active.end - active.start;
+          snapped = { start: result.time, end: result.time + length };
+        } else if (active.mode === 'start') snapped = { ...proposed, start: result.time };
+        else snapped = { ...proposed, end: result.time };
+      }
+    }
+    const next = clampSegmentEdit(segments, active.index, active.mode, snapped, {
+      allowOverlap: event.altKey,
+      duration,
+    });
+    liveRef.current = { id: active.id, index: active.index, ...next };
+    setLive(liveRef.current);
+  };
+
+  const finish = (event: React.PointerEvent<HTMLDivElement>, commit = true) => {
+    const active = gesture.current;
+    gesture.current = null;
+    const current = liveRef.current;
+    if (commit && active && current?.id === active.id)
+      moveResizeDubSegment(active.id, { start: current.start, end: current.end });
+    liveRef.current = null;
+    setLive(null);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId))
+        event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* Pointer capture is absent in some embedded/test DOMs. */
+    }
+  };
+
+  const nudge = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
+    const segment = segments[index];
+    if (disabled) return;
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      event.stopPropagation();
+      const neighbor = segments[index + 1] || segments[index - 1];
+      deleteDubSegment(segment.id);
+      if (neighbor) onSelectAndFocus(neighbor.id);
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      onEditModeChange((active) => !active);
+      return;
+    }
+    if (event.key === 'Escape' && editMode) {
+      event.preventDefault();
+      event.stopPropagation();
+      onEditModeChange(false);
+      return;
+    }
+    if (event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      event.stopPropagation();
+      const adjustEnd = event.shiftKey;
+      const onset = nearestOnset(adjustEnd ? segment.end : segment.start, onsets);
+      if (onset == null) return;
+      const next = clampSegmentEdit(
+        segments,
+        index,
+        adjustEnd ? 'end' : 'start',
+        adjustEnd ? { start: segment.start, end: onset } : { start: onset, end: segment.end },
+        { duration },
+      );
+      moveResizeDubSegment(segment.id, next);
+      return;
+    }
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const direction = event.key === 'ArrowLeft' ? -1 : 1;
+    if (!editMode) {
+      const next = segments[index + direction];
+      if (next) onSelectAndFocus(next.id);
+      return;
+    }
+    const amount = (event.ctrlKey || event.metaKey ? 0.1 : 0.01) * direction;
+    const mode = event.altKey ? 'move' : event.shiftKey ? 'end' : 'start';
+    const next = clampSegmentEdit(
+      segments,
+      index,
+      mode,
+      mode === 'move'
+        ? { start: segment.start + amount, end: segment.end + amount }
+        : mode === 'end'
+          ? { start: segment.start, end: segment.end + amount }
+          : { start: segment.start + amount, end: segment.end },
+      { duration },
+    );
+    moveResizeDubSegment(segment.id, next);
+  };
+
+  return (
+    <div
+      role="listbox"
+      aria-label={t('segmentEditing.track_subtitles')}
+      aria-orientation="horizontal"
+      data-timeline-track="subtitles"
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('[data-timeline-segment]')) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        onSeek(Math.min(duration, Math.max(0, (event.clientX - bounds.left) / pxPerSec)));
+      }}
+      className="relative h-14 touch-none border-b border-border/40"
+      style={{ width: duration * pxPerSec }}
+    >
+      {indices.map((index) => {
+        const committed = segments[index];
+        const segment =
+          live?.id === committed.id
+            ? { ...committed, start: live.start, end: live.end }
+            : committed;
+        const list = issuesOf(segment.id);
+        const overlap = overlapping(segment.id);
+        const px = (segment.end - segment.start) * pxPerSec;
+        return (
+          <div
+            key={segment.id}
+            ref={(element) => {
+              if (element) segmentRefs.current.set(segment.id, element);
+              else segmentRefs.current.delete(segment.id);
+            }}
+            role="option"
+            tabIndex={index === rovingIndex ? 0 : -1}
+            data-timeline-segment={segment.id}
+            aria-label={[
+              `${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`,
+              ...list.map(issueText),
+            ].join('. ')}
+            title={list.map(issueText).join('\n') || undefined}
+            data-timing-issue={
+              list.some((issue) => issue.severity === 'error')
+                ? 'error'
+                : list.length
+                  ? 'warn'
+                  : undefined
+            }
+            aria-selected={selectedId === segment.id}
+            onClick={() => onSelectAndFocus(segment.id)}
+            onDoubleClick={() => requestPlaybackRange(playbackSource, segment.start, segment.end)}
+            onKeyDown={(event) => nudge(event, index)}
+            onFocus={() => onFocusChange(segment.id)}
+            onBlur={(event) => {
+              if (!event.currentTarget.parentElement?.contains(event.relatedTarget))
+                onEditModeChange(false);
+            }}
+            onPointerDown={(event) => begin(event, index)}
+            onPointerMove={move}
+            onPointerUp={finish}
+            onPointerCancel={(event) => finish(event, false)}
+            className={cn(
+              'absolute top-2 flex h-10 min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[11px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              selectedId === segment.id && 'border-primary/70 bg-primary/35 shadow-sm',
+              focusId === segment.id &&
+                editMode &&
+                'ring-2 ring-primary ring-offset-1 ring-offset-background',
+              list.length > 0 && !overlap && 'border border-warning bg-warning/25',
+              overlap && 'border-destructive bg-destructive/20',
+            )}
+            style={{ left: segment.start * pxPerSec, width: px }}
+          >
+            {px >= 24 && (
+              <span
+                data-edge="start"
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-foreground/15"
+              />
+            )}
+            {px >= 18 && <span className="pointer-events-none truncate px-1">{index + 1}</span>}
+            {selectedId === segment.id && px > 60 && (
+              <span className="ml-auto flex shrink-0 gap-0.5">
+                <button
+                  type="button"
+                  aria-label={`${t('player.play')} ${index + 1}`}
+                  title={t('player.play')}
+                  className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    requestPlaybackRange(playbackSource, segment.start, segment.end);
+                  }}
+                >
+                  <PlayIcon className="size-3 fill-current" />
+                </button>
+                {onPreviewSegment && px > 100 && (
+                  <button
+                    type="button"
+                    aria-label={t('dub.live_preview')}
+                    title={t('dub.live_preview')}
+                    disabled={Boolean(previewingId)}
+                    className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background disabled:opacity-50"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onPreviewSegment(segment);
+                    }}
+                  >
+                    {previewingId === segment.id ? (
+                      <LoaderCircleIcon className="size-3 animate-spin" />
+                    ) : (
+                      <HeadphonesIcon className="size-3" />
+                    )}
+                  </button>
+                )}
+              </span>
+            )}
+            {px >= 24 && (
+              <span
+                data-edge="end"
+                aria-hidden="true"
+                className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-foreground/15"
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

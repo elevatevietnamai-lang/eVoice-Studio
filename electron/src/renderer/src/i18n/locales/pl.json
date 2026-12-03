@@ -2627,7 +2627,12 @@
     "drift_late": "Napisy zaczynają się {{seconds}} s po mowie",
     "drift_scale": "Napisy z czasem rozjeżdżają się (około {{percent}}%), zwykle przez inną liczbę klatek",
     "drift_fix": "Popraw synchronizację",
-    "drift_dismiss": "Odrzuć"
+    "drift_dismiss": "Odrzuć",
+    "ruler": "Linijka czasu — przeciągnij, aby przewinąć",
+    "track_subtitles": "Napisy",
+    "track_source": "Oryginalny głos",
+    "track_hide": "Ukryj ścieżkę {{track}}",
+    "track_show": "Pokaż ścieżkę {{track}}"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

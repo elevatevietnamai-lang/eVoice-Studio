@@ -2625,7 +2625,12 @@
     "drift_late": "Los subtítulos empiezan {{seconds}} s después de la voz",
     "drift_scale": "Los subtítulos se desfasan con el tiempo (aprox. {{percent}} %), normalmente por una tasa de fotogramas distinta",
     "drift_fix": "Corregir sincronía",
-    "drift_dismiss": "Descartar"
+    "drift_dismiss": "Descartar",
+    "ruler": "Regla de tiempo — arrastra para desplazarte",
+    "track_subtitles": "Subtítulos",
+    "track_source": "Voz original",
+    "track_hide": "Ocultar pista {{track}}",
+    "track_show": "Mostrar pista {{track}}"
   },
   "sharing": {
     "title": "Compartir y acceso remoto",

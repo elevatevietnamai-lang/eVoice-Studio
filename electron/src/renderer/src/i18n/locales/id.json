@@ -2623,7 +2623,12 @@
     "drift_late": "Subtitle mulai {{seconds}} dtk setelah ucapan",
     "drift_scale": "Subtitle makin bergeser seiring waktu (sekitar {{percent}}%), biasanya karena frame rate berbeda",
     "drift_fix": "Perbaiki waktu",
-    "drift_dismiss": "Tutup"
+    "drift_dismiss": "Tutup",
+    "ruler": "Penggaris waktu — seret untuk menggeser",
+    "track_subtitles": "Subtitle",
+    "track_source": "Suara asli",
+    "track_hide": "Sembunyikan trek {{track}}",
+    "track_show": "Tampilkan trek {{track}}"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

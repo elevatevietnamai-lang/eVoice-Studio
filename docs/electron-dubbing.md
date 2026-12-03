@@ -396,10 +396,16 @@ the active translation and prevents late results from applying.
 
 ### Long timelines and duplicate ASR context
 
-The timeline draws segments at their actual duration. Use Zoom in/out and Fit all
-above it to inspect short lines in long recordings; the zoomed view scrolls
-horizontally. Tiny overview bars cannot be accidentally dragged or resized. Click
-an overlap warning to zoom to the first affected segment. Nested overlaps are
+The timeline is a workspace of stacked tracks (**Subtitles** and **Original
+voice**) under a time ruler, sharing one horizontal scroll and one playhead.
+Zoom is in pixels per second: Zoom in/out and Fit all sit above it, and
+Ctrl+wheel (⌘+wheel on macOS) zooms around the pointer; plain wheel scrolls as
+usual. Click or drag the ruler to seek and scrub; with the ruler focused, ←/→
+seek 1 s (Shift 5 s). The eye button beside a track name hides or shows it.
+Only the lines in view are drawn, so jobs with thousands of lines stay smooth.
+Zoom and hidden tracks are view settings: they are not undone, saved in the
+draft, or stored in a project. Tiny overview bars cannot be accidentally dragged
+or resized. Click an overlap warning to zoom to the first affected segment. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
 The timeline also checks subtitle timing as you edit. Lines that are too short

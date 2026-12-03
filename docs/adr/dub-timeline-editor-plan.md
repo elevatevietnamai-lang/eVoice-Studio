@@ -1,7 +1,9 @@
 # Kế hoạch — Timeline lồng tiếng kiểu CapCut và phát hiện "sub nhảy"
 
 **Ngày:** 2026-12-02
-**Trạng thái:** P1a đã triển khai (2026-12-02); P1b đã triển khai (2026-12-03); P2–P5 chưa làm.
+**Trạng thái:** P1a đã triển khai (2026-12-02); P1b đã triển khai (2026-12-03); P2 đã triển khai (2026-12-04); P3–P5 chưa làm.
+
+> **Ghi chú P2:** khung nằm ở `features/dub/timeline/` (`timeline-workspace.tsx`, `timeline-ruler.tsx`, `track-subtitles.tsx`, `track-source-audio.tsx`). `dub-timeline.tsx` chỉ còn re-export `DubTimeline`. Store `timeline-view.ts` giữ `pxPerSec` (`null` = vừa khung) và `hiddenTracks`; vị trí cuộn do DOM giữ. Canvas giọng gốc bằng bề rộng khung nhìn và chỉ vẽ cửa sổ đang thấy. Khi kéo, chỉ đoạn đang kéo và hai đoạn kề được lint lại. Chưa có toolbar tách/thêm đoạn, phím Space/J/K/L (để P3).
 
 > **Ghi chú P1b:** `backend/services/timing_lint.py` dùng chung fixture `tests/fixtures/timing_lint/cases.json` với `lintSegments`. `/dub/import-srt` trả `stats.timing_issues` (hiện trong dòng tóm tắt import). `/dub/use-downloaded-captions` trả `timing`, chưa có thông báo riêng trên UI vì timeline đã tô viền. Chưa gắn vào luồng phiên âm (SSE): đoạn từ ASR đã qua bước gộp/tách, và timeline báo ngay khi đoạn hiện lên.
 

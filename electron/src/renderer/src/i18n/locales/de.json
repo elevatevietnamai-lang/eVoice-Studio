@@ -2623,7 +2623,12 @@
     "drift_late": "Untertitel beginnen {{seconds}} s nach der Sprache",
     "drift_scale": "Untertitel laufen mit der Zeit auseinander (etwa {{percent}} %), meist wegen falscher Bildrate",
     "drift_fix": "Timing korrigieren",
-    "drift_dismiss": "Ausblenden"
+    "drift_dismiss": "Ausblenden",
+    "ruler": "Zeitleiste — ziehen zum Spulen",
+    "track_subtitles": "Untertitel",
+    "track_source": "Originalstimme",
+    "track_hide": "Spur {{track}} ausblenden",
+    "track_show": "Spur {{track}} einblenden"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

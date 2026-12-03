@@ -2623,7 +2623,12 @@
     "drift_late": "자막이 음성보다 {{seconds}}초 늦게 시작합니다",
     "drift_scale": "자막이 시간이 갈수록 어긋납니다(약 {{percent}}%). 보통 프레임 레이트 차이 때문입니다",
     "drift_fix": "타이밍 수정",
-    "drift_dismiss": "닫기"
+    "drift_dismiss": "닫기",
+    "ruler": "시간 눈금자 — 드래그해 이동",
+    "track_subtitles": "자막",
+    "track_source": "원본 음성",
+    "track_hide": "{{track}} 트랙 숨기기",
+    "track_show": "{{track}} 트랙 표시"
   },
   "sharing": {
     "title": "공유 및 원격 액세스",

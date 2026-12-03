@@ -73,7 +73,11 @@ Chờ ứng dụng hoàn tất các bước trích xuất âm thanh, tách nhạ
 
 ### 6. Sửa từng đoạn trên timeline
 
-Xem các khối thoại trên thanh timeline nằm phía trên danh sách đoạn:
+Xem các khối thoại trên timeline nằm phía trên danh sách đoạn. Timeline gồm thước thời gian và các làn xếp chồng (**Phụ đề**, **Giọng gốc**), dùng chung một thanh cuộn ngang và một vạch phát:
+
+- Bấm hoặc kéo trên thước thời gian để tua. Khi thước đang được chọn, phím ←/→ tua 1 giây (giữ Shift để tua 5 giây).
+- Phóng to, thu nhỏ bằng các nút phía trên timeline, hoặc giữ Ctrl (⌘ trên macOS) rồi lăn chuột để phóng to quanh vị trí con trỏ. **Vừa khung** đưa cả video về một màn hình.
+- Bấm biểu tượng con mắt cạnh tên làn để ẩn hoặc hiện làn đó. Mức phóng to và làn bị ẩn không nằm trong lịch sử hoàn tác.
 
 - Kéo khối thoại để đổi vị trí bắt đầu, hoặc kéo hai cạnh đầu/cuối để thay đổi thời lượng của đoạn. Các đoạn bị chồng lấn thời gian sẽ được đánh dấu cảnh báo ngay trên timeline.
 - Timeline tự kiểm tra thời gian phụ đề khi bạn sửa. Đoạn quá ngắn, quá dài, đọc quá nhanh, kéo dài quá cuối video, hoặc có giọng lồng tiếng lệch xa phụ đề sẽ có viền màu cam. Rê chuột lên đoạn để xem lý do, bấm **Lỗi thời gian** dưới timeline để nhảy lần lượt tới từng đoạn.
