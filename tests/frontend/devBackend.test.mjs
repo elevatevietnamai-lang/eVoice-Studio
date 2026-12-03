@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   buildExitBanner,
+  changedSinceStart,
   createBackendSupervisor,
   isBackendSourceChange,
   killProcessTree,
@@ -76,6 +77,8 @@ function supervisorHarness(overrides = {}) {
       timer.cancelled = true;
     },
     now: () => timestamp,
+    // Every file counts as edited after spawn unless a test says otherwise.
+    statFile: () => ({ mtimeMs: timestamp + 1 }),
     exit: (code) => exits.push(code),
     report: (message) => reports.push(message),
     dataDir: () => '/missing-test-data',
@@ -217,6 +220,67 @@ test('Python edits reload the direct worker without counting as crashes', () => 
   assert.equal(harness.children.length, 2);
   assert.deepEqual(harness.exits, []);
   assert.doesNotMatch(harness.reports.join('\n'), /BACKEND DIED|restarting in/);
+});
+
+test('reading a Python file does not reload the backend (Windows last-access events)', () => {
+  const mtimes = { 'backend/api/old.py': 500, 'backend/api/new.py': 1_500 };
+  const harness = supervisorHarness({
+    statFile: (file) => {
+      const key = file.replace(/\\/g, '/');
+      if (!(key in mtimes)) throw new Error('ENOENT');
+      return { mtimeMs: mtimes[key] };
+    },
+  });
+  harness.supervisor.start(); // spawned at 1_000
+
+  // A lazy import reads old.py: NTFS updates its last-access time and fs.watch says "change".
+  harness.watchers[0].onChange('api/old.py', 'change');
+  assert.equal(harness.timers.length, 0, 'a read must not schedule a reload');
+
+  // A real edit schedules one; a read arriving during the debounce must not cancel it.
+  harness.watchers[0].onChange('api/new.py', 'change');
+  harness.watchers[0].onChange('api/old.py', 'change');
+  assert.equal(harness.timers.filter((timer) => !timer.cancelled).length, 1);
+  harness.advance(1_000); // the restart happens at 2_000, after new.py was written at 1_500
+  harness.runNextTimer();
+  assert.equal(harness.children[0].killedWith, 'SIGTERM');
+  harness.children[0].emit('exit', null, 'SIGTERM');
+  assert.equal(harness.children.length, 2);
+
+  // The new backend imports new.py: that read is not an edit any more.
+  harness.watchers[0].onChange('api/new.py', 'change');
+  assert.equal(harness.timers.filter((timer) => !timer.cancelled && !timer.ran).length, 0);
+  assert.equal(harness.children[1].killedWith, null);
+});
+
+test('deleted, moved and renamed Python files still reload the backend', () => {
+  for (const [filename, event] of [
+    ['api/gone.py', 'change'],
+    ['api/moved.py', 'rename'],
+  ]) {
+    const harness = supervisorHarness({
+      statFile: () => {
+        throw new Error('ENOENT');
+      },
+    });
+    harness.supervisor.start();
+    harness.watchers[0].onChange(filename, event);
+    harness.runNextTimer();
+    assert.equal(harness.children[0].killedWith, 'SIGTERM', `${event} ${filename}`);
+  }
+});
+
+test('changedSinceStart compares the file mtime with the backend start time', () => {
+  const stat = (mtimeMs) => () => ({ mtimeMs });
+  assert.equal(changedSinceStart('api/a.py', 1_000, stat(999)), false);
+  assert.equal(changedSinceStart('api/a.py', 1_000, stat(1_000)), false);
+  assert.equal(changedSinceStart('api/a.py', 1_000, stat(1_001)), true);
+  assert.equal(
+    changedSinceStart('api/a.py', 1_000, () => {
+      throw new Error('ENOENT');
+    }),
+    true,
+  );
 });
 
 test('a crash racing a requested reload still uses crash recovery', () => {
