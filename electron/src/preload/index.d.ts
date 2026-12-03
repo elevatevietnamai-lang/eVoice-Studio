@@ -1,4 +1,5 @@
 import type { HostSnapshotLike } from '../shared/utils/hostSnapshot';
+import type { AppMenuAction } from '../shared/app-menu';
 /**
  * The contextBridge surface exposed to the renderer as `window.voicestudio`.
  *
@@ -534,7 +535,7 @@ export interface VoiceStudioBridge {
       setLabels(labels: Record<string, string>): Promise<void>;
       /** Opens the whole menu at a window point (the Windows and Linux menu button). */
       popup(point: { x: number; y: number }): Promise<void>;
-      onAction(callback: (action: 'command-palette') => void): () => void;
+      onAction(callback: (action: AppMenuAction) => void): () => void;
     };
     /** Native fullscreen state (macOS hides the traffic lights there); the callback fires on every change. */
     isFullScreen(): Promise<boolean>;

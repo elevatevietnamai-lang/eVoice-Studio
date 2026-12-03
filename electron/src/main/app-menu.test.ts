@@ -1,6 +1,7 @@
 import type { BrowserWindow, IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  APP_COMMANDS,
   APP_MENU_ACTION_CHANNEL,
   APP_MENU_HOME_ACCELERATOR,
   APP_MENU_LABELS_CHANNEL,
@@ -105,6 +106,22 @@ describe('createApplicationMenuTemplate', () => {
     const mac = reachable('darwin');
     for (const platform of PLATFORMS) expect(reachable(platform)).toEqual(mac);
     for (const path of APP_MENU_PATHS) expect(mac).toContain(`go:${path}`);
+  });
+
+  it('lists every app command of the registry under its label and shortcut', () => {
+    for (const platform of PLATFORMS) {
+      const items = flatten(template(platform));
+      const labels = englishAppMenuLabels('eVoice Studio');
+      for (const command of APP_COMMANDS) {
+        const item = items.find(
+          (entry) => entry.id === (command.path ? `go:${command.path}` : `action:${command.id}`),
+        );
+        expect(item, `${platform} ${command.id}`).toMatchObject({ label: labels[command.label] });
+        const accelerator =
+          (platform === 'darwin' && command.macAccelerator) || command.accelerator;
+        expect(item!.accelerator, `${platform} ${command.id}`).toBe(accelerator);
+      }
+    }
   });
 
   it('lists every rail page in the Go menu with its shortcut', () => {

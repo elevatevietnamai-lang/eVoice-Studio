@@ -1,6 +1,5 @@
 import { Textarea } from '@/components/ui/textarea';
 import { engineAvailabilityText } from '@/lib/engine-availability';
-import { DubProjects } from './dub-projects';
 import { Reveal } from '@/components/motion';
 import { Menu } from '@base-ui/react/menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -1032,8 +1031,6 @@ export function DubPage() {
           icon={FilmIcon}
           size="spacious"
           variant="controls"
-          library={(active) => <DubProjects active={active} />}
-          libraryLabel={t('projects.title')}
           className="flex flex-col gap-2"
         >
           <section

@@ -10,6 +10,7 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 
+- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
 - Gemini runs on your Google account, with sign-in and model choice in Settings
 - Dropdowns, menus and panels open with their full motion again
 - Buttons line up with the button groups beside them
@@ -18,6 +19,12 @@ metadata and the backend fallback mirror it.
 
 - Gemini with your Google account: the Antigravity provider is now **Gemini · Google account**, shows whether you are signed in, signs in with Google from Settings and lets you pick the Gemini model (#61)
 - **Translate with Agent** uses the Gemini model picked in Settings when Gemini is the chosen agent (#61)
+
+### Changed
+
+- The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts**
+- Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind
+- Panel headers show the page title alone, without an icon
 
 ### Docs
 

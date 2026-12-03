@@ -22,7 +22,7 @@ import { ModelInstallSync } from '@/hooks/use-model-install-sync';
 import { RealtimeEventSync } from '@/hooks/use-realtime-events';
 import { GenerateBudgetSync } from '@/hooks/use-generate-budget-sync';
 import { runRendererTask } from '@/lib/global-error-recovery';
-import { appMenuLabels, openAppMenuPath } from '@/lib/app-menu';
+import { appMenuLabels, openAppMenuPath, SHORTCUTS_EVENT } from '@/lib/app-menu';
 import { WebAuthGate } from '@/components/web-auth-gate';
 import { ModelLicenceGate } from '@/features/settings/model-licence-acceptance';
 
@@ -110,6 +110,7 @@ export function App() {
     if (!menu) return;
     return menu.onAction((action) => {
       if (action === 'command-palette') window.dispatchEvent(new Event('voicestudio:commands'));
+      if (action === 'keyboard-shortcuts') window.dispatchEvent(new Event(SHORTCUTS_EVENT));
     });
   }, []);
   useEffect(() => {

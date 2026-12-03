@@ -45,7 +45,6 @@ export function SecondarySidebar(props: SecondarySidebarProps) {
 
 function PanelBody({
   title,
-  icon: Icon,
   children,
   className,
   size = 'default',
@@ -56,7 +55,8 @@ function PanelBody({
   libraryLabel,
 }: {
   title: string;
-  icon: LucideIcon;
+  /** @deprecated The header shows the page title alone (DESIGN.md); ignored. */
+  icon?: LucideIcon;
   children: ReactNode;
   className?: string;
   size?: 'default' | 'wide' | 'spacious';
@@ -117,9 +117,6 @@ function PanelBody({
           'px-3',
         )}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-background/50 text-primary">
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
         {/* With a library, the tabs are the title: the page name is shown once (DESIGN.md). */}
         {library != null ? (
           <div

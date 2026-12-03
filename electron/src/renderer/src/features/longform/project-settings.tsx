@@ -2,25 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SaveIcon, TrashIcon } from 'lucide-react';
+import { SaveIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { blankLongformDraft, type Draft, type Mode } from './longform-session';
-import { projectLibrary, type LongformProject } from './project-library';
+import { type Draft, type Mode } from './longform-session';
+import { projectLibrary } from './project-library';
 import { describeError } from '@/lib/api/client';
-export function ProjectSettings({
+
+/**
+ * Saves the open story or audiobook as a project (or a copy of it). Opening, renaming and
+ * deleting saved projects happens on the Projects page, which lists every feature's projects.
+ */
+export function ProjectSave({
   mode,
   draft,
   disabled,
-  bare = false,
   onChange,
   onBusy,
 }: {
   mode: Mode;
   draft: Draft;
   disabled: boolean;
-  /** Rendered as the Projects tab of the section pane instead of a disclosure. */
-  bare?: boolean;
   onChange: (value: Partial<Draft>) => void;
   onBusy: (busy: boolean) => void;
 }) {
@@ -32,10 +34,6 @@ export function ProjectSettings({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [confirmation, setConfirmation] = useState<{
-    action: 'open' | 'delete';
-    project: LongformProject;
-  } | null>(null);
   const query = useQuery({
     queryKey: ['longform-projects'],
     queryFn: projectLibrary.list,
@@ -45,7 +43,7 @@ export function ProjectSettings({
     if (saved && !dirtyName.current) setName(saved.name);
   }, [query.data, draft.projectId]);
   const locked = disabled || busy || !query.data;
-  const run = async (work: () => Promise<void>) => {
+  const save = async (copy: boolean) => {
     if (locked || pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -53,7 +51,9 @@ export function ProjectSettings({
     setError(null);
     setSaved(false);
     try {
-      await work();
+      const project = await projectLibrary.save(name, mode, draft, copy ? null : draft.projectId);
+      onChange({ projectId: project.id });
+      setSaved(true);
       await client.invalidateQueries({ queryKey: ['longform-projects'] });
     } catch (cause) {
       setError(describeError(cause));
@@ -63,38 +63,8 @@ export function ProjectSettings({
       onBusy(false);
     }
   };
-  const save = (copy: boolean) =>
-    run(async () => {
-      const project = await projectLibrary.save(name, mode, draft, copy ? null : draft.projectId);
-      onChange({ projectId: project.id });
-      setSaved(true);
-    });
-  const apply = () =>
-    run(async () => {
-      if (!confirmation) return;
-      if (confirmation.action === 'delete') {
-        await projectLibrary.remove(confirmation.project.id);
-        if (draft.projectId === confirmation.project.id) onChange({ projectId: null });
-      } else {
-        // Re-read after confirmation so an outdated list never opens a deleted record.
-        const project = (await projectLibrary.list()).find((p) => p.id === confirmation.project.id);
-        if (!project) throw new Error('Project no longer exists');
-        onChange({
-          ...blankLongformDraft(),
-          ...structuredClone(project.draft),
-          projectId: project.id,
-        });
-        dirtyName.current = false;
-        setName(project.name);
-      }
-      setConfirmation(null);
-    });
-  const Wrapper = bare ? 'div' : 'details';
   return (
-    <Wrapper className="space-y-3">
-      {!bare && (
-        <summary className="cursor-pointer text-sm font-medium">{t('stories.projects')}</summary>
-      )}
+    <section className="space-y-3">
       <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
         {t('stories.projectName')}
         <Input
@@ -140,71 +110,6 @@ export function ProjectSettings({
           </div>
         )}
       </Reveal>
-      <Reveal>
-        {query.isPending && (
-          <p role="status" className="text-xs">
-            {t('common.loading')}
-          </p>
-        )}
-      </Reveal>
-      <div className={bare ? 'space-y-1' : 'max-h-64 space-y-1 overflow-y-auto'}>
-        {query.data
-          ?.filter((project) => project.mode === mode)
-          .map((project) => (
-            <div key={project.id}>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  className="min-w-0 flex-1 justify-start truncate"
-                  variant={draft.projectId === project.id ? 'secondary' : 'ghost'}
-                  disabled={locked}
-                  onClick={() => setConfirmation({ action: 'open', project })}
-                >
-                  {project.name}
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={locked}
-                  aria-label={t('common.delete') + ' ' + project.name}
-                  onClick={() => setConfirmation({ action: 'delete', project })}
-                >
-                  <TrashIcon />
-                </Button>
-              </div>
-              {confirmation?.project.id === project.id && (
-                <div className="space-y-2 rounded-lg bg-muted/40 p-2 text-xs">
-                  <p>
-                    {t(
-                      confirmation.action === 'delete'
-                        ? 'stories.deleteProjectConfirm'
-                        : 'projectActions.open',
-                      { name: project.name },
-                    )}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant={confirmation.action === 'delete' ? 'destructive' : 'default'}
-                      disabled={locked}
-                      onClick={() => void apply()}
-                    >
-                      {t('common.confirm')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => setConfirmation(null)}
-                    >
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-      </div>
-    </Wrapper>
+    </section>
   );
 }

@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause as PauseShape, Play as PlayShape } from 'lucide';
 import {
+  CopyIcon,
   DownloadIcon,
   LoaderCircleIcon,
+  PlusIcon,
   Redo2Icon,
   ScissorsIcon,
   SquarePlayIcon,
@@ -33,17 +35,12 @@ import { EditorTimeline } from './editor-timeline';
 import { MediaBin } from './media-bin';
 import {
   createProject,
-  deleteProject,
   duplicateProject,
   openProject,
-  readLibrary,
   readProject,
-  renameProject,
   saveLibraryProject,
-  type Library,
   type OpenProject,
 } from './library';
-import { ProjectLibrary } from './project-library';
 import { AnimatedTitleDialog } from './animated-title';
 import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
@@ -113,7 +110,6 @@ const isTyping = (target: EventTarget | null) =>
 
 export function VideoEditorPage() {
   const { t } = useTranslation();
-  const [library, setLibrary] = useState<Library>(() => readLibrary());
   // The open project carries its id, so a save always lands on the project it came from.
   const [doc, setDoc] = useState<OpenProject>(() => openProject().opened);
   const project = doc.project;
@@ -144,9 +140,7 @@ export function VideoEditorPage() {
 
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
-    const result = saveLibraryProject(safeStorage(), doc);
-    setLibrary(result.library);
-    setSaveFailed(!result.saved);
+    setSaveFailed(!saveLibraryProject(safeStorage(), doc).saved);
   }, [doc]);
   useEffect(() => {
     player.current?.setProject(project).catch((cause) => setError(describeError(cause)));
@@ -191,12 +185,11 @@ export function VideoEditorPage() {
   };
 
   /** Shows another project: a fresh undo history, nothing selected, back to the start. */
-  const switchTo = (opened: OpenProject, next: Library) => {
+  const switchTo = (opened: OpenProject) => {
     player.current?.pause();
     merge.current = null;
     latest.current = opened.project;
     setDoc(opened);
-    setLibrary(next);
     setHistory({ past: [], future: [] });
     setSelection(null);
     setError(null);
@@ -205,29 +198,12 @@ export function VideoEditorPage() {
     setPlayhead(0);
   };
   const libraryActions = {
-    open: (id: string) => {
-      if (id === doc.id) return;
-      const result = openProject(safeStorage(), id);
-      switchTo(result.opened, result.library);
-    },
-    create: () => {
-      const result = createProject(safeStorage());
-      switchTo(result.opened, result.library);
-    },
-    rename: (id: string, name: string) => {
-      if (id === doc.id) apply((current) => ({ ...current, name }));
-      else setLibrary(renameProject(safeStorage(), id, name));
-    },
+    create: () => switchTo(createProject(safeStorage()).opened),
     duplicate: (id: string) => {
       const source = id === doc.id ? project : readProject(safeStorage(), id);
       const name = t('editor.project_copy_name', { name: source?.name.trim() || t('editor.untitled') });
-      setLibrary(duplicateProject(safeStorage(), id, name).library);
-    },
-    remove: (id: string) => {
-      const next = deleteProject(safeStorage(), id);
-      if (id !== doc.id) return setLibrary(next);
-      const result = openProject(safeStorage(), next.current);
-      switchTo(result.opened, result.library);
+      duplicateProject(safeStorage(), id, name);
+      setNotice(t('app.toast_project_saved'));
     },
   };
 
@@ -441,7 +417,15 @@ export function VideoEditorPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('editor.title')}</h1>
         <span className="min-w-0 truncate text-sm text-muted-foreground">{project.name.trim() || t('editor.untitled')}</span>
-        <ProjectLibrary library={library} currentId={doc.id} actions={libraryActions} />
+        {/* Opening, renaming and deleting projects happens on the Projects page. */}
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={libraryActions.create}>
+          <PlusIcon />
+          {t('editor.project_new')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => libraryActions.duplicate(doc.id)}>
+          <CopyIcon />
+          {t('projectActions.save_copy')}
+        </Button>
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1">
         <SecondarySidebar title={t('editor.media')} icon={SquarePlayIcon} size="wide" variant="controls">
