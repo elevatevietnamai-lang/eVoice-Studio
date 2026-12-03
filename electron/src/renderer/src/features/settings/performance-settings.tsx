@@ -493,7 +493,7 @@ function ComputeDevice() {
       <SettingsRow
         id="compute-device"
         title={t('settings.compute_device')}
-        description={t('settings.compute_device_desc')}
+        hint={t('settings.compute_device_desc')}
       >
         {['auto', ...new Set(state?.available_families || [])].map((value) => (
           <Button
@@ -674,7 +674,7 @@ function BudgetRow({
       <SettingsRow
         id={'budget-' + kind}
         title={t('settings.generate_timeout_' + kind)}
-        description={t('settings.generate_timeout_' + kind + '_note')}
+        hint={t('settings.generate_timeout_' + kind + '_note')}
       >
         <form
           className="flex items-center gap-2"

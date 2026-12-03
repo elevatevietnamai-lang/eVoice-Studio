@@ -223,7 +223,7 @@ function ProviderCredential({ field }: { field: (typeof PROVIDER_FIELDS)[number]
     });
   return (
     <div>
-      <SettingsRow id={'credential-' + field.key} title={label} description={t(field.helpKey)}>
+      <SettingsRow id={'credential-' + field.key} title={label} hint={t(field.helpKey)}>
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(event) => {

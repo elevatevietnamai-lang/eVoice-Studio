@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { HelpHint } from '@/components/ui/help-hint';
 
 export function SettingsContent({
   children,
@@ -66,46 +67,71 @@ export function SettingsRow({
   title,
   titleHidden = false,
   description,
+  hint,
   children,
   variant = 'row',
+  layout = 'inline',
   active = false,
 }: {
   className?: string;
   id: string;
   title: ReactNode;
   titleHidden?: boolean;
+  /** Text that must stay visible: metadata (a repo id), a state or a warning. */
   description?: ReactNode;
+  /** Helper text that explains the setting; shown behind a "?" HelpHint beside the title. */
+  hint?: ReactNode;
   children: ReactNode;
   variant?: 'row' | 'card';
+  /**
+   * `inline` puts the controls beside the label once the pane is wide enough; `stacked` keeps
+   * them under it at every width. Use `stacked` for a form row of several fields.
+   */
+  layout?: 'inline' | 'stacked';
   active?: boolean;
 }) {
+  const inline = variant === 'row' && layout === 'inline';
   return (
     <div
       data-slot="settings-row"
       data-active={active || undefined}
       className={cn(
-        'px-4 py-3',
+        'min-w-0 px-4 py-3',
+        // A card is its own query container: `@` classes inside it follow the card's width,
+        // not the page's (DESIGN.md §8).
         variant === 'card' &&
-          'glass-panel min-h-40 rounded-(--card-radius) border border-border bg-card data-[active]:border-foreground/40',
+          '@container glass-panel min-h-40 rounded-(--card-radius) border border-border bg-card data-[active]:border-foreground/40',
         className,
       )}
     >
       <div
         className={cn(
           'flex min-w-0 flex-col items-stretch gap-3',
-          variant === 'row'
-            ? '@2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-x-8'
-            : 'h-full',
+          inline && '@2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-x-8',
+          variant === 'card' && 'h-full',
         )}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3
-            tabIndex={-1}
-            id={id}
-            className={titleHidden ? 'sr-only' : 'min-h-5 text-sm font-medium tracking-[-0.005em]'}
-          >
-            {title}
-          </h3>
+        {/* The label keeps a 12 rem floor beside the controls, so a wide control group wraps
+            instead of crushing the title into one word per line (DESIGN.md §8). */}
+        <div
+          data-slot="settings-row-label"
+          className={cn(
+            'min-w-0 flex-1 space-y-1',
+            inline && '@2xl:flex-[1_1_16rem] @2xl:min-w-48',
+          )}
+        >
+          <div className={cn('flex min-w-0 items-center gap-1', titleHidden && 'contents')}>
+            <h3
+              tabIndex={-1}
+              id={id}
+              className={
+                titleHidden ? 'sr-only' : 'min-h-5 min-w-0 text-sm font-medium tracking-[-0.005em]'
+              }
+            >
+              {title}
+            </h3>
+            {hint && <HelpHint>{hint}</HelpHint>}
+          </div>
           {description && (
             <div
               className={cn(
@@ -120,9 +146,11 @@ export function SettingsRow({
         <div
           role="group"
           aria-labelledby={id}
+          data-slot="settings-row-controls"
           className={cn(
             'flex min-w-0 max-w-full flex-wrap items-center gap-2 [&_input]:max-w-full [&_button]:max-w-full',
-            variant === 'row' ? '@2xl:justify-end' : 'mt-auto justify-start',
+            inline && '@2xl:flex-[0_1_auto] @2xl:justify-end',
+            variant === 'card' && 'mt-auto justify-start',
           )}
         >
           {children}

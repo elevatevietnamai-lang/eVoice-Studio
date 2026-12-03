@@ -25,6 +25,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice stays inside its card; setting explanations now sit behind a "?" hint you can hover, focus or tap
 - Open cards in the control panels (Starting points and others) no longer draw a line under their title (#64)
 - The language picker in the Clone and Voice Design toolbars is a borderless button with a hover, like the quality and voice buttons beside it (#63)
 - Windows: **Install & Restart** installs silently and reopens the app instead of stopping at a Setup window that waits for clicks (#62)

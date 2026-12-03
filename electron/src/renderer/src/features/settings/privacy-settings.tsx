@@ -141,7 +141,7 @@ export function HistoryRetention() {
       <SettingsRow
         id="retention-cap"
         title={t('settings.history_retention_cap')}
-        description={t('settings.history_retention_cap_hint', { count: query.data?.default })}
+        hint={t('settings.history_retention_cap_hint', { count: query.data?.default })}
       >
         <form
           className="flex gap-2"

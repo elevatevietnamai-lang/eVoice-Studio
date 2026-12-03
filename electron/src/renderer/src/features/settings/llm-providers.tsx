@@ -150,7 +150,7 @@ export function LlmProviders() {
           <SettingsRow
             id="llm-provider"
             title={t('settings.llmp_provider')}
-            description={t('settings.llmp_provider_hint')}
+            hint={t('settings.llmp_provider_hint')}
           >
             <SearchableSelect
               options={providerItems}

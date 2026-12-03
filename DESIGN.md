@@ -202,6 +202,7 @@ Display hierarchy (dense desktop: hierarchy comes from face, weight and colour, 
 - **Button** (`components/ui/button.tsx`): heights 24 (xs), 28 (sm), 32 (default), 36 (lg); icon buttons are square at the same sizes. Radius 8 px. Primary is flat (no inset highlight), `shadow-xs`, hover at 90%. Variants: default, outline, secondary, ghost, destructive, link. Icons 14 px (xs, sm) or 16 px.
 - **Input, Select, Textarea**: 32 px high, 8 px radius (`--control-radius`), `border-input`, fill at 20% of the input token. Focus is the shadcn ring on every primitive: the border turns `--ring` and a 3 px ring at 50% alpha appears, animated with the colour transition. Panes never restyle field surfaces from `globals.css` (`globals.test.ts`).
 - **Card**: 12 px radius (`--card-radius`), `ring-1`, no shadow.
+- **Help hint** (`components/ui/help-hint.tsx`): helper text that explains a setting or field sits behind one 20 px "?" button beside its label, not in a paragraph under it. It opens on hover, keyboard focus and click or tap, closes on Escape, and keeps its text in the DOM for screen readers (`aria-describedby`). On a settings row pass it as `hint=`; `description=` stays for metadata (a repo id, a version), state and short warnings. Keep as visible text only what a person must see without asking: warnings, errors, restart notices and what leaves the machine (consent and privacy copy).
 - **Dialog**: 20 px radius (`--surface-radius`). Menus and the select popup use the card radius.
 - **Select list and menu rows**: every Select list drops below its trigger (flipping above when there is no room), 4 px away, at least the trigger's width and kept 8 px inside the window; it never lays the selected item over the trigger (`alignItemWithTrigger` stays off in `components/ui/select.tsx`). The popup has a 4 px inset (`p-1`) and its rows use 8 px corners, concentric with the 12 px popup. A row lights with the flat `bg-accent` on Base UI's `data-highlighted`, which follows both the pointer and the keyboard; never `focus:` or `hover:` fills. Menu rows use `menuItemClass` from `components/menu-popup.ts` (`select-popup.test.tsx` enforces both).
 - **Dialog, popover, select menu**: `surface-glass` utility. In the default theme blur is 0 and opacity 100%, so they are solid; named palettes keep the frosted look.
@@ -246,6 +247,7 @@ Source of truth: `components/ui/roles.ts` (`roles.test.ts` fails when a primitiv
 | `checkbox` | selection | One choice in a form or list that takes effect on Save or on a later action. | `--primary` `--primary-foreground` `--input` `--ring` | `text-ui` | feedback: Box fill and check mark change with the default 200 ms transition. Avoid: Do not use the native checkbox input; it ignores the theme. |
 | `collapsible` | structure | Disclosure that hides secondary content. A bordered one uses `<Collapsible framed>` (8 px control radius, `border-border/60`), since it sits beside fields; call sites never draw their own frame. One that a switch turns on is wrapped in `<Reveal>`. | `--border` `--muted-foreground` `--control-radius` | `text-ui` | reveal: Panel height and opacity animate over 240 ms (Base UI start and end styles); `<Reveal>` animates it in and out when it mounts. |
 | `dialog` | overlay | Modal task or confirmation that blocks the page. | `--popover` `--popover-foreground` `--border` `--ring` | `text-ui` | enter-exit: Backdrop and panel fade over 200 ms; the panel also scales from 95%. Closes the same way. Avoid: Do not stack dialogs; no blur on the backdrop. |
+| `help-hint` | hint | The "?" button beside a label that holds its helper text; opens on hover, focus and click. | `--muted-foreground` `--foreground` `--popover` `--popover-foreground` `--ring` | `text-caption` | enter-exit: Tooltip fade and scale from 97% over 200 ms; icon colour over 200 ms on hover. Avoid: Never for warnings, errors or anything a person must see without asking. |
 | `input` | input | Single-line text, number, search or password entry. | `--input` `--background` `--foreground` `--placeholder` `--ring` `--destructive` | `text-ui` | feedback: Border and ring colour over 200 ms on focus. Avoid: Do not use a placeholder as the only label. |
 | `kbd` | hint | Keyboard shortcut hint. | `--muted` `--muted-foreground` `--border` | `text-caption` | none: Static. |
 | `label` | structure | Visible name for a form control; always bound with htmlFor or wrapping. | `--foreground` | `text-label` | none: Static. |
@@ -363,6 +365,16 @@ Desktop first. The Electron window opens at least 960 × 640 px (`electron/src/m
 | `xl` | 1280 px | Wider editors and timelines |
 | `2xl` | 1536 px | Extra columns on large screens only; never required to use a feature |
 
+**Rules that keep text from collapsing or overflowing** (every new layout follows them; `components/ui/responsive-rules.test.ts` and `features/settings/settings-layout.test.tsx` guard them):
+
+1. **A label beside controls keeps a floor.** In a side-by-side row the label column is `flex-[1_1_16rem] min-w-48` and the control group is `flex-[0_1_auto] min-w-0 flex-wrap`, so a wide control group wraps onto more lines instead of squeezing the title to one word per line. `SettingsRow` does this; a hand-built row copies it. Never pair a `flex-1` label (basis 0) with an unshrinkable control group.
+2. **A form row with several fields stacks.** Three or more inputs, or any input with a long placeholder, use `SettingsRow layout="stacked"`: the fields sit under the label at every width and each grows from a basis wide enough for its placeholder (`min-w-40 flex-[1_1_14rem]`), so the row wraps before a placeholder is cut.
+3. **No fixed width on a text field.** `Input`, `SelectTrigger` and `Textarea` that take words grow from a `min-w-*` floor with `flex-1`; a fixed width (`w-*`) is allowed only for short values (numbers, ports, timecodes) up to `w-28`.
+4. **Every flex or grid child that can hold long text gets `min-w-0`**, so `truncate` and wrapping work and the child shrinks to its track. `<Reveal>` adds it itself; wrappers you write (a `motion.div`, a `details`) need it too.
+5. **Warnings wrap, they are never truncated.** Truncate names and paths with a tooltip or title; a warning or error a person must read wraps with `[overflow-wrap:anywhere]`.
+6. **Container queries follow the nearest container.** `SettingsContent` is the page container and each `SettingsRow variant="card"` is its own, so `@2xl:` inside a card means the card is 42 rem wide, not the page. Mark any other card or panel that uses `@` classes with `@container`.
+7. **Check at 960 px** with the panel column at its default width, and with a long locale (Vietnamese, German) before calling a layout done.
+
 Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and primary icon buttons 40 px; anything used during recording or playback at least 32 px. The browser build on touch screens follows the 44 px minimum for primary actions. Widths to check by eye: 960, 1280, 1440 and 1920.
 
 ## 9. Agent Prompt Guide
@@ -383,7 +395,7 @@ Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and
 4. Check light and dark, the compact sidebar, and `prefers-reduced-motion`.
 5. Update this file in the same change.
 
-**Sample prompt**: "Add a settings row with a switch and a help tooltip. Use `components/ui`, semantic tokens only, 32 px controls, no new colours, and follow DESIGN.md."
+**Sample prompt**: "Add a settings row with a switch; put its explanation in `hint=` (the HelpHint \"?\"), not `description=`. Use `components/ui`, semantic tokens only, 32 px controls, no new colours, and follow DESIGN.md §8 for widths."
 
 ## 10. Known Gaps
 
@@ -391,7 +403,7 @@ Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and
 - Error, warning and update colours are tested at 4.5:1 on canvas and surface for every palette (`brand-contrast.test.ts`). Success is monochrome (graphite / white). Info still comes from Tailwind blue steps, computed by hand, with no automated test.
 - In dark mode `--update-foreground` is blue (`#51a2ff`) while light mode uses graphite; the update banner is therefore the one non-functional hue left. Decide whether to make it monochrome.
 - Home is flat and monochrome (a test blocks hue classes). Setup, Music Studio and the Voice, Dub and Design screens keep their earlier layouts and were not checked visually in this pass.
-- Breakpoints and target sizes are documented (section 8) but no test enforces them.
+- Breakpoints and target sizes are documented (section 8); the layout rules there are guarded by source tests (`responsive-rules.test.ts`, `settings-layout.test.tsx`), but jsdom cannot measure layout, so widths are still checked by eye. Helper paragraphs outside Settings (Dub, Clone, Music, Tools) have not all moved to HelpHint yet.
 - Headings outside the hierarchy table (a few `text-lg` titles in Clone, Dub, Tools and Transcriptions) predate it; move them to the table's levels when those screens are next touched.
 - Mobile apps receive the new default through generated tokens but their screens were not reviewed.
 - `electron/src/shared/` legacy components may still carry older colours and were not checked.
