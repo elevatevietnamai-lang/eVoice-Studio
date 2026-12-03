@@ -72,7 +72,9 @@ const EVERYWHERE: [name: string, pattern: RegExp][] = [
 
 /** Data marks keep the primary: the dub timeline's segments and the tier slider's fill. */
 const isDataMark = (file: string, line: string) =>
-  file.endsWith('dub-timeline.tsx') || /Slider\.Indicator/.test(line);
+  file.endsWith('dub-timeline.tsx') ||
+  /features\/dub\/timeline\/track-[\w-]+\.tsx$/.test(file) ||
+  /Slider\.Indicator/.test(line);
 
 /**
  * Segmented controls keep one look, so call sites may size or lay them out but never restyle
