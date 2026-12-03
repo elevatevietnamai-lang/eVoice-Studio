@@ -137,4 +137,27 @@ describe('keyboard shortcut sheet', () => {
     for (const entry of navigationEntries(t, desktop).filter((item) => item.shortcut))
       expect(shown).toContain(`${entry.label}=${entry.shortcut}`);
   });
+
+  it('lists every key the dub timeline handles', () => {
+    const fs = (
+      globalThis as unknown as {
+        process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, enc: 'utf8'): string } };
+      }
+    ).process.getBuiltinModule('node:fs');
+    const dir = 'src/renderer/src/features/dub/timeline';
+    const workspace = fs.readFileSync(`${dir}/timeline-workspace.tsx`, 'utf8');
+    const track = fs.readFileSync(`${dir}/track-subtitles.tsx`, 'utf8');
+    // Single keys the timeline announces (modifier combos such as Control+B are left out).
+    const handled = new Set(
+      [...workspace.matchAll(/aria-keyshortcuts="([^"]+)"/g)]
+        .flatMap((match) => match[1].split(' '))
+        .filter((key) => !key.includes('+')),
+    );
+    if (/event\.key === 'Delete'/.test(track)) handled.add('Delete');
+    if (/toLowerCase\(\) === 's'/.test(track)) handled.add('S');
+    expect(handled.size).toBeGreaterThanOrEqual(8);
+    const timeline = shortcutSections(t, desktop).find((section) => section.id === 'timeline');
+    const listed = new Set(timeline?.shortcuts.flatMap((shortcut) => shortcut.keys));
+    expect([...handled].filter((key) => !listed.has(key))).toEqual([]);
+  });
 });
