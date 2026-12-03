@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "더빙 줄이 구간에 맞습니다",
     "dub_clip_adjusted": "비디오를 늘리거나 음성을 느리게 해 맞췄습니다",
     "dub_clip_overflows": "더빙 줄이 구간을 {{seconds}}초 넘깁니다",
-    "dub_clip_stale": "더빙 후 수정됨. 갱신하려면 다시 생성하세요"
+    "dub_clip_stale": "더빙 후 수정됨. 갱신하려면 다시 생성하세요",
+    "group_count": "{{count}}개 줄 선택됨",
+    "group_hint": "여러 줄 선택: 빈 공간에서 Shift+드래그, Ctrl/⌘+클릭 또는 Shift+클릭. 한 줄을 끌면 모두 이동하고, Delete로 삭제, Esc로 선택 해제합니다."
   },
   "sharing": {
     "title": "공유 및 원격 액세스",

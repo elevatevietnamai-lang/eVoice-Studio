@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "Dublaj satırı aralığına sığıyor",
     "dub_clip_adjusted": "Dublaj satırı video uzatılarak veya ses yavaşlatılarak sığdırıldı",
     "dub_clip_overflows": "Dublaj satırı aralığını {{seconds}} sn aşıyor",
-    "dub_clip_stale": "Dublajdan sonra düzenlendi; güncellemek için yeniden oluşturun"
+    "dub_clip_stale": "Dublajdan sonra düzenlendi; güncellemek için yeniden oluşturun",
+    "group_count": "{{count}} satır seçildi",
+    "group_hint": "Birden çok satır seçin: boş alanda Shift+sürükle, Ctrl/⌘+tıkla veya Shift+tıkla. Hepsini taşımak için birini sürükleyin; Delete siler; Esc seçimi kaldırır."
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

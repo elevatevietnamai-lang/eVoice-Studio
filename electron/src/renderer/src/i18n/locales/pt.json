@@ -2650,7 +2650,9 @@
     "dub_clip_fits": "A fala dublada cabe no intervalo",
     "dub_clip_adjusted": "Fala dublada ajustada esticando o vídeo ou desacelerando a voz",
     "dub_clip_overflows": "A fala dublada passa {{seconds}} s do intervalo",
-    "dub_clip_stale": "Editada após a dublagem; gere novamente para atualizar"
+    "dub_clip_stale": "Editada após a dublagem; gere novamente para atualizar",
+    "group_count": "{{count}} linhas selecionadas",
+    "group_hint": "Selecione várias linhas: Shift+arrastar num espaço vazio, Ctrl/⌘+clique ou Shift+clique. Arraste uma para mover todas; Delete remove-as; Esc limpa a seleção."
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

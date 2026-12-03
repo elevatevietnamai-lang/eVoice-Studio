@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "Câu lồng tiếng vừa khe",
     "dub_clip_adjusted": "Câu lồng tiếng được làm vừa bằng cách giãn video hoặc đọc chậm lại",
     "dub_clip_overflows": "Câu lồng tiếng tràn khe {{seconds}} giây",
-    "dub_clip_stale": "Đã sửa sau khi lồng tiếng; tạo lại để cập nhật"
+    "dub_clip_stale": "Đã sửa sau khi lồng tiếng; tạo lại để cập nhật",
+    "group_count": "Đã chọn {{count}} câu",
+    "group_hint": "Chọn nhiều câu: Shift + kéo trên chỗ trống, Ctrl/⌘ + bấm hoặc Shift + bấm. Kéo một câu để dời cả nhóm; Delete để xoá; Esc để bỏ chọn."
   },
   "sharing": {
     "title": "Chia sẻ & truy cập từ xa",

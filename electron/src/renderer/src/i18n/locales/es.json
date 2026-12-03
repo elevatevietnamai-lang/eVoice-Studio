@@ -2650,7 +2650,9 @@
     "dub_clip_fits": "La línea doblada cabe en su hueco",
     "dub_clip_adjusted": "La línea doblada se ajustó estirando el vídeo o ralentizando la voz",
     "dub_clip_overflows": "La línea doblada se pasa {{seconds}} s de su hueco",
-    "dub_clip_stale": "Editada después del doblaje; genera de nuevo para actualizar"
+    "dub_clip_stale": "Editada después del doblaje; genera de nuevo para actualizar",
+    "group_count": "{{count}} líneas seleccionadas",
+    "group_hint": "Selecciona varias líneas: Mayús+arrastrar en un espacio vacío, Ctrl/⌘+clic o Mayús+clic. Arrastra una para moverlas todas; Supr las elimina; Esc borra la selección."
   },
   "sharing": {
     "title": "Compartir y acceso remoto",

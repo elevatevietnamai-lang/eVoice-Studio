@@ -17,7 +17,13 @@ import type { TimingIssue } from '@shared/utils/timeline';
 import { cn } from '@/lib/utils';
 import { requestPlaybackRange } from '@/lib/audio/playback-clock';
 import type { DubSegment } from '../dub-session';
-import { deleteDubSegment, moveResizeDubSegment } from '../dub-session';
+import {
+  deleteDubSegment,
+  deleteDubSegments,
+  moveDubSegmentsBy,
+  moveResizeDubSegment,
+} from '../dub-session';
+import { groupMoveBounds } from './timeline-view';
 
 type Gesture = {
   index: number;
@@ -27,11 +33,23 @@ type Gesture = {
   x: number;
   start: number;
   end: number;
+  /** Group drag: every selected line moves with this one. */
+  group?: ReadonlySet<string>;
 };
 
 type Live = { id: string; index: number; start: number; end: number };
 
-type Draw = { pointerId: number; x: number; time: number; drawing: boolean };
+/** A group drag in progress: `ids` are shown shifted by `delta` seconds. */
+type Shift = { id: string; ids: ReadonlySet<string>; delta: number };
+
+type Draw = {
+  pointerId: number;
+  x: number;
+  time: number;
+  drawing: boolean;
+  /** Shift+drag on empty space selects the lines it covers. */
+  marquee: boolean;
+};
 
 /** Length of a line added by double-clicking empty space. */
 const DEFAULT_NEW_SEGMENT_S = 2;
@@ -62,6 +80,7 @@ export function TrackSubtitles({
   playbackSource,
   previewingId,
   selectedId,
+  group,
   focusId,
   editMode,
   resizeMode,
@@ -71,6 +90,7 @@ export function TrackSubtitles({
   onFocusChange,
   onSelectAndFocus,
   onSelect,
+  onGroupChange,
   onSeek,
   onCreate,
   onPreviewSegment,
@@ -90,6 +110,8 @@ export function TrackSubtitles({
   playbackSource: string;
   previewingId?: string | null;
   selectedId: string | null;
+  /** Lines selected together (box, Ctrl/⌘+click or Shift+click). */
+  group: ReadonlySet<string>;
   focusId: string | null;
   editMode: boolean;
   resizeMode: 'speed' | 'slot';
@@ -99,6 +121,7 @@ export function TrackSubtitles({
   onFocusChange: (id: string) => void;
   onSelectAndFocus: (id: string) => void;
   onSelect: (id: string) => void;
+  onGroupChange: (ids: ReadonlySet<string>) => void;
   onSeek: (time: number) => void;
   /** Add a line over [start, end]; the workspace fits it into the gap. */
   onCreate: (start: number, end: number) => void;
@@ -109,7 +132,9 @@ export function TrackSubtitles({
   const liveRef = useRef<Live | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const draw = useRef<Draw | null>(null);
-  const [ghost, setGhost] = useState<{ start: number; end: number } | null>(null);
+  const [ghost, setGhost] = useState<{ start: number; end: number; marquee: boolean } | null>(null);
+  const shiftRef = useRef<Shift | null>(null);
+  const [shift, setShift] = useState<Shift | null>(null);
 
   useLayoutEffect(() => {
     const id = pendingFocus.current;
@@ -152,16 +177,35 @@ export function TrackSubtitles({
   const indices = useMemo(() => {
     const list: number[] = [];
     for (let index = lo; index < hi; index += 1) list.push(index);
-    const pinned = [selectedId, live?.id]
+    const pinned = [selectedId, live?.id, shift?.id]
       .map((id) => (id ? segments.findIndex((segment) => segment.id === id) : -1))
       .concat(segments.length ? [rovingIndex] : [])
       .filter((index) => index >= 0 && (index < lo || index >= hi));
     return [...new Set([...list, ...pinned])].sort((a, b) => a - b);
-  }, [hi, live?.id, lo, rovingIndex, segments, selectedId]);
+  }, [hi, live?.id, lo, rovingIndex, segments, selectedId, shift?.id]);
+
+  const idsBetween = (from: number, to: number) =>
+    new Set(segments.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.id));
 
   const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
     if (disabled || event.button !== 0) return;
     const segment = segments[index];
+    if (event.ctrlKey || event.metaKey) {
+      // Ctrl/⌘+click adds or removes a line; the selected line joins too.
+      const next = new Set(group);
+      if (!next.size && selectedId && selectedId !== segment.id) next.add(selectedId);
+      if (next.has(segment.id)) next.delete(segment.id);
+      else next.add(segment.id);
+      onGroupChange(next);
+      return;
+    }
+    if (event.shiftKey) {
+      const anchor = segments.findIndex((item) => item.id === selectedId);
+      onGroupChange(idsBetween(anchor < 0 ? index : anchor, index));
+      return;
+    }
+    const grouped = group.size > 1 && group.has(segment.id);
+    if (!grouped && group.size) onGroupChange(new Set());
     if (segment.locked) {
       onSelect(segment.id);
       return;
@@ -177,6 +221,7 @@ export function TrackSubtitles({
       start: segment.start,
       end: segment.end,
     };
+    if (grouped && gesture.current.mode === 'move') gesture.current.group = group;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -185,9 +230,32 @@ export function TrackSubtitles({
     onSelect(segment.id);
   };
 
+  const moveGroup = (event: React.PointerEvent<HTMLDivElement>, active: Gesture) => {
+    const ids = active.group!;
+    let delta = (event.clientX - active.x) / pxPerSec;
+    if (!event.altKey) {
+      const candidates = snapCandidates({
+        onsets,
+        playhead: playheadTime,
+        pxPerSec,
+        t: active.start + delta,
+      });
+      const result = snapTime(active.start + delta, candidates, SNAP_PX / pxPerSec);
+      if (result.candidate != null) delta = result.time - active.start;
+    }
+    const bounds = groupMoveBounds(segments, ids, duration, event.altKey);
+    delta = Math.min(bounds.max, Math.max(bounds.min, delta));
+    shiftRef.current = { id: active.id, ids, delta };
+    setShift(shiftRef.current);
+  };
+
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     const active = gesture.current;
     if (!active || !pxPerSec) return;
+    if (active.group) {
+      moveGroup(event, active);
+      return;
+    }
     const delta = (event.clientX - active.x) / pxPerSec;
     const proposed =
       active.mode === 'move'
@@ -227,7 +295,10 @@ export function TrackSubtitles({
     const active = gesture.current;
     gesture.current = null;
     const current = liveRef.current;
-    if (commit && active && current?.id === active.id)
+    const moved = shiftRef.current;
+    if (commit && active?.group && moved?.id === active.id)
+      moveDubSegmentsBy(moved.ids, moved.delta, duration);
+    else if (commit && active && current?.id === active.id)
       moveResizeDubSegment(
         active.id,
         { start: current.start, end: current.end },
@@ -235,6 +306,8 @@ export function TrackSubtitles({
       );
     liveRef.current = null;
     setLive(null);
+    shiftRef.current = null;
+    setShift(null);
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId))
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -246,6 +319,34 @@ export function TrackSubtitles({
   const nudge = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
     const segment = segments[index];
     if (disabled) return;
+    if (event.key === 'Escape' && !editMode && group.size) {
+      event.preventDefault();
+      event.stopPropagation();
+      onGroupChange(new Set());
+      return;
+    }
+    if (
+      (event.key === 'Delete' || event.key === 'Backspace') &&
+      group.size > 1 &&
+      group.has(segment.id)
+    ) {
+      // Delete the whole selection; locked lines stay.
+      event.preventDefault();
+      event.stopPropagation();
+      const doomed = new Set(
+        segments.filter((item) => group.has(item.id) && !item.locked).map((item) => item.id),
+      );
+      const survivor =
+        segments.slice(index + 1).find((item) => !doomed.has(item.id)) ||
+        segments
+          .slice(0, index)
+          .reverse()
+          .find((item) => !doomed.has(item.id));
+      deleteDubSegments(doomed);
+      onGroupChange(new Set());
+      if (survivor) onSelectAndFocus(survivor.id);
+      return;
+    }
     // A locked line still takes focus, selection and Enter, but no edits.
     if (segment.locked && ['Delete', 'Backspace', 's', 'S'].includes(event.key)) {
       event.preventDefault();
@@ -330,6 +431,7 @@ export function TrackSubtitles({
       role="listbox"
       aria-label={t('segmentEditing.track_subtitles')}
       aria-orientation="horizontal"
+      aria-multiselectable="true"
       data-timeline-track="subtitles"
       // Empty space: click seeks, drag draws a new line, double-click adds one.
       onPointerDown={(event) => {
@@ -339,6 +441,7 @@ export function TrackSubtitles({
           x: event.clientX,
           time: timeAt(event),
           drawing: false,
+          marquee: event.shiftKey,
         };
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -350,10 +453,14 @@ export function TrackSubtitles({
         const active = draw.current;
         if (!active || active.pointerId !== event.pointerId) return;
         if (!active.drawing && Math.abs(event.clientX - active.x) < DRAW_THRESHOLD_PX) return;
-        if (disabled) return;
+        if (disabled && !active.marquee) return;
         active.drawing = true;
         const time = timeAt(event);
-        setGhost({ start: Math.min(active.time, time), end: Math.max(active.time, time) });
+        setGhost({
+          start: Math.min(active.time, time),
+          end: Math.max(active.time, time),
+          marquee: active.marquee,
+        });
       }}
       onPointerUp={(event) => {
         const active = draw.current;
@@ -367,12 +474,23 @@ export function TrackSubtitles({
           /* Pointer capture is absent in some embedded/test DOMs. */
         }
         if (!active.drawing) {
+          if (group.size) onGroupChange(new Set());
           onSeek(active.time);
           return;
         }
         const time = timeAt(event);
         const start = Math.min(active.time, time);
         const end = Math.max(active.time, time);
+        if (active.marquee) {
+          onGroupChange(
+            new Set(
+              segments
+                .filter((segment) => segment.end > start && segment.start < end)
+                .map((segment) => segment.id),
+            ),
+          );
+          return;
+        }
         if (end - start >= MIN_SEG_DUR) onCreate(start, end);
       }}
       onPointerCancel={() => {
@@ -390,17 +508,30 @@ export function TrackSubtitles({
       {ghost && (
         <span
           aria-hidden="true"
-          data-timeline-ghost=""
-          className="pointer-events-none absolute top-2 h-10 rounded-sm border border-dashed border-primary bg-primary/15"
+          data-timeline-ghost={ghost.marquee ? 'marquee' : 'draw'}
+          className={cn(
+            'pointer-events-none absolute rounded-sm border border-dashed',
+            ghost.marquee
+              ? 'inset-y-0.5 z-10 border-foreground/60 bg-foreground/5'
+              : 'top-2 h-10 border-primary bg-primary/15',
+          )}
           style={{ left: ghost.start * pxPerSec, width: (ghost.end - ghost.start) * pxPerSec }}
         />
       )}
       {indices.map((index) => {
         const committed = segments[index];
+        const shifted = shift && shift.ids.has(committed.id) && !committed.locked;
         const segment =
           live?.id === committed.id
             ? { ...committed, start: live.start, end: live.end }
-            : committed;
+            : shifted
+              ? {
+                  ...committed,
+                  start: committed.start + shift.delta,
+                  end: committed.end + shift.delta,
+                }
+              : committed;
+        const inGroup = group.has(segment.id);
         const list = issuesOf(segment.id);
         const overlap = overlapping(segment.id);
         const px = (segment.end - segment.start) * pxPerSec;
@@ -428,7 +559,8 @@ export function TrackSubtitles({
                   ? 'warn'
                   : undefined
             }
-            aria-selected={selectedId === segment.id}
+            aria-selected={selectedId === segment.id || inGroup}
+            data-grouped={inGroup ? '' : undefined}
             onClick={() => onSelectAndFocus(segment.id)}
             onDoubleClick={() => requestPlaybackRange(playbackSource, segment.start, segment.end)}
             onKeyDown={(event) => nudge(event, index)}
@@ -444,6 +576,7 @@ export function TrackSubtitles({
             className={cn(
               'absolute top-2 flex h-10 min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[11px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50',
               selectedId === segment.id && 'border-primary/70 bg-primary/35 shadow-sm',
+              inGroup && 'bg-primary/45 shadow-[inset_0_0_0_2px_var(--color-primary)]',
               focusId === segment.id &&
                 editMode &&
                 'ring-2 ring-primary ring-offset-1 ring-offset-background',

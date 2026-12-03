@@ -2722,7 +2722,9 @@
     "dub_clip_fits": "Dubbed line fits its slot",
     "dub_clip_adjusted": "Dubbed line fitted by stretching the video or slowing the voice",
     "dub_clip_overflows": "Dubbed line runs {{seconds}} s past its slot",
-    "dub_clip_stale": "Edited since it was dubbed; generate again to refresh"
+    "dub_clip_stale": "Edited since it was dubbed; generate again to refresh",
+    "group_count": "{{count}} lines selected",
+    "group_hint": "Select several lines: Shift+drag on empty space, Ctrl/⌘+click or Shift+click. Drag one to move them all; Delete removes them; Esc clears."
   },
   "sharing": {
     "title": "Sharing & Remote Access",

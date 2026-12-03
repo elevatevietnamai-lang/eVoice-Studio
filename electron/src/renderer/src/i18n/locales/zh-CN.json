@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "配音句子在时段内",
     "dub_clip_adjusted": "通过拉伸视频或放慢语速使配音适配时段",
     "dub_clip_overflows": "配音句子超出时段 {{seconds}} 秒",
-    "dub_clip_stale": "配音后已修改；重新生成以更新"
+    "dub_clip_stale": "配音后已修改；重新生成以更新",
+    "group_count": "已选择 {{count}} 行",
+    "group_hint": "选择多行：在空白处 Shift+拖动，或 Ctrl/⌘+点击、Shift+点击。拖动其中一行可整体移动；Delete 删除；Esc 取消选择。"
   },
   "sharing": {
     "title": "共享和远程访问",

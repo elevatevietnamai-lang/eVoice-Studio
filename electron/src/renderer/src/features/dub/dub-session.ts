@@ -962,6 +962,35 @@ export function moveResizeDubSegment(
 }
 
 /**
+ * Move several lines together by `delta` seconds as one undo step — the
+ * timeline's group drag. Locked lines stay put. Each line keeps its length,
+ * so it stays a move and keeps its rendered audio fresh. The caller clamps
+ * `delta` (see `groupMoveBounds`); a line pushed outside [0, duration] here
+ * is left where it was.
+ */
+export function moveDubSegmentsBy(ids: ReadonlySet<string>, delta: number, duration = Infinity) {
+  if (!ids.size || !Number.isFinite(delta) || Math.abs(delta) < 0.0005) return false;
+  const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+  let changed = false;
+  const next = dubSession.state.segments.map((segment) => {
+    if (!ids.has(segment.id) || segment.locked) return segment;
+    const start = +(segment.start + delta).toFixed(3);
+    const end = +(segment.end + delta).toFixed(3);
+    if (start < 0 || end > limit) return segment;
+    changed = true;
+    return invalidateQc({ ...segment, start, end });
+  });
+  if (!changed) return false;
+  // Alt-drag may move a group past its neighbours; keep the list in time order.
+  return commitSegmentEdit(
+    next
+      .map((segment, index) => ({ segment, index }))
+      .sort((a, b) => a.segment.start - b.segment.start || a.index - b.index)
+      .map(({ segment }) => segment),
+  );
+}
+
+/**
  * Re-time every line as start' = scale·start + offset — the fix for a whole
  * subtitle track that sits off the speech (a constant offset, or frame-rate
  * drift). One undo step. A pure shift keeps each line's length, so it stays

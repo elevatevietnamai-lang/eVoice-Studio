@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "Synchronzeile passt in ihr Zeitfenster",
     "dub_clip_adjusted": "Synchronzeile durch Dehnen des Videos oder langsamere Stimme angepasst",
     "dub_clip_overflows": "Synchronzeile ragt {{seconds}} s über ihr Zeitfenster hinaus",
-    "dub_clip_stale": "Nach der Synchronisation bearbeitet; zum Aktualisieren neu erzeugen"
+    "dub_clip_stale": "Nach der Synchronisation bearbeitet; zum Aktualisieren neu erzeugen",
+    "group_count": "{{count}} Zeilen ausgewählt",
+    "group_hint": "Mehrere Zeilen auswählen: Umschalt+Ziehen auf freier Fläche, Strg/⌘+Klick oder Umschalt+Klick. Eine ziehen, um alle zu verschieben; Entf löscht sie; Esc hebt die Auswahl auf."
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

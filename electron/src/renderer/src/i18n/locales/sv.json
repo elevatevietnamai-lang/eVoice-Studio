@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "Den dubbade repliken ryms i sin lucka",
     "dub_clip_adjusted": "Repliken anpassad genom att sträcka videon eller sakta ner rösten",
     "dub_clip_overflows": "Den dubbade repliken går {{seconds}} s utanför sin lucka",
-    "dub_clip_stale": "Ändrad efter dubbningen; generera igen för att uppdatera"
+    "dub_clip_stale": "Ändrad efter dubbningen; generera igen för att uppdatera",
+    "group_count": "{{count}} rader markerade",
+    "group_hint": "Markera flera rader: Skift+dra på tom yta, Ctrl/⌘+klick eller Skift+klick. Dra en för att flytta alla; Delete tar bort dem; Esc avmarkerar."
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

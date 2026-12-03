@@ -2648,7 +2648,9 @@
     "dub_clip_fits": "Baris sulih pas di slotnya",
     "dub_clip_adjusted": "Baris sulih dipaskan dengan meregangkan video atau memperlambat suara",
     "dub_clip_overflows": "Baris sulih melewati slotnya {{seconds}} dtk",
-    "dub_clip_stale": "Diubah setelah disulih; buat ulang untuk memperbarui"
+    "dub_clip_stale": "Diubah setelah disulih; buat ulang untuk memperbarui",
+    "group_count": "{{count}} baris dipilih",
+    "group_hint": "Pilih beberapa baris: Shift+seret di ruang kosong, Ctrl/⌘+klik atau Shift+klik. Seret satu untuk memindahkan semuanya; Delete menghapusnya; Esc membatalkan pilihan."
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",
