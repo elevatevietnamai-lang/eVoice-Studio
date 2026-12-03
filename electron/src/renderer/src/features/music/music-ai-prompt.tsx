@@ -5,6 +5,7 @@ import { LoaderCircleIcon, RefreshCwIcon, SettingsIcon, SparklesIcon } from 'luc
 import { ApiError, apiJson } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { HelpHint } from '@/components/help-hint';
+import { Reveal } from '@/components/motion';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -299,11 +300,13 @@ export function MusicAiPrompt({
               {t('musicStudio.ai_prompt_checking')}
             </p>
           )}
-          {checkFailed && (
-            <p role="alert" className="text-sm text-destructive">
-              {t('musicStudio.ai_prompt_error_generic')}
-            </p>
-          )}
+          <Reveal>
+            {checkFailed && (
+              <p role="alert" className="text-sm text-destructive">
+                {t('musicStudio.ai_prompt_error_generic')}
+              </p>
+            )}
+          </Reveal>
           {notReady && (
             <div role="note" className="space-y-2 rounded-(--control-radius) bg-muted/40 p-3 text-sm">
               <p>
@@ -372,68 +375,78 @@ export function MusicAiPrompt({
             </div>
           )}
 
-          {result && (
-            <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
-              {result.rationale && <p className="text-muted-foreground">{result.rationale}</p>}
-              <label className="flex flex-col gap-1.5 font-medium">
-                {t('musicStudio.prompt')}
-                <Textarea
-                  value={caption}
-                  maxLength={1000}
-                  rows={3}
-                  onChange={(event) => setCaption(event.target.value)}
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Reveal>
+            {result && (
+              <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
+                <Reveal>
+                  {result.rationale && <p className="text-muted-foreground">{result.rationale}</p>}
+                </Reveal>
                 <label className="flex flex-col gap-1.5 font-medium">
-                  {t('musicStudio.bpm')}
-                  <Input
-                    inputMode="numeric"
-                    value={bpm}
-                    placeholder={t('musicStudio.auto')}
-                    onChange={(event) => setBpm(event.target.value.replace(/\D/g, '').slice(0, 3))}
-                  />
-                </label>
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-medium">{t('musicStudio.key')}</span>
-                  <span>{describeKey(result.suggestion.key_scale) || t('musicStudio.auto')}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-medium">{t('musicStudio.time_signature')}</span>
-                  <span>
-                    {describeMeter(result.suggestion.time_signature) || t('musicStudio.auto')}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-medium">{t('musicStudio.duration')}</span>
-                  <span>{t('musicStudio.duration_value', { seconds: result.suggestion.duration })}</span>
-                </div>
-              </div>
-              {result.duration_clamped && (
-                <p role="note" className="text-xs text-muted-foreground">
-                  {t('musicStudio.ai_prompt_clamped', { seconds: result.suggestion.duration })}
-                </p>
-              )}
-              {!result.suggestion.instrumental && (
-                <label className="flex flex-col gap-1.5 font-medium">
-                  {t('musicStudio.lyrics')}
+                  {t('musicStudio.prompt')}
                   <Textarea
-                    value={lyrics}
-                    maxLength={8000}
-                    rows={6}
-                    onChange={(event) => setLyrics(event.target.value)}
+                    value={caption}
+                    maxLength={1000}
+                    rows={3}
+                    onChange={(event) => setCaption(event.target.value)}
                   />
                 </label>
-              )}
-              <p className="text-xs text-muted-foreground">{t('musicStudio.ai_prompt_review_note')}</p>
-            </div>
-          )}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <label className="flex flex-col gap-1.5 font-medium">
+                    {t('musicStudio.bpm')}
+                    <Input
+                      inputMode="numeric"
+                      value={bpm}
+                      placeholder={t('musicStudio.auto')}
+                      onChange={(event) => setBpm(event.target.value.replace(/\D/g, '').slice(0, 3))}
+                    />
+                  </label>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-medium">{t('musicStudio.key')}</span>
+                    <span>{describeKey(result.suggestion.key_scale) || t('musicStudio.auto')}</span>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-medium">{t('musicStudio.time_signature')}</span>
+                    <span>
+                      {describeMeter(result.suggestion.time_signature) || t('musicStudio.auto')}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-medium">{t('musicStudio.duration')}</span>
+                    <span>{t('musicStudio.duration_value', { seconds: result.suggestion.duration })}</span>
+                  </div>
+                </div>
+                <Reveal>
+                  {result.duration_clamped && (
+                    <p role="note" className="text-xs text-muted-foreground">
+                      {t('musicStudio.ai_prompt_clamped', { seconds: result.suggestion.duration })}
+                    </p>
+                  )}
+                </Reveal>
+                <Reveal>
+                  {!result.suggestion.instrumental && (
+                    <label className="flex flex-col gap-1.5 font-medium">
+                      {t('musicStudio.lyrics')}
+                      <Textarea
+                        value={lyrics}
+                        maxLength={8000}
+                        rows={6}
+                        onChange={(event) => setLyrics(event.target.value)}
+                      />
+                    </label>
+                  )}
+                </Reveal>
+                <p className="text-xs text-muted-foreground">{t('musicStudio.ai_prompt_review_note')}</p>
+              </div>
+            )}
+          </Reveal>
 
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {t(error)}
-            </p>
-          )}
+          <Reveal>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {t(error)}
+              </p>
+            )}
+          </Reveal>
 
           <DialogFooter>
             {result ? (
