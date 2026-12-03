@@ -81,7 +81,19 @@ export interface TurnResult {
 export async function runTurn(options: TurnOptions): Promise<TurnResult> {
   const step = options.step ?? backendStep;
   const tools = toolSchemas();
-  const { project, revision } = options.ctx.current();
+  // Revisions this turn wrote itself, so calls sent together in one step may
+  // all name the revision their step started from.
+  const own = new Set<number>();
+  const ctx: ToolContext = {
+    ...options.ctx,
+    own,
+    commit: (next) => {
+      const written = options.ctx.commit(next);
+      own.add(written);
+      return written;
+    },
+  };
+  const { project, revision } = ctx.current();
   const messages: AgentMessage[] = [
     ...(options.history ?? []),
     { role: 'user', content: openingMessage(options.request, projectView(project, revision)) },
@@ -102,7 +114,7 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
     for (const call of reply.tool_calls) {
       options.signal?.throwIfAborted();
       options.onEvent?.({ kind: 'call', call });
-      const outcome = await runTool(call.name, call.arguments, options.ctx);
+      const outcome = await runTool(call.name, call.arguments, ctx);
       options.onEvent?.({ kind: 'result', call, outcome });
       messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(outcome).slice(0, MAX_RESULT_CHARS) });
     }

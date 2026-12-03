@@ -78,6 +78,21 @@ export interface ToolContext {
   /** Applies a written project; returns the new revision. */
   commit(project: EditorProject): number;
   services: AgentServices;
+  /**
+   * Revisions this agent turn produced itself. A write that names an earlier
+   * revision is still current when every change since is in here (several
+   * calls sent at once all carry the revision their batch started from);
+   * any change the user made in between makes it stale.
+   */
+  own?: ReadonlySet<number>;
+}
+
+/** Whether a write made against `expected` may apply to the project at `revision`. */
+export function isCurrent(expected: number, revision: number, own?: ReadonlySet<number>): boolean {
+  if (expected === revision) return true;
+  if (!own || !Number.isInteger(expected) || expected > revision) return false;
+  for (let next = expected + 1; next <= revision; next++) if (!own.has(next)) return false;
+  return true;
 }
 
 type Args = Record<string, unknown>;
@@ -133,7 +148,15 @@ function clipRef(project: EditorProject, args: Args, key = 'clip_id'): ElementRe
   const id = str(args, key);
   for (const track of allTracks(project))
     if (track.elements.some((element) => element.id === id)) return { trackId: track.id, elementId: id };
-  throw new ToolError('not_found', `no clip ${id}`);
+  // Models often pass the media id; it names the clip when exactly one clip uses that file.
+  const using = allTracks(project).flatMap((track) =>
+    track.elements.filter((element) => 'mediaId' in element && element.mediaId === id).map((element) => ({ trackId: track.id, elementId: element.id })),
+  );
+  if (using.length === 1) return using[0];
+  throw new ToolError(
+    'not_found',
+    using.length ? `media ${id} is used by ${using.length} clips: pass one of their clip ids (${using.map((ref) => ref.elementId).join(', ')})` : `no clip ${id}: use a clip id from project.get`,
+  );
 }
 
 function element(project: EditorProject, ref: ElementRef) {
@@ -620,12 +643,12 @@ export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext):
   try {
     if (!tool.read) {
       const expected = num(args, 'expected_revision');
-      if (expected !== revision) return { ok: false, name: label, revision, error: 'stale_revision: call project.get again' };
+      if (!isCurrent(expected, revision, ctx.own)) return { ok: false, name: label, revision, error: 'stale_revision: call project.get again' };
     }
     const outcome = await tool.run(args, project, ctx, dry);
     if (!outcome.project || outcome.project === project) return { ok: true, name: label, revision: ctx.current().revision, result: outcome.result, ...(dry ? { dry_run: true } : {}) };
     // A command that took a while (speech, a render) must still apply to the project it read.
-    if (ctx.current().revision !== revision) return { ok: false, name: label, revision: ctx.current().revision, error: 'stale_revision: the project changed meanwhile' };
+    if (!isCurrent(revision, ctx.current().revision, ctx.own)) return { ok: false, name: label, revision: ctx.current().revision, error: 'stale_revision: the project changed meanwhile' };
     const change = describeChange(project, outcome.project);
     if (dry) return { ok: true, name: label, revision, dry_run: true, result: outcome.result, change };
     return { ok: true, name: label, revision: ctx.commit(outcome.project), result: outcome.result, change };

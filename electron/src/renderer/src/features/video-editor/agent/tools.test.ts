@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyProject, projectSeconds, type EditorMedia, type EditorProject } from '../project';
 import { addMedia } from '../timeline-ops';
 import { record, undo, type History } from '../format';
-import { runTool, toolSchemas, type AgentServices, type ToolContext } from './tools';
+import { isCurrent, runTool, toolSchemas, type AgentServices, type ToolContext } from './tools';
 import { runTurn, type StepRequest, type StepReply } from './loop';
 
 const media = (id: string, kind: EditorMedia['kind'], duration: number | null): EditorMedia => ({
@@ -122,6 +122,16 @@ describe('runTool', () => {
     expect(projectSeconds(state.project)).toBeLessThan(2);
   });
 
+  it('takes a media id for the one clip that uses it', async () => {
+    const { ctx, state } = editor(start());
+    await runTool('clip.add', { media_id: 'a.mp4', expected_revision: 0 }, ctx);
+    await runTool('clip.add', { media_id: 'a.mp4', expected_revision: 1 }, ctx);
+    const twice = await runTool('clip.delete', { clip_id: 'a.mp4', expected_revision: 2 }, ctx);
+    expect(twice.error).toMatch(/used by 2 clips/);
+    await runTool('clip.delete', { clip_id: state.project.tracks.main.elements[0].id, expected_revision: 2 }, ctx);
+    expect((await runTool('transition.set', { clip_id: 'a.mp4', type: 'fade', expected_revision: 3 }, ctx)).ok).toBe(true);
+  });
+
   it('refuses unknown commands and bad arguments without throwing', async () => {
     const { ctx } = editor(start());
     expect((await runTool('rm.rf', {}, ctx)).error).toMatch(/unknown_command/);
@@ -184,6 +194,26 @@ describe('runTurn', () => {
     expect(events).toEqual(['message', 'call', 'result', 'call', 'result', 'call', 'result', 'message']);
     const back = undo(history, state.project)!;
     expect(back.value).toBe(original);
+  });
+
+  it('takes several writes sent at once, but not over a user edit', async () => {
+    const { ctx, state } = editor(start());
+    const step = vi
+      .fn()
+      .mockResolvedValueOnce({
+        content: '',
+        tool_calls: [
+          { id: 'a', name: 'clip_add', arguments: { media_id: 'a.mp4', expected_revision: 0 } },
+          { id: 'b', name: 'text_add', arguments: { text: 'One', start: 0, expected_revision: 0 } },
+        ],
+      })
+      .mockResolvedValueOnce({ content: 'done', tool_calls: [] });
+    await runTurn({ request: 'go', providerId: 'p', language: 'en', ctx, step });
+    expect(state.revision).toBe(2);
+    expect(isCurrent(0, 2, new Set([1, 2]))).toBe(true);
+    // Revision 2 was the user's: a write from before it is stale.
+    expect(isCurrent(0, 2, new Set([1]))).toBe(false);
+    expect(isCurrent(3, 2, new Set([1, 2, 3]))).toBe(false);
   });
 
   it('stops after the step limit', async () => {
