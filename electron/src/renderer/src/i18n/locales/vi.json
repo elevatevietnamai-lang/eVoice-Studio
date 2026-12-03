@@ -905,6 +905,7 @@
     "skipped_malformed": "Đã bỏ qua {{count}} dòng (sai định dạng)",
     "dropped_overlap": "Đã lược bỏ {{count}} dòng (trùng thời gian)",
     "clamped_to_duration": "Đã cắt {{count}} dòng cho khớp thời lượng video",
+    "timing_issues": "{{count}} dòng lệch thời gian (có viền trên timeline)",
     "srt_import_failed": "Nhập SRT không thành công",
     "cleaned_one": "Đã dọn {{count}} đoạn vụn",
     "cleaned_other": "Đã dọn {{count}} đoạn vụn",

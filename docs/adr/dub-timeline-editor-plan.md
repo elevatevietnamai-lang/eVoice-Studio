@@ -1,7 +1,9 @@
 # Kế hoạch — Timeline lồng tiếng kiểu CapCut và phát hiện "sub nhảy"
 
 **Ngày:** 2026-12-02
-**Trạng thái:** P1a đã triển khai (2026-12-02); P1b–P5 chưa làm.
+**Trạng thái:** P1a đã triển khai (2026-12-02); P1b đã triển khai (2026-12-03); P2–P5 chưa làm.
+
+> **Ghi chú P1b:** `backend/services/timing_lint.py` dùng chung fixture `tests/fixtures/timing_lint/cases.json` với `lintSegments`. `/dub/import-srt` trả `stats.timing_issues` (hiện trong dòng tóm tắt import). `/dub/use-downloaded-captions` trả `timing`, chưa có thông báo riêng trên UI vì timeline đã tô viền. Chưa gắn vào luồng phiên âm (SSE): đoạn từ ASR đã qua bước gộp/tách, và timeline báo ngay khi đoạn hiện lên.
 
 > **Ghi chú P1a (khác bản đề xuất):**
 > - Phát hiện lệch/trôi dùng tìm kiếm lưới (offset ±8 s × tỉ lệ fps phổ biến), rồi fit Theil–Sen. Không ghép cặp trong cửa sổ cố định, vì cách đó bỏ sót lệch lớn hơn cửa sổ.

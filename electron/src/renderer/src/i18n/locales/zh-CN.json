@@ -918,6 +918,7 @@
     "skipped_malformed": "{{count}} 条已跳过（格式错误）",
     "dropped_overlap": "{{count}} 条因重叠被丢弃",
     "clamped_to_duration": "{{count}} 条被限制到媒体长度",
+    "timing_issues": "{{count}} 行时间有问题（已在时间轴上标出）",
     "srt_import_failed": "SRT 导入失败",
     "cleaned_one": "已清理 {{count}} 个片段",
     "cleaned_other": "已清理 {{count}} 个片段",

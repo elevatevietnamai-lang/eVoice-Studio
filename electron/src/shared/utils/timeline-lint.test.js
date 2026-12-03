@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import cases from '../../../../tests/fixtures/timing_lint/cases.json';
 import {
   LINT_MAX_CPS,
   LINT_MAX_CPS_NO_SPACE,
@@ -114,5 +115,16 @@ describe('estimateTimingDrift', () => {
         [],
       ),
     ).toBeNull();
+  });
+});
+
+// Same cases the backend twin (backend/services/timing_lint.py) is tested on.
+describe('lintSegments shared fixture', () => {
+  it.each(cases.map((c) => [c.name, c]))('%s', (_name, c) => {
+    const issues = lintSegments(c.segments, { duration: c.duration });
+    const actual = Object.fromEntries(
+      [...issues].map(([id, list]) => [id, list.map((issue) => issue.code)]),
+    );
+    expect(actual).toEqual(c.expected);
   });
 });

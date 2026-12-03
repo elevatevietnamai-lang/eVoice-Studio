@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} छोड़ दिया गया (विकृत)",
     "dropped_overlap": "{{count}} गिरा दिया गया (ओवरलैप)",
     "clamped_to_duration": "{{count}} मीडिया की लंबाई से जुड़ा हुआ",
+    "timing_issues": "{{count}} में टाइमिंग की समस्या (टाइमलाइन पर चिह्नित)",
     "srt_import_failed": "SRT आयात विफल रहा",
     "cleaned_one": "साफ किया गया {{count}} टुकड़ा",
     "cleaned_other": "साफ किये गये {{count}} टुकड़े",

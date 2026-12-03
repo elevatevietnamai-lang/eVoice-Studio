@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} がスキップされました (不正な形式)",
     "dropped_overlap": "{{count}} が削除されました (重複)",
     "clamped_to_duration": "{{count}} メディアの長さにクランプ",
+    "timing_issues": "タイミングに問題がある行：{{count}}（タイムラインで枠表示）",
     "srt_import_failed": "SRT インポートに失敗しました",
     "cleaned_one": "{{count}} フラグメントをクリーンアップしました",
     "cleaned_other": "{{count}} フラグメントをクリーンアップしました",

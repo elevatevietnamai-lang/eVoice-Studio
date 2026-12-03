@@ -907,6 +907,7 @@
     "skipped_malformed": "{{count}} ignoré (mal formé)",
     "dropped_overlap": "{{count}} supprimé (chevauchement)",
     "clamped_to_duration": "{{count}} fixé à la longueur du support",
+    "timing_issues": "{{count}} avec des problèmes de synchro (encadrés sur la timeline)",
     "srt_import_failed": "L'importation SRT a échoué",
     "cleaned_one": "Fragment {{count}} nettoyé",
     "cleaned_other": "Fragments {{count}} nettoyés",

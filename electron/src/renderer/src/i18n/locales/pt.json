@@ -907,6 +907,7 @@
     "skipped_malformed": "{{count}} ignorado (malformado)",
     "dropped_overlap": "{{count}} caiu (sobreposição)",
     "clamped_to_duration": "{{count}} preso ao comprimento da mídia",
+    "timing_issues": "{{count}} com problemas de sincronia (destacados na linha do tempo)",
     "srt_import_failed": "Falha na importação de SRT",
     "cleaned_one": "{{count}} fragmento limpo",
     "cleaned_other": "Fragmentos {{count}} limpos",

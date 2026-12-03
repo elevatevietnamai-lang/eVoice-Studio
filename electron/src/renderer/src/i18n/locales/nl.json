@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} overgeslagen (misvormd)",
     "dropped_overlap": "{{count}} weggevallen (overlap)",
     "clamped_to_duration": "{{count}} geklemd op medialengte",
+    "timing_issues": "{{count}} met timingproblemen (gemarkeerd op de tijdlijn)",
     "srt_import_failed": "SRT-import mislukt",
     "cleaned_one": "{{count}} fragment schoongemaakt",
     "cleaned_other": "{{count}} fragmenten schoongemaakt",

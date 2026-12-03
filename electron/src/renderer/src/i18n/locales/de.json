@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} übersprungen (fehlerhaft)",
     "dropped_overlap": "{{count}} gelöscht (Überlappung)",
     "clamped_to_duration": "{{count}} auf Medienlänge geklemmt",
+    "timing_issues": "{{count}} mit Timing-Problemen (in der Zeitleiste markiert)",
     "srt_import_failed": "Der SRT-Import ist fehlgeschlagen",
     "cleaned_one": "Bereinigtes {{count}}-Fragment",
     "cleaned_other": "Bereinigte {{count}}-Fragmente",

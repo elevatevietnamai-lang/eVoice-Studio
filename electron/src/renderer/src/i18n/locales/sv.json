@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} hoppade över (felformat)",
     "dropped_overlap": "{{count}} tappade (överlappning)",
     "clamped_to_duration": "{{count}} fastspänd till medialängden",
+    "timing_issues": "{{count}} med tidsproblem (markerade på tidslinjen)",
     "srt_import_failed": "SRT-import misslyckades",
     "cleaned_one": "Rensat {{count}} fragment",
     "cleaned_other": "Rensade {{count}} fragment",

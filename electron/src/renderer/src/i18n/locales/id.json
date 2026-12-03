@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} dilewati (format salah)",
     "dropped_overlap": "{{count}} terjatuh (tumpang tindih)",
     "clamped_to_duration": "{{count}} dijepit sesuai panjang media",
+    "timing_issues": "{{count}} bermasalah waktu (ditandai di timeline)",
     "srt_import_failed": "Impor SRT gagal",
     "cleaned_one": "Membersihkan fragmen {{count}}",
     "cleaned_other": "Membersihkan pecahan {{count}}",

@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} 已跳過（格式錯誤）",
     "dropped_overlap": "{{count}} 掉落（重疊）",
     "clamped_to_duration": "{{count}} 夾緊到介質長度",
+    "timing_issues": "{{count}} 行時間有問題（已在時間軸上標出）",
     "srt_import_failed": "SRT 導入失敗",
     "cleaned_one": "已清理的 {{count}} 片段",
     "cleaned_other": "已清理的 {{count}} 碎片",
