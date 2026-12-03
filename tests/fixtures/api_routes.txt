@@ -161,6 +161,7 @@ GET /music/lm-install-stream
 GET /music/lora
 GET /music/model-install-stream
 GET /music/models
+GET /music/prompt-writer
 GET /music/status
 GET /openapi.json
 GET /personalities
@@ -312,6 +313,7 @@ POST /models/licenses/verify/{plan_digest}
 POST /music/format
 POST /music/generate
 POST /music/lora
+POST /music/prompt-writer
 POST /music/stop
 POST /music/upload
 POST /personas/export/{profile_id}

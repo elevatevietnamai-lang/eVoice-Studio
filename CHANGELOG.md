@@ -10,12 +10,24 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 - Explanations across the app open from a "?" beside each title
+- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
+- **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
 
 ### Changed
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
+- The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts** (#105)
+- Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind (#105)
+- Panel headers show the page title alone, without an icon (#105)
+
+### Added
+- **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
+
+### Docs
+- The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
 
 ### Fixed
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
+- Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
@@ -214,7 +226,6 @@ Windows install silently.
 
 **Highlights**
 
-- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
 - Gemini runs on your Google account, with sign-in and model choice in Settings
 - Gemini can operate the app and diagnose source in Ask VoiceStudio Agent
 - Dropdowns, menus and panels open with their full motion again
@@ -226,12 +237,6 @@ Windows install silently.
 - Gemini with your Google account: the Antigravity provider is now **Gemini · Google account**, shows whether you are signed in, signs in with Google from Settings and lets you pick the Gemini model (#61)
 - **Translate with Agent** uses the Gemini model picked in Settings when Gemini is the chosen agent (#61)
 - Gemini is a harness in **Ask VoiceStudio Agent**: it operates the app in Plan and Autopilot and diagnoses source in Plan, with only the VoiceStudio API and read-only file tools (#66)
-
-### Changed
-
-- The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts**
-- Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind
-- Panel headers show the page title alone, without an icon
 
 ### Docs
 
@@ -247,7 +252,6 @@ Windows install silently.
 - Toggles, toggle groups and tabs fade their keyboard focus ring in like buttons and fields, and the switch thumb changes colour with its track in dark mode (#68)
 - Navigation rows in the Projects, Gallery and Tools panels brighten their text on hover again, and outline buttons in a page header keep their own hover (#67)
 - Gemini translation through Antigravity now also blocks file downloads, so every tool permission the CLI checks is denied (#65)
-- Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - Open cards in the control panels (Starting points and others) no longer draw a line under their title (#64)
 - The language picker in the Clone and Voice Design toolbars is a borderless button with a hover, like the quality and voice buttons beside it (#63)
 - Windows: **Install & Restart** installs silently and reopens the app instead of stopping at a Setup window that waits for clicks (#62)

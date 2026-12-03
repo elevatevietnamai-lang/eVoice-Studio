@@ -87,6 +87,7 @@ import {
 } from './music-options';
 import { MusicSourcePicker, sourceFields, type MusicSource } from './music-source-picker';
 import { MusicLora } from './music-lora';
+import { MusicAiPrompt } from './music-ai-prompt';
 import { BusyLabel, JobProgress, useEta } from '@/components/busy-label';
 import {
   MusicFormatDialog,
@@ -915,9 +916,30 @@ export function MusicPage() {
             </div>
           )}
 
-          <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
-            <span className="font-medium">{t('musicStudio.prompt')}</span>
+          <div className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <label htmlFor="music-prompt" className="font-medium">
+                {t('musicStudio.prompt')}
+              </label>
+              <MusicAiPrompt
+                disabled={busy}
+                instrumental={instrumental}
+                describeKey={(value) => (value ? keyLabel(value) : '')}
+                describeMeter={(value) => (value ? meterLabel(value) : '')}
+                onApply={(draft) => {
+                  setPrompt(draft.prompt);
+                  setInstrumental(draft.instrumental);
+                  if (!draft.instrumental) setLyrics(draft.lyrics);
+                  if (draft.vocalLanguage) setVocalLanguage(draft.vocalLanguage);
+                  setBpm(draft.bpm);
+                  setKeyScale(draft.keyScale);
+                  setTimeSignature(draft.timeSignature);
+                  setDuration(draft.duration);
+                }}
+              />
+            </div>
             <Textarea
+              id="music-prompt"
               value={prompt}
               maxLength={1000}
               rows={3}
@@ -925,7 +947,7 @@ export function MusicPage() {
               placeholder={t('musicStudio.prompt_placeholder')}
               onChange={(event) => setPrompt(event.target.value)}
             />
-          </label>
+          </div>
           <div className="flex flex-wrap gap-1">
             {STYLE_PRESETS.map((preset) => (
               <Button
