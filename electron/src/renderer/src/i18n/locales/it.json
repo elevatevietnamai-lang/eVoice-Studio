@@ -39,6 +39,7 @@
     "invalid": "Campioni audio non validi"
   },
   "agentWorkspace": {
+    "model": "Modello",
     "repair": "Ripara un problema",
     "setup": "Configura il mio studio",
     "new_chat": "Nuova chat",
@@ -56,7 +57,8 @@
     "send": "Invia",
     "autopilot_hint": "Il pilota automatico esegue le azioni richieste. Invio per inviare; Maiusc+Invio per una nuova riga.",
     "plan_hint": "Pianifica esamina lo stato dell’app senza modificarlo.",
-    "no_harness": "Installa e accedi a Codex, Claude Code, OpenCode o Pi per collegare un agente."
+    "plan_only_source": "Gemini legge il codice sorgente per pianificare una correzione ma non lo modifica. Disattiva il sorgente per il pilota automatico.",
+    "no_harness": "Installa e accedi a Codex, Claude Code, OpenCode, Gemini (Antigravity) o Pi per collegare un agente."
   },
   "siteBrowser": {
     "return_studio": "Torna allo studio",
@@ -542,6 +544,18 @@
     "opt_very_high_pitch": "tono molto alto",
     "opt_whisper": "sussurrare",
     "style_placeholder": "ad es. sussurrare",
+    "emotion": "Emozione",
+    "emotion_help": "Descrivi come deve suonare la frase o scegli un punto di partenza. Solo IndexTTS2 la applica; l'intensità stabilisce quanto la voce la esprime.",
+    "emotion_clear": "Rimuovi emozione",
+    "emotion_presets_label": "Emozioni predefinite",
+    "emotion_presets": {
+      "warm": "Calda",
+      "cheerful": "Allegra",
+      "excited": "Entusiasta",
+      "calm": "Calma",
+      "proud": "Fiera",
+      "sad": "Triste"
+    },
     "stop_playback": "Interrompi riproduzione",
     "describe_label": "Descrivi la tua voce",
     "describe_placeholder": "es. a warm elderly British storyteller, slightly raspy",
@@ -869,7 +883,7 @@
     "agent_rerendering": "Rendering delle linee corrette...",
     "agent_cli_desc": "{{agent}} traduce ogni segmento nel contesto e corregge gli scarti di durata dopo aver misurato il parlato.",
     "choose_translation_agent": "Scegli l’agente di traduzione",
-    "no_local_agents": "Installa Codex, Claude Code, OpenCode o Pi per tradurre con un agente locale.",
+    "no_local_agents": "Installa Codex, Claude Code, OpenCode, Gemini (Antigravity) o Pi per tradurre con un agente locale.",
     "agent_translation_complete": "{{agent}} ha terminato la traduzione dei segmenti.",
     "loading_speech_model": "Download dei modelli vocali in corso (solo al primo avvio)…"
   },
@@ -974,7 +988,9 @@
     "retry": "Riprova",
     "confirm": "Conferma",
     "details": "Dettagli",
-    "unknown": "sconosciuto"
+    "unknown": "sconosciuto",
+    "time_left": "~{{time}} rimanenti",
+    "help_for": "Informazioni: {{name}}"
   },
   "dubWorkspace": {
     "title": "Doppiaggio",
@@ -1502,7 +1518,7 @@
     "submit_failed": "Impossibile aprire il modulo di invio.",
     "submit_preset": "Invia una preimpostazione",
     "submit_voice": "Invia una voce",
-    "zone_community": "Community",
+    "zone_community": "Comunità",
     "import_persona": "Importa un pacchetto di personaggi .ovsvoice",
     "persona_imported": "Importato \"{{name}}\"{{unverified}}.",
     "persona_unverified_suffix": "(non verificato)",
@@ -1533,7 +1549,7 @@
     "job_deleted": "Lavoro eliminato",
     "delete_failed": "Eliminazione non riuscita: {{message}}",
     "completed_in": "Completato in {{duration}}",
-    "seg": "seg {{current}}/{{total}}",
+    "seg": "seg. {{current}}/{{total}}",
     "stage_extract": "🎬 Estrazione dell'audio…",
     "stage_transcribe": "📝 Trascrizione…",
     "stage_translate": "🌐 Tradurre...",
@@ -2018,6 +2034,8 @@
     "languages": "Lingue",
     "current_target": "Obiettivo attuale ({{code}})",
     "all_selected_dubs": "Tutti i doppiaggi selezionati ({{count}})",
+    "subtitled_video": "Video + sottotitoli",
+    "subtitled_note": "Mantiene l’audio originale e imprime i sottotitoli tradotti nel video, senza doppiaggio. Le righe compaiono dove c’erano i sottotitoli rimossi.",
     "subs_note": "I sottotitoli vengono generati dal testo del segmento così com'è: modifica la tabella dei segmenti prima dell'esportazione se hai individuato errori di battitura.",
     "retime_note": "Il ritiming video per segmento ricodifica l'intero video durante l'esportazione: prevedi circa 0,5–2× la durata del video su CPU.",
     "pkg_clips_title": "Clip per segmento (.zip)",
@@ -2348,7 +2366,7 @@
     "signed_out_expired": "Sei stato disconnesso. Accedi per continuare a sincronizzare.",
     "sign_in_failed": "L’accesso è stato annullato o non è riuscito",
     "offline": "Offline: le modifiche verranno sincronizzate più tardi",
-    "not_remembered": "Il portachiavi di sistema non è disponibile, quindi dovrai accedere di nuovo dopo il riavvio di VoiceStudio.",
+    "not_remembered": "Il portachiavi di sistema non è disponibile, quindi dovrai accedere di nuovo dopo il riavvio di eVoice Studio.",
     "menu_settings": "Impostazioni account",
     "plan": "Piano",
     "storage": "Spazio cloud",
@@ -2695,7 +2713,7 @@
     "search_placeholder": "Cerca testo...",
     "all_speakers": "Tutti gli oratori",
     "select_all_title": "Seleziona tutto filtrato",
-    "sel_count": "{{count}} sel",
+    "sel_count": "{{count}} sel.",
     "select_title": "Seleziona il segmento (maiusc+clic per l'intervallo)",
     "sync_title": "L'audio generato ha una durata pari al {{pct}}% dell'originale",
     "sync_label": "Sincronizzazione: {{pct}}%",
@@ -2979,10 +2997,11 @@
     "connect": "Connetti"
   },
   "repairAgent": {
+    "launcherHint": "Trascina per spostare, oppure Alt + frecce",
     "title": "Chiedi a eVoice Studio Agent",
     "notInstalled": "Non installato",
-    "noSource": "Apri un checkout scrivibile del sorgente di VoiceStudio per consentire la riparazione.",
-    "noneFound": "Installa Codex, Claude Code, OpenCode o Pi per usare la riparazione locale.",
+    "noSource": "Apri un checkout scrivibile del sorgente di eVoice Studio per consentire la riparazione.",
+    "noneFound": "Installa Codex, Claude Code, OpenCode, Gemini (Antigravity) o Pi per usare la riparazione locale.",
     "ready": "Pronto",
     "placeholder": "Che cosa non ha funzionato? Aggiungi passaggi, errori visibili o comportamento previsto.",
     "prReady": "Correzione completata. Controlla le modifiche e proponi una PR quando i test mirati passano.",
@@ -3003,6 +3022,15 @@
   "dubStyle": {
     "label": "Istruzioni sullo stile di traduzione",
     "help": "Descrivi tono, pubblico e adattamento, ad esempio mantenere le battute e adattare gli idiomi in modo naturale. Salvate nel progetto e usate per traduzione e riscritture temporali. Lascia vuoto per lo stile predefinito."
+  },
+  "dubResearch": {
+    "button": "Studia il video con {{agent}}",
+    "stop": "Interrompi studio",
+    "running": "Studio in corso: lettura della trascrizione e dei fotogrammi, ricerca sul web…",
+    "consent": "Invia la trascrizione, il nome del file e {{frames}} fotogrammi del video al modello cloud di {{agent}}, che può anche cercare e aprire pagine web. Il brief che scrive sostituisce il testo sopra (le tue note restano dove sono ancora valide); controllalo prima di tradurre.",
+    "consent_audio": "Invia la trascrizione e il nome del file al modello cloud di {{agent}}, che può anche cercare e aprire pagine web. Il brief che scrive sostituisce il testo sopra (le tue note restano dove sono ancora valide); controllalo prima di tradurre.",
+    "done": "Brief di studio pronto. Controllalo prima di tradurre.",
+    "failed": "Studio non riuscito: {{error}}"
   },
   "dubActivity": {
     "output": "Traduzioni",
@@ -3058,7 +3086,7 @@
     "capabilitiesTitle": "Funzionalità",
     "websiteTitle": "Sito web",
     "mcpHttpHint": "Punta qualsiasi client MCP Streamable HTTP a questo URL. Invia l'intestazione {{header}} per dare al client una voce propria.",
-    "mcpStdioHint": "Per i client solo stdio, avvia lo shim incluso da una copia del codice sorgente di VoiceStudio. Sostituisci cwd con il percorso della tua copia.",
+    "mcpStdioHint": "Per i client solo stdio, avvia lo shim incluso da una copia del codice sorgente di eVoice Studio. Sostituisci cwd con il percorso della tua copia.",
     "apiHint": "Endpoint compatibili con OpenAI su questo backend. Le richieste locali non richiedono chiave; quelle remote richiedono la chiave API del backend.",
     "dockerHint": "Usa :stable per le release; :latest è l'anteprima continua di main. Conserva la chiave API generata: l'app la richiede perché Docker nasconde l'indirizzo di loopback.",
     "capability": {
@@ -3967,8 +3995,8 @@
     "top_edge": "Bordo superiore",
     "bottom_edge": "Bordo inferiore",
     "scan_rate": "Fotogrammi scansionati al secondo",
-    "scan_rate_value_one": "{{count}} per second",
-    "scan_rate_value_other": "{{count}} per second",
+    "scan_rate_value_one": "{{count}} al secondo",
+    "scan_rate_value_other": "{{count}} al secondo",
     "read": "Leggi sottotitoli impressi",
     "read_again": "Rileggi sottotitoli",
     "read_help": "Sostituisce la trascrizione con i sottotitoli mostrati sullo schermo, sincronizzati al fotogramma. Aumenta la frequenza di scansione per battute molto brevi.",
@@ -3986,8 +4014,8 @@
     "remove_needs_read": "Leggi prima i sottotitoli impressi, in modo da conoscerne la posizione esatta.",
     "remove_done": "Sottotitoli rimossi. L'anteprima e le esportazioni ora usano il video pulito.",
     "restore": "Usa video originale",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} riga",
+    "badge_read_other": "{{count}} righe",
     "badge_cleaned": "Rimossi",
     "engine_line": "Motore pronto · {{accel}}",
     "gpu_fallback": "L’accelerazione GPU non è partita, quindi la lettura avviene sulla CPU ed è molto più lenta. Reinstalla il motore dei sottotitoli per ripararlo.",
@@ -4577,7 +4605,7 @@
     "timeline_preview_note": "L’anteprima è approssimativa; il video creato è esatto.",
     "scene_title": "Scene HTML personalizzate",
     "scene_intro": "Scrivi HTML, CSS e JavaScript per un titolo o un'intera inquadratura. Le scene girano offline in una sandbox, senza rete e senza accesso ai tuoi file.",
-    "scene_desktop_only": "Le scene personalizzate funzionano nell'app desktop di VoiceStudio.",
+    "scene_desktop_only": "Le scene personalizzate funzionano nell'app desktop di eVoice Studio.",
     "scene_pick": "Scena",
     "scene_group_builtin": "Incluse",
     "scene_group_saved": "Salvate",

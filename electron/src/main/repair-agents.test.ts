@@ -8,12 +8,14 @@ import {
   dubTranslationPrompt,
   guardAgentProcessStreams,
   launchArgs,
+  repairLaunchArgs,
   openCodePromptArgs,
   parseDubAgentTranslations,
   repairDiagnosticContext,
   requestPrompt,
   translationLaunchArgs,
   translationStdin,
+  AGY_PERMISSION_KINDS,
   AGY_TRANSLATION_SETTINGS,
 } from './repair-agents';
 
@@ -109,6 +111,15 @@ describe('packaged app repair sessions', () => {
     expect(args).toContain('dontAsk');
     expect(args).not.toContain('bypassPermissions');
     expect(args).not.toContain('acceptEdits');
+  });
+
+  it('runs the model picked in the dock, and the CLI default when none is', () => {
+    const picked = repairLaunchArgs('claude', 'fix', true, 'C:\\temp\\mcp.json', 'sonnet');
+    expect(picked.slice(0, -2)).toEqual(launchArgs('claude', 'fix', true, 'C:\\temp\\mcp.json'));
+    expect(picked.slice(-2)).toEqual(['--model', 'sonnet']);
+    expect(repairLaunchArgs('codex', 'diagnose', false, undefined, '')).toEqual(
+      launchArgs('codex', 'diagnose'),
+    );
   });
 
   it('does not broadly auto-approve checkout-free OpenCode operations', () => {
@@ -289,8 +300,22 @@ describe('Antigravity translation agent', () => {
     expect(settings).toEqual(AGY_TRANSLATION_SETTINGS);
     expect(settings.toolPermission).toBe('strict');
     expect(settings.agentMode).toBe('');
-    for (const rule of ['command(*)', 'write_file(*)', 'read_file(*)', 'read_url(*)', 'mcp(*)'])
-      expect(settings.permissions.deny).toContain(rule);
+    // Browser tools have no rule kind of their own, so every kind agy 1.5.10's
+    // rule parser accepts is denied.
+    const kinds = [
+      'command',
+      'unsandboxed',
+      'read_file',
+      'write_file',
+      'read_url',
+      'execute_url',
+      'download_url',
+      'mcp',
+    ];
+    expect([...AGY_PERMISSION_KINDS].sort()).toEqual([...kinds].sort());
+    for (const kind of kinds) expect(settings.permissions.deny).toContain(`${kind}(*)`);
+    // `/browser` and other slash commands stay off in print mode.
+    expect(args).toContain('--disable-slash-commands');
 
     const line = translationStdin('agy', 'Translate {"x":1}\nnow');
     expect(line.endsWith('\n')).toBe(true);

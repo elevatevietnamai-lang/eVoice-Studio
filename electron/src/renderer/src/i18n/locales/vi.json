@@ -39,6 +39,7 @@
     "invalid": "Mẫu âm thanh không hợp lệ"
   },
   "agentWorkspace": {
+    "model": "Mô hình",
     "repair": "Khắc phục sự cố",
     "setup": "Thiết lập studio",
     "new_chat": "Cuộc trò chuyện mới",
@@ -56,7 +57,8 @@
     "send": "Gửi",
     "autopilot_hint": "Chế độ tự động thực hiện các thao tác được yêu cầu. Enter để gửi; Shift+Enter để xuống dòng.",
     "plan_hint": "Chế độ Lập kế hoạch kiểm tra trạng thái ứng dụng mà không thay đổi.",
-    "no_harness": "Cài đặt và đăng nhập Codex, Claude Code, OpenCode hoặc Pi để kết nối tác nhân."
+    "plan_only_source": "Gemini đọc mã nguồn để lập kế hoạch sửa nhưng không sửa. Tắt mã nguồn để dùng Tự động.",
+    "no_harness": "Cài đặt và đăng nhập Codex, Claude Code, OpenCode, Gemini (Antigravity) hoặc Pi để kết nối tác nhân."
   },
   "siteBrowser": {
     "return_studio": "Quay lại Studio",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "cao độ rất cao",
     "opt_whisper": "thì thầm",
     "style_placeholder": "ví dụ: thì thầm",
+    "emotion": "Cảm xúc",
+    "emotion_help": "Mô tả cảm xúc bạn muốn cho lời đọc, hoặc chọn nhanh một gợi ý. Chỉ engine IndexTTS2 áp dụng; mức độ quyết định giọng thể hiện cảm xúc mạnh đến đâu.",
+    "emotion_clear": "Xóa cảm xúc",
+    "emotion_presets_label": "Gợi ý cảm xúc",
+    "emotion_presets": {
+      "warm": "Ấm áp",
+      "cheerful": "Vui tươi",
+      "excited": "Hào hứng",
+      "calm": "Điềm tĩnh",
+      "proud": "Tự hào",
+      "sad": "Buồn"
+    },
     "stop_playback": "Dừng phát",
     "describe_label": "Mô tả giọng nói",
     "describe_placeholder": "vd. a warm elderly British storyteller, slightly raspy",
@@ -867,7 +881,7 @@
     "agent_rerendering": "Đang tạo lại các câu đã sửa...",
     "agent_cli_desc": "{{agent}} dịch từng đoạn theo ngữ cảnh và viết lại các đoạn lệch thời lượng sau khi đo giọng nói.",
     "choose_translation_agent": "Chọn agent dịch",
-    "no_local_agents": "Cài đặt Codex, Claude Code, OpenCode hoặc Pi để dịch bằng agent trên máy.",
+    "no_local_agents": "Cài đặt Codex, Claude Code, OpenCode, Gemini (Antigravity) hoặc Pi để dịch bằng agent trên máy.",
     "agent_translation_complete": "{{agent}} đã dịch xong các đoạn.",
     "loading_speech_model": "Đang tải model nhận dạng giọng nói (chỉ lần chạy đầu)…"
   },
@@ -972,7 +986,9 @@
     "retry": "Thử lại",
     "confirm": "Xác nhận",
     "details": "Chi tiết",
-    "unknown": "không rõ"
+    "unknown": "không rõ",
+    "time_left": "còn ~{{time}}",
+    "help_for": "Giải thích: {{name}}"
   },
   "dubWorkspace": {
     "title": "Lồng tiếng",
@@ -2016,6 +2032,8 @@
     "languages": "Ngôn ngữ",
     "current_target": "Ngôn ngữ đích hiện tại ({{code}})",
     "all_selected_dubs": "Tất cả bản lồng tiếng đã chọn ({{count}})",
+    "subtitled_video": "Video + phụ đề",
+    "subtitled_note": "Giữ âm thanh gốc và in phụ đề đã dịch vào video — không cần lồng tiếng. Các dòng nằm đúng chỗ phụ đề gốc đã xóa.",
     "subs_note": "Phụ đề được tạo nguyên trạng từ văn bản từng đoạn — chỉnh sửa bảng đoạn trước khi xuất nếu có lỗi chính tả.",
     "retime_note": "Căn lại thời gian video theo từng đoạn sẽ mã hóa lại toàn bộ video khi xuất — thường mất khoảng 0,5–2× thời lượng video trên CPU.",
     "pkg_clips_title": "Clip theo từng đoạn (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "Đã đăng xuất. Đăng nhập lại để tiếp tục đồng bộ.",
     "sign_in_failed": "Đăng nhập đã bị hủy hoặc thất bại",
     "offline": "Ngoại tuyến: các thay đổi sẽ được đồng bộ sau",
-    "not_remembered": "Không truy cập được chuỗi khóa hệ thống nên cần đăng nhập lại sau khi khởi động lại VoiceStudio.",
+    "not_remembered": "Không truy cập được chuỗi khóa hệ thống nên cần đăng nhập lại sau khi khởi động lại eVoice Studio.",
     "menu_settings": "Cài đặt tài khoản",
     "plan": "Gói",
     "storage": "Bộ nhớ đám mây",
@@ -2977,10 +2995,11 @@
     "connect": "Kết nối"
   },
   "repairAgent": {
+    "launcherHint": "Kéo để di chuyển, hoặc Alt + phím mũi tên",
     "title": "Hỏi eVoice Studio Agent",
     "notInstalled": "Chưa cài đặt",
-    "noSource": "Mở bản mã nguồn VoiceStudio có quyền ghi để trợ lý có thể sửa lỗi.",
-    "noneFound": "Cài đặt Codex, Claude Code, OpenCode hoặc Pi để sửa lỗi cục bộ.",
+    "noSource": "Mở bản mã nguồn eVoice Studio có quyền ghi để trợ lý có thể sửa lỗi.",
+    "noneFound": "Cài đặt Codex, Claude Code, OpenCode, Gemini (Antigravity) hoặc Pi để sửa lỗi cục bộ.",
     "ready": "Sẵn sàng",
     "placeholder": "Đã xảy ra lỗi gì? Mô tả các bước thực hiện, lỗi hiển thị hoặc kết quả mong đợi.",
     "prReady": "Đã sửa xong. Xem lại thay đổi và tạo PR khi các bài kiểm tra liên quan đạt yêu cầu.",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "Hướng dẫn phong cách dịch",
     "help": "Mô tả giọng điệu, đối tượng người xem và phong cách chuyển thể — ví dụ: tiếng Bengal tự nhiên, giữ câu đùa, Việt hóa thành ngữ. Được lưu theo dự án, dùng khi dịch và căn chỉnh thời lượng. Để trống nếu dùng phong cách mặc định."
+  },
+  "dubResearch": {
+    "button": "Nghiên cứu video bằng {{agent}}",
+    "stop": "Dừng nghiên cứu",
+    "running": "Đang nghiên cứu: đọc lời thoại và khung hình, tìm trên web…",
+    "consent": "Gửi lời thoại, tên file và {{frames}} khung hình của video tới mô hình đám mây của {{agent}}; agent cũng có thể tìm và mở trang web. Bản tóm tắt nó viết sẽ thay nội dung ô trên (ghi chú của bạn được giữ nếu còn phù hợp); hãy xem lại trước khi dịch.",
+    "consent_audio": "Gửi lời thoại và tên file tới mô hình đám mây của {{agent}}; agent cũng có thể tìm và mở trang web. Bản tóm tắt nó viết sẽ thay nội dung ô trên (ghi chú của bạn được giữ nếu còn phù hợp); hãy xem lại trước khi dịch.",
+    "done": "Đã có bản tóm tắt nghiên cứu. Hãy xem lại trước khi dịch.",
+    "failed": "Nghiên cứu thất bại: {{error}}"
   },
   "dubActivity": {
     "output": "Bản dịch",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "Khả năng",
     "websiteTitle": "Trang web",
     "mcpHttpHint": "Trỏ bất kỳ máy khách MCP Streamable HTTP nào tới URL này. Gửi header {{header}} để máy khách có giọng riêng.",
-    "mcpStdioHint": "Với máy khách chỉ hỗ trợ stdio, chạy shim đi kèm từ thư mục mã nguồn VoiceStudio. Thay cwd bằng đường dẫn thư mục mã nguồn.",
+    "mcpStdioHint": "Với máy khách chỉ hỗ trợ stdio, chạy shim đi kèm từ thư mục mã nguồn eVoice Studio. Thay cwd bằng đường dẫn thư mục mã nguồn.",
     "apiHint": "Các endpoint tương thích OpenAI trên backend này. Yêu cầu cục bộ không cần khóa; yêu cầu từ xa cần khóa API của backend.",
     "dockerHint": "Ghim :stable cho bản phát hành; :latest là bản xem trước liên tục từ main. Giữ lại khóa API đã tạo: ứng dụng sẽ hỏi khóa này vì Docker che địa chỉ loopback.",
     "capability": {
@@ -4575,7 +4603,7 @@
     "timeline_preview_note": "Bản xem trước chỉ gần đúng; video xuất ra mới chính xác.",
     "scene_title": "Cảnh HTML tuỳ chỉnh",
     "scene_intro": "Viết HTML, CSS và JavaScript cho một tiêu đề hoặc cả một shot. Cảnh chạy ngoại tuyến trong sandbox, không có mạng và không đọc được file của bạn.",
-    "scene_desktop_only": "Cảnh tuỳ chỉnh chạy trong ứng dụng VoiceStudio trên máy tính.",
+    "scene_desktop_only": "Cảnh tuỳ chỉnh chạy trong ứng dụng eVoice Studio trên máy tính.",
     "scene_pick": "Cảnh",
     "scene_group_builtin": "Có sẵn",
     "scene_group_saved": "Đã lưu",

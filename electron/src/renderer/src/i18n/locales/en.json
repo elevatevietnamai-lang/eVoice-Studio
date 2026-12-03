@@ -39,6 +39,7 @@
     "invalid": "Invalid audio samples"
   },
   "agentWorkspace": {
+    "model": "Model",
     "repair": "Repair a problem",
     "setup": "Set up my studio",
     "new_chat": "New chat",
@@ -56,7 +57,8 @@
     "send": "Send",
     "autopilot_hint": "Autopilot performs the requested app actions. Enter to send; Shift+Enter for a new line.",
     "plan_hint": "Plan inspects app state without changing it.",
-    "no_harness": "Install and sign in to Codex, Claude Code, OpenCode, or Pi to connect a harness."
+    "plan_only_source": "Gemini reads source to plan a fix but does not edit it. Turn off source for Autopilot.",
+    "no_harness": "Install and sign in to Codex, Claude Code, OpenCode, Gemini (Antigravity), or Pi to connect a harness."
   },
   "siteBrowser": {
     "return_studio": "Back to Studio",
@@ -399,6 +401,18 @@
     "transcript_hint": "What the reference clip says. Leave empty to let the engine listen.",
     "style": "Style",
     "style_placeholder": "e.g. whisper",
+    "emotion": "Emotion",
+    "emotion_help": "Describe how the line should feel, or pick a starting point. Only IndexTTS2 applies it; strength sets how far the voice leans into it.",
+    "emotion_clear": "Clear emotion",
+    "emotion_presets_label": "Emotion presets",
+    "emotion_presets": {
+      "warm": "Warm",
+      "cheerful": "Cheerful",
+      "excited": "Excited",
+      "calm": "Calm",
+      "proud": "Proud",
+      "sad": "Sad"
+    },
     "optional": "(Optional)",
     "save_as_profile": "Save as voice profile",
     "profile_name": "Profile name",
@@ -642,7 +656,9 @@
     "unknown": "unknown",
     "remove": "Remove {{term}}",
     "not_set": "Not set",
-    "details": "Details"
+    "details": "Details",
+    "time_left": "~{{time}} left",
+    "help_for": "About: {{name}}"
   },
   "preferences": {
     "title": "Settings",
@@ -1064,7 +1080,7 @@
     "agent_rerendering": "Rendering corrected lines...",
     "agent_cli_desc": "{{agent}} translates every segment in context and rewrites timing misses after measured speech.",
     "choose_translation_agent": "Choose translation agent",
-    "no_local_agents": "Install Codex, Claude Code, OpenCode, or Pi to translate with a local agent.",
+    "no_local_agents": "Install Codex, Claude Code, OpenCode, Gemini (Antigravity), or Pi to translate with a local agent.",
     "agent_translation_complete": "{{agent}} finished translating the segments.",
     "loading_speech_model": "Downloading speech models (first run only)…"
   },
@@ -2143,6 +2159,8 @@
     "languages": "Languages",
     "current_target": "Current target ({{code}})",
     "all_selected_dubs": "All selected dubs ({{count}})",
+    "subtitled_video": "Video + subtitles",
+    "subtitled_note": "Keeps the original audio and burns the translated subtitles into the video — no dub needed. Lines go where removed on-screen subtitles were.",
     "subs_note": "Subtitles are generated from segment text as-is — edit the segment table before exporting if you spotted typos.",
     "retime_note": "Per-segment video re-timing re-encodes the entire video on export — expect it to take roughly 0.5–2× the video's length on CPU.",
     "pkg_clips_title": "Per-segment clips (.zip)",
@@ -2420,7 +2438,7 @@
     "signed_out_expired": "You were signed out. Sign in to keep syncing.",
     "sign_in_failed": "Sign-in was cancelled or failed",
     "offline": "Offline: changes will sync later",
-    "not_remembered": "Your system keyring is unavailable, so you will need to sign in again after VoiceStudio restarts.",
+    "not_remembered": "Your system keyring is unavailable, so you will need to sign in again after eVoice Studio restarts.",
     "menu_settings": "Account settings",
     "plan": "Plan",
     "storage": "Cloud storage",
@@ -2977,10 +2995,11 @@
     "connect": "Connect"
   },
   "repairAgent": {
+    "launcherHint": "Drag to move, or Alt+arrow keys",
     "title": "Ask eVoice Studio Agent",
     "notInstalled": "Not installed",
-    "noSource": "Open a writable VoiceStudio source checkout to let an agent repair it.",
-    "noneFound": "Install Codex, Claude Code, OpenCode, or Pi to use local repair.",
+    "noSource": "Open a writable eVoice Studio source checkout to let an agent repair it.",
+    "noneFound": "Install Codex, Claude Code, OpenCode, Gemini (Antigravity), or Pi to use local repair.",
     "ready": "Ready",
     "placeholder": "What went wrong? Add steps, visible errors, or expected behavior.",
     "prReady": "Fix completed. Review the changes and propose a PR when the targeted tests pass.",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "Translation style prompt",
     "help": "Describe tone, audience and adaptation style—for example: conversational Bengali, preserve jokes, adapt idioms naturally. Saved with this project; used for translation and timing rewrites. Leave blank for the default style."
+  },
+  "dubResearch": {
+    "button": "Research the video with {{agent}}",
+    "stop": "Stop research",
+    "running": "Researching: reading the transcript and frames, searching the web…",
+    "consent": "Sends the transcript, the file name and {{frames}} frames from the video to {{agent}}'s cloud model, which may also search and open web pages. The brief it writes replaces the text above (your notes are kept where they still apply); check it before translating.",
+    "consent_audio": "Sends the transcript and the file name to {{agent}}'s cloud model, which may also search and open web pages. The brief it writes replaces the text above (your notes are kept where they still apply); check it before translating.",
+    "done": "Research brief ready. Check it before translating.",
+    "failed": "Research failed: {{error}}"
   },
   "dubActivity": {
     "output": "Translations",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "Capabilities",
     "websiteTitle": "Website",
     "mcpHttpHint": "Point any Streamable HTTP MCP client at this URL. Send the {{header}} header to give the client its own voice.",
-    "mcpStdioHint": "For stdio-only clients, run the bundled shim from a VoiceStudio source checkout. Replace cwd with your checkout path.",
+    "mcpStdioHint": "For stdio-only clients, run the bundled shim from a eVoice Studio source checkout. Replace cwd with your checkout path.",
     "apiHint": "OpenAI-compatible endpoints on this backend. Local requests need no key; remote requests need the backend's API key.",
     "dockerHint": "Pin :stable for releases; :latest is the rolling preview from main. Keep the generated API key: the app asks for it because Docker hides the loopback address.",
     "capability": {
@@ -4575,7 +4603,7 @@
     "timeline_preview_note": "Preview is approximate; the rendered video is exact.",
     "scene_title": "Custom HTML scenes",
     "scene_intro": "Write HTML, CSS and JavaScript for a title or a whole shot. Scenes run offline in a sandbox, with no network and no access to your files.",
-    "scene_desktop_only": "Custom scenes run in the VoiceStudio desktop app.",
+    "scene_desktop_only": "Custom scenes run in the eVoice Studio desktop app.",
     "scene_pick": "Scene",
     "scene_group_builtin": "Built in",
     "scene_group_saved": "Saved",

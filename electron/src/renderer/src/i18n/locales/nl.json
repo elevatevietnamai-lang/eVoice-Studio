@@ -39,6 +39,7 @@
     "invalid": "Ongeldige audiosamples"
   },
   "agentWorkspace": {
+    "model": "Model",
     "repair": "Probleem oplossen",
     "setup": "Mijn studio instellen",
     "new_chat": "Nieuwe chat",
@@ -56,7 +57,8 @@
     "send": "Versturen",
     "autopilot_hint": "Automatisch voert de gevraagde acties uit. Enter verstuurt; Shift+Enter begint een nieuwe regel.",
     "plan_hint": "Plannen bekijkt de appstatus zonder wijzigingen.",
-    "no_harness": "Installeer Codex, Claude Code, OpenCode of Pi en meld je daar aan om een agent te verbinden."
+    "plan_only_source": "Gemini leest de broncode om een oplossing te plannen, maar bewerkt die niet. Zet de bron uit voor Autopilot.",
+    "no_harness": "Installeer Codex, Claude Code, OpenCode, Gemini (Antigravity) of Pi en meld je daar aan om een agent te verbinden."
   },
   "siteBrowser": {
     "return_studio": "Terug naar Studio",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "zeer hoge toon",
     "opt_whisper": "fluisteren",
     "style_placeholder": "bijv. fluisteren",
+    "emotion": "Emotie",
+    "emotion_help": "Beschrijf hoe de zin moet klinken of kies een startpunt. Alleen IndexTTS2 past dit toe; de sterkte bepaalt hoe duidelijk de stem het laat horen.",
+    "emotion_clear": "Emotie wissen",
+    "emotion_presets_label": "Emotievoorinstellingen",
+    "emotion_presets": {
+      "warm": "Warm",
+      "cheerful": "Vrolijk",
+      "excited": "Enthousiast",
+      "calm": "Rustig",
+      "proud": "Trots",
+      "sad": "Verdrietig"
+    },
     "stop_playback": "Afspelen stoppen",
     "describe_label": "Beschrijf je stem",
     "describe_placeholder": "bijv. a warm elderly British storyteller, slightly raspy",
@@ -789,7 +803,7 @@
     "stop_progress": "Stoppen ({{current}}/{{total}})",
     "regen_changed": "Regen {{count}} gewijzigd",
     "export_btn": "Exporteren…",
-    "prep_stop": "Stop",
+    "prep_stop": "Stoppen",
     "install_progress": "{{engine}} installeren…",
     "install_restart": "{{engine}} geïnstalleerd. Start de backend opnieuw om deze te laden.",
     "install_already": "{{engine}} was al geïnstalleerd",
@@ -867,7 +881,7 @@
     "agent_rerendering": "Gecorrigeerde lijnen weergeven...",
     "agent_cli_desc": "{{agent}} vertaalt elk segment in context en herschrijft timingafwijkingen na meting van de spraak.",
     "choose_translation_agent": "Vertaalagent kiezen",
-    "no_local_agents": "Installeer Codex, Claude Code, OpenCode of Pi om met een lokale agent te vertalen.",
+    "no_local_agents": "Installeer Codex, Claude Code, OpenCode, Gemini (Antigravity) of Pi om met een lokale agent te vertalen.",
     "agent_translation_complete": "{{agent}} heeft de segmenten vertaald.",
     "loading_speech_model": "Spraakmodellen worden gedownload (alleen de eerste keer)…"
   },
@@ -931,7 +945,7 @@
     "unsupported_translation_language": "NLLB ondersteunt {{languages}} niet. Kies een andere taal of vertaalengine."
   },
   "common": {
-    "stop": "Stop",
+    "stop": "Stoppen",
     "resume": "Hervatten",
     "paused": "Gepauzeerd",
     "open": "Openen",
@@ -972,7 +986,9 @@
     "retry": "Probeer het opnieuw",
     "confirm": "Bevestigen",
     "details": "Details",
-    "unknown": "onbekend"
+    "unknown": "onbekend",
+    "time_left": "~{{time}} resterend",
+    "help_for": "Uitleg: {{name}}"
   },
   "dubWorkspace": {
     "title": "Nasynchronisatie",
@@ -1128,7 +1144,7 @@
     "llmp_desc": "Drijft de Cinematic- en Autofit-vertaling aan — de LLM herschrijft elke regel zodat die binnen het tijdsbudget van zijn segment past en de videotiming behouden blijft. Sleutels worden versleuteld opgeslagen; lokale providers (Ollama/LM Studio) blijven volledig offline.",
     "llmp_catalogue_note": "De als actief gemarkeerde provider antwoordt zodra de LLM-enginefamilie in de catalogus op \"OpenAI-compatibel\" staat.",
     "llmp_catalogue_link": "LLM-familie in de catalogus openen",
-    "llmp_provider": "Provider",
+    "llmp_provider": "Aanbieder",
     "llmp_provider_hint": "Kies een provider om te configureren. De actieve wordt gebruikt voor Cinematic/Autofit-vertaling. Lokale providers hebben geen sleutel nodig, maar hun server moet wel draaien.",
     "llmp_local_tag": "lokaal",
     "llmp_about": "Over",
@@ -1951,7 +1967,7 @@
     "tab": "Updates",
     "up_to_date": "Up-to-date · v{{version}}",
     "check_now": "Controleer nu",
-    "releases": "Releases",
+    "releases": "Versies",
     "current": "actueel",
     "loading": "Releases laden…",
     "none": "Geen releases gevonden",
@@ -1974,7 +1990,7 @@
     "preset_web": "Web",
     "preset_podcast": "Podcast",
     "preset_studyset": "Studieset",
-    "tracks": "TRACKS",
+    "tracks": "SPOREN",
     "track_all": "Allemaal",
     "track_none": "Geen",
     "track_dubs_only": "Alleen dubs",
@@ -2016,6 +2032,8 @@
     "languages": "Talen",
     "current_target": "Huidig doel ({{code}})",
     "all_selected_dubs": "Alle geselecteerde dubs ({{count}})",
+    "subtitled_video": "Video + ondertitels",
+    "subtitled_note": "Behoudt de originele audio en brandt de vertaalde ondertitels in de video — geen nasynchronisatie nodig. Regels staan waar de verwijderde ondertitels stonden.",
     "subs_note": "Ondertitels worden gegenereerd op basis van segmenttekst zoals ze zijn. Bewerk de segmenttabel voordat u deze exporteert als u typefouten tegenkomt.",
     "retime_note": "Het per segment hertimen van de video hercodeert bij het exporteren de hele video — reken op ongeveer 0,5–2× de videolengte op de CPU.",
     "pkg_clips_title": "Clips per segment (.zip)",
@@ -2276,7 +2294,7 @@
     "stop_demo": "Demo stoppen",
     "prerendered_chip": "Vooraf gerenderd voorbeeld: installeer een TTS-engine om nieuwe tekst te synthetiseren.",
     "preset_preview": "Voorbeeld",
-    "preset_stop": "Stop",
+    "preset_stop": "Stoppen",
     "preset_use": "Gebruik dit ontwerp →",
     "dictation_title": "Probeer dictaat",
     "dictation_lede": "Lees een van deze hardop nadat u op uw sneltoets hebt gedrukt, of druk op Opnieuw afspelen om het gebundelde voorbeeld door de transcriber te sturen, zodat u het dicteerwerk van begin tot eind kunt zien zonder te spreken.",
@@ -2284,7 +2302,7 @@
     "dictation_status_pending": "Druk ergens op uw snelkoppeling om te testen",
     "dictation_status_warn": "Geen sneltoets geregistreerd - stel er hieronder een in",
     "dictation_hear": "Hoor",
-    "dictation_stop": "Stop",
+    "dictation_stop": "Stoppen",
     "dictation_replay": "Opnieuw afspelen",
     "dictation_transcribing": "Transcriberen…",
     "dubbing_title": "Zie nasynchronisatie in actie",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "Je bent afgemeld. Meld je aan om te blijven synchroniseren.",
     "sign_in_failed": "Aanmelden is geannuleerd of mislukt",
     "offline": "Offline: wijzigingen worden later gesynchroniseerd",
-    "not_remembered": "De sleutelhanger van je systeem is niet beschikbaar, dus je moet je opnieuw aanmelden nadat VoiceStudio opnieuw is gestart.",
+    "not_remembered": "De sleutelhanger van je systeem is niet beschikbaar, dus je moet je opnieuw aanmelden nadat eVoice Studio opnieuw is gestart.",
     "menu_settings": "Accountinstellingen",
     "plan": "Abonnement",
     "storage": "Cloudopslag",
@@ -2381,7 +2399,7 @@
     "keep_in_cloud": "In de cloud houden",
     "remove_from_cloud": "Ook uit de cloud verwijderen ({{count}} items, {{size}})",
     "voices": "Stemmen",
-    "takes": "Takes",
+    "takes": "Opnames",
     "projects": "Projecten",
     "dub_projects": "Nasynchronisatieprojecten",
     "dictation_history": "Dicteergeschiedenis",
@@ -2911,7 +2929,7 @@
     "balanced": "Gebalanceerd",
     "quality": "Kwaliteit",
     "hint": "Geldt voor OmniVoice-sampling en Faster-Whisper / NLLB-decodering. Andere engines behouden hun instellingen.",
-    "auto": "Auto"
+    "auto": "Automatisch"
   },
   "recording": {
     "input_device": "Invoerapparaat",
@@ -2977,10 +2995,11 @@
     "connect": "Verbinden"
   },
   "repairAgent": {
+    "launcherHint": "Sleep om te verplaatsen, of Alt + pijltjestoetsen",
     "title": "Vraag het eVoice Studio Agent",
     "notInstalled": "Niet geïnstalleerd",
-    "noSource": "Open een beschrijfbare VoiceStudio-broncheckout zodat een agent deze kan repareren.",
-    "noneFound": "Installeer Codex, Claude Code, OpenCode of Pi voor lokale reparatie.",
+    "noSource": "Open een beschrijfbare eVoice Studio-broncheckout zodat een agent deze kan repareren.",
+    "noneFound": "Installeer Codex, Claude Code, OpenCode, Gemini (Antigravity) of Pi voor lokale reparatie.",
     "ready": "Gereed",
     "placeholder": "Wat ging er mis? Voeg stappen, zichtbare fouten of verwacht gedrag toe.",
     "prReady": "Reparatie voltooid. Controleer de wijzigingen en stel een PR voor zodra de gerichte tests slagen.",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "Instructies voor vertaalstijl",
     "help": "Beschrijf toon, doelgroep en aanpassing, zoals grappen behouden en uitdrukkingen natuurlijk vertalen. Opgeslagen in dit project voor vertaling en herschrijven op tijdsduur. Laat leeg voor de standaardstijl."
+  },
+  "dubResearch": {
+    "button": "Video onderzoeken met {{agent}}",
+    "stop": "Onderzoek stoppen",
+    "running": "Bezig met onderzoek: transcript en beelden lezen, op het web zoeken…",
+    "consent": "Stuurt het transcript, de bestandsnaam en {{frames}} beelden uit de video naar het cloudmodel van {{agent}}, dat ook op het web kan zoeken en pagina's kan openen. De briefing vervangt de tekst hierboven (je notities blijven waar ze nog gelden); controleer hem voor het vertalen.",
+    "consent_audio": "Stuurt het transcript en de bestandsnaam naar het cloudmodel van {{agent}}, dat ook op het web kan zoeken en pagina's kan openen. De briefing vervangt de tekst hierboven (je notities blijven waar ze nog gelden); controleer hem voor het vertalen.",
+    "done": "Onderzoeksbriefing klaar. Controleer hem voor het vertalen.",
+    "failed": "Onderzoek mislukt: {{error}}"
   },
   "dubActivity": {
     "output": "Vertalingen",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "Mogelijkheden",
     "websiteTitle": "Website",
     "mcpHttpHint": "Richt een willekeurige Streamable HTTP MCP-client op deze URL. Stuur de header {{header}} mee om de client een eigen stem te geven.",
-    "mcpStdioHint": "Voor clients die alleen stdio spreken: start de meegeleverde shim vanuit een VoiceStudio-broncode-checkout. Vervang cwd door het pad van je checkout.",
+    "mcpStdioHint": "Voor clients die alleen stdio spreken: start de meegeleverde shim vanuit een eVoice Studio-broncode-checkout. Vervang cwd door het pad van je checkout.",
     "apiHint": "OpenAI-compatibele endpoints op deze backend. Lokale verzoeken hebben geen sleutel nodig; externe verzoeken hebben de API-sleutel van de backend nodig.",
     "dockerHint": "Gebruik :stable voor releases; :latest is de doorlopende preview van main. Bewaar de gegenereerde API-sleutel: de app vraagt erom omdat Docker het loopback-adres verbergt.",
     "capability": {
@@ -3965,8 +3993,8 @@
     "top_edge": "Bovenrand",
     "bottom_edge": "Onderrand",
     "scan_rate": "Gescande frames per seconde",
-    "scan_rate_value_one": "{{count}} per second",
-    "scan_rate_value_other": "{{count}} per second",
+    "scan_rate_value_one": "{{count}} per seconde",
+    "scan_rate_value_other": "{{count}} per seconde",
     "read": "Ondertitels in beeld lezen",
     "read_again": "Ondertitels opnieuw lezen",
     "read_help": "Vervangt het transcript door de ondertitels in beeld, tot op het frame nauwkeurig getimed. Verhoog de scansnelheid voor zeer korte regels.",
@@ -3984,8 +4012,8 @@
     "remove_needs_read": "Lees eerst de ondertitels in beeld, zodat hun exacte posities bekend zijn.",
     "remove_done": "Ondertitels verwijderd. Voorvertoning en exports gebruiken nu de schone video.",
     "restore": "Originele video gebruiken",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} regel",
+    "badge_read_other": "{{count}} regels",
     "badge_cleaned": "Verwijderd",
     "engine_line": "Engine gereed · {{accel}}",
     "gpu_fallback": "GPU-versnelling is niet gestart, dus het lezen draait op de CPU en is veel trager. Installeer de ondertitelengine opnieuw om dit te herstellen.",
@@ -4012,7 +4040,7 @@
     "duration": "Duur",
     "duration_value": "{{seconds}} s",
     "bpm": "Tempo (BPM, optioneel)",
-    "bpm_hint": "Auto",
+    "bpm_hint": "Automatisch",
     "generate": "Muziek genereren",
     "generating": "Genereren…",
     "loading_model": "Het muziekmodel wordt geladen… het eerste nummer kan enkele minuten duren.",
@@ -4359,7 +4387,7 @@
     "mask_none": "Geen",
     "mask_rectangle": "Rechthoek",
     "mask_ellipse": "Cirkel",
-    "mask_band": "Band",
+    "mask_band": "Balk",
     "mask_centerX": "Horizontale positie van het masker",
     "mask_centerY": "Verticale positie van het masker",
     "mask_width": "Breedte van het masker",
@@ -4575,7 +4603,7 @@
     "timeline_preview_note": "Het voorbeeld is bij benadering; de gerenderde video is exact.",
     "scene_title": "Eigen HTML-scènes",
     "scene_intro": "Schrijf HTML, CSS en JavaScript voor een titel of een hele shot. Scènes draaien offline in een sandbox, zonder netwerk en zonder toegang tot je bestanden.",
-    "scene_desktop_only": "Eigen scènes werken in de VoiceStudio-desktopapp.",
+    "scene_desktop_only": "Eigen scènes werken in de eVoice Studio-desktopapp.",
     "scene_pick": "Scène",
     "scene_group_builtin": "Ingebouwd",
     "scene_group_saved": "Opgeslagen",
