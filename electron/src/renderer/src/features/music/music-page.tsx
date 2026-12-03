@@ -918,7 +918,7 @@ export function MusicPage() {
 
           <div className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <label htmlFor="music-prompt" className="font-medium">
+              <label htmlFor="music-prompt" className="block font-medium">
                 {t('musicStudio.prompt')}
               </label>
               <MusicAiPrompt
