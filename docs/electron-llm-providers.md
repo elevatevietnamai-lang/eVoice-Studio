@@ -58,18 +58,68 @@ page (`electron/src/main/gemini-account.ts`).
 Gemini CLI (`gemini`, "Login with Google") was considered as well. Antigravity was
 kept: its text-only lockdown and output parsing were already in place, its sign-in
 can be completed inside the app with a pasted code, and its Google AI Pro sign-in
-offers the newer Gemini models. Ask VoiceStudio Agent repair and app-operation runs
-need tools, so Gemini stays limited to translation and LLM completions.
+offers the newer Gemini models.
 
-Antigravity cannot switch its tools off, and its headless runs default to Auto mode.
+For translation and LLM completions, Antigravity cannot switch its tools off, and its
+headless runs default to Auto mode.
 VoiceStudio therefore starts it with strict tool review, no trusted workspaces, and
-deny rules for commands, file reads and writes, URL reads and MCP tools, and sends
-the prompt as one stream-json message on stdin. Web search, which goes to the same
-Google account the model runs on, is the only tool left. Antigravity is offered for
-translation and LLM completions only, not for Ask VoiceStudio Agent repair runs.
+deny rules for every permission kind the CLI enforces: commands (`command`,
+`unsandboxed`), file reads and writes, URL reads, URL actions and downloads
+(`read_url`, `execute_url`, `download_url`) and MCP tools. It sends the prompt as one
+stream-json message on stdin with `--disable-slash-commands`, so `/browser` cannot
+start. Antigravity has no permission kind or user setting for its browser tools
+(`browserEnabled` is an admin control that `--settings` rejects). A real headless run
+with agy 1.5.10 lists the `browser_*` tools in its `init` event but never gives them
+to the model, with or without strict review; asked to open a page, the model reports
+them unavailable. If a later CLI exposes them, `execute_url(*)` and `read_url(*)`
+are the rules for page actions and reads, and `mcp(*)` covers the `/browser` subagent's Chrome
+DevTools tools. Web search, which goes to the same Google account the model runs on,
+has no permission kind and stays available.
+
+**Research the video** in Dubbing is the one Antigravity run with more than text: it
+may search the web, read pages (`read_url(*)`) and read files only inside the run's
+own temporary folder, which holds the video frames; commands, writes, other reads,
+URL actions, downloads and MCP stay denied. See
+[Research the video first](electron-dubbing.md#research-the-video-first).
+
+### Gemini in Ask VoiceStudio Agent
+
+Gemini is also a harness in **Ask VoiceStudio Agent**: app operation in Plan and
+Autopilot, and source repair in **Plan (Diagnose) only**. Each run writes a custom agent
+into the run's temporary folder (never into your checkout) and starts
+`agy --agent voicestudio-agent` from there (`electron/src/main/repair-agents.ts`):
+
+| Layer | What it does |
+|---|---|
+| Custom agent | `excludeDefaultComponents: true` removes every built-in tool (shell, file edits, browser, web search, image generation, subagents). App operation keeps only the MCP call tool; source Diagnose adds `view_file`, `list_dir`, `grep_search` and `find_by_name`. `inheritMcp: false` and `inheritCustomizations: false` leave out your own MCP servers, skills and rules. |
+| MCP server | The agent declares one server, VoiceStudio's session-scoped API bridge, the same one Claude Code and OpenCode use. |
+| `--settings` | `toolPermission: request-review`, `agentMode: ""`, an allow rule for `mcp(voicestudio/api_request)` only, and deny rules for `command(*)`, `unsandboxed(*)`, `write_file(*)`, URL reads, actions and downloads and, without source, `read_file(*)`. A headless run cannot answer an approval prompt, so anything else is refused and the run ends. |
+| Checkout | Added with `--add-dir` for Diagnose, so the agent reads it by absolute path. |
+
+The API bridge waits for long jobs. A route that answers only when its job ends (speech
+generation, transcription) is given up to an hour, and the backend enforces its own queue and
+generation limits inside it. A route that streams progress (music, audiobook and dub export)
+runs until the job ends and is stopped only when VoiceStudio sends nothing for 120 s. The
+agent gets the job's final events without the progress lines, and a job that ends on an error
+event comes back as a failed call. Clients that ask for MCP progress receive it as progress
+notifications.
+
+Compared with the other harnesses: Codex Fix edits and runs commands in its workspace
+sandbox, Claude Code Fix uses `acceptEdits` in the checkout, and both read files
+anywhere. Gemini reads like them but never edits source, because Antigravity cannot
+confine writes to the checkout: deny and ask rules always win over allow rules, so
+"deny everywhere, allow the checkout" cannot be written, and writes that your own
+Antigravity `trustedWorkspaces` already trust (often your home folder) go through
+without asking; `--settings` cannot take that list away. The app refuses source Fix
+for Gemini in the main process, and the dock switches to Plan when source is on.
+Antigravity keeps each run's conversation in its own history, as it does for any
+`agy -p` run. The model is the one picked in **Settings → LLM providers**, or in the model
+picker under the Agent's message box, which saves to the same setting.
+
 Model IDs come from `agy models` (for example `gemini-3.8-flash-low`); leave the model
-empty to use the CLI's own default. A spent Antigravity quota shows as a rate-limit error.
-The app finds `agy` in its installer's folder (`%LOCALAPPDATA%gyin` on Windows,
+empty to use the model chosen in Antigravity's own settings (`model` in
+`~/.gemini/antigravity-cli/settings.json`, for example Gemini 4 Argon). A spent Antigravity quota shows as a rate-limit error.
+The app finds `agy` in its installer's folder (`%LOCALAPPDATA%\agy\bin` on Windows,
 `~/.local/bin` on macOS and Linux) or on Homebrew's path, even when launched from the desktop.
 
 SDK imports are lazy and LiteLLM telemetry and remote pricing-map downloads are

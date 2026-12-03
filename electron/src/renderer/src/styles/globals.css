@@ -110,6 +110,13 @@
   --glass-blur: 12px;
   --glass-opacity: 80%;
   --glass-saturation: 1.14;
+  /* Tooltips are frosted glass in every theme, the flat default included (owner request,
+     2026-11-22): a light tint over a blurred backdrop, a hairline edge lit along the top, and a
+     soft shadow. `surface-glass-tooltip` below. */
+  --tooltip-glass-fill: 66%;
+  --tooltip-glass-edge: rgb(255 255 255 / 72%);
+  --tooltip-glass-sheen: rgb(255 255 255 / 50%);
+  --tooltip-glass-shadow: rgb(30 20 40 / 16%);
   --sidebar-primary: var(--foreground);
   --sidebar-primary-foreground: var(--sidebar);
   --sidebar-accent: var(--sidebar-row-hover);
@@ -119,6 +126,10 @@
 .dark {
   --glass-blur: 16px;
   --glass-saturation: 1.08;
+  --tooltip-glass-fill: 58%;
+  --tooltip-glass-edge: rgb(255 255 255 / 16%);
+  --tooltip-glass-sheen: rgb(255 255 255 / 10%);
+  --tooltip-glass-shadow: rgb(0 0 0 / 48%);
 }
 /* The Elevate default is flat: menus and popovers are solid, not frosted. Named palettes keep the glass. */
 html:not([data-theme-id]),
@@ -136,7 +147,28 @@ html[data-theme-id=''] {
   }
 }
 
+@utility surface-glass-tooltip {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 var(--tooltip-glass-edge),
+    0 10px 28px -8px var(--tooltip-glass-shadow),
+    0 2px 6px -2px var(--tooltip-glass-shadow);
+  @supports (backdrop-filter: blur(1px)) {
+    background:
+      linear-gradient(155deg, var(--tooltip-glass-sheen), transparent 55%),
+      color-mix(in srgb, var(--popover) var(--tooltip-glass-fill), transparent);
+    backdrop-filter: blur(20px) saturate(1.4);
+    border-color: var(--tooltip-glass-edge);
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
+  .surface-glass-tooltip {
+    background: var(--popover);
+    backdrop-filter: none;
+    border-color: var(--border);
+  }
   .surface-glass {
     background: var(--popover);
     backdrop-filter: none;
@@ -288,11 +320,16 @@ html[data-theme-id=''] {
   background: var(--toolbar-background);
   color: var(--toolbar-foreground);
 }
-.workspace-titlebar [data-slot='button'] {
-  color: var(--toolbar-control-foreground);
-}
-.workspace-titlebar [data-slot='button']:hover {
-  background: var(--toolbar-control-hover);
+/* Ghost controls in a title bar take the toolbar role. Layered and scoped to ghost buttons: an
+   outline or secondary button keeps its own colours, and `hover:text-foreground` still steps the
+   text up (class specificity for the colour, one pseudo-class more for the hover fill). */
+@layer utilities {
+  :where(.workspace-titlebar [data-variant='ghost'])[data-slot='button'] {
+    color: var(--toolbar-control-foreground);
+  }
+  :where(.workspace-titlebar [data-variant='ghost'])[data-slot='button']:hover {
+    background: var(--toolbar-control-hover);
+  }
 }
 
 /* Every workspace uses the same pane grammar: a quiet rail, compact section
@@ -384,23 +421,36 @@ details > summary .lucide-chevron-right {
 [data-slot='workspace-pane-content'] details[open]:not([data-closing='true']) > summary {
   color: var(--foreground);
 }
-.secondary-sidebar[data-variant='navigation']
-  [data-slot='secondary-sidebar-content']
-  > [data-slot='button'] {
-  min-height: 2.375rem;
-  border: 1px solid transparent;
-  border-radius: var(--control-radius);
-  justify-content: flex-start;
-  padding-inline: 0.625rem;
-  color: color-mix(in srgb, var(--foreground) 88%, var(--muted-foreground));
-  font-weight: 500;
-  transition-property: color, background-color, border-color, box-shadow;
-}
-.secondary-sidebar[data-variant='navigation']
-  [data-slot='secondary-sidebar-content']
-  > [data-slot='button']:hover {
-  border-color: color-mix(in srgb, var(--border) 62%, transparent);
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+/* Navigation rows. Layered at class specificity (the scope is in :where), so the row's own
+   `hover:text-foreground` steps the text up on hover; unlayered, the resting colour froze it. The
+   hover fill and the selected row keep one pseudo-class or attribute more, so they still win over
+   the Button variant's own fills. */
+@layer utilities {
+  :where(
+    .secondary-sidebar[data-variant='navigation'] [data-slot='secondary-sidebar-content'] > *
+  )[data-slot='button'] {
+    min-height: 2.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    justify-content: flex-start;
+    padding-inline: 0.625rem;
+    color: color-mix(in srgb, var(--foreground) 88%, var(--muted-foreground));
+    font-weight: 500;
+    transition-property: color, background-color, border-color, box-shadow;
+  }
+  :where(
+      .secondary-sidebar[data-variant='navigation'] [data-slot='secondary-sidebar-content'] > *
+    )[data-slot='button']:hover {
+    border-color: color-mix(in srgb, var(--border) 62%, transparent);
+    background: color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  :where(
+      .secondary-sidebar[data-variant='navigation'] [data-slot='secondary-sidebar-content'] > *
+    )[data-slot='button'][aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--sidebar-row-selected);
+    color: var(--foreground);
+  }
 }
 .secondary-sidebar[data-variant='navigation']
   [data-slot='secondary-sidebar-content']
@@ -417,13 +467,6 @@ details > summary .lucide-chevron-right {
   > [data-slot='button'][aria-pressed='true']
   .lucide {
   color: var(--primary);
-}
-.secondary-sidebar[data-variant='navigation']
-  [data-slot='secondary-sidebar-content']
-  > [data-slot='button'][aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--sidebar-row-selected);
-  color: var(--foreground);
 }
 .secondary-sidebar[data-variant='navigation']
   [data-slot='secondary-sidebar-content']
