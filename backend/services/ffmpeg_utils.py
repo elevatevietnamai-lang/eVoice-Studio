@@ -2,6 +2,7 @@ import asyncio
 import errno
 import filecmp
 import logging
+import math
 from core.logging_utils import log_safe
 import os
 import shutil
@@ -168,11 +169,22 @@ def _media_tool_kind(exe) -> "str | None":
     return None
 
 
+def _local_input(source):
+    """``-`` (stdin) spelled as ``pipe:0``.
+
+    ffmpeg 7 opens ``-`` through its ``fd`` protocol, which the local-only
+    whitelist refuses, so a stdin input would fail with "Invalid argument";
+    ``pipe:0`` is the same stdin through the allowed ``pipe`` protocol.
+    """
+    return "pipe:0" if source == "-" else source
+
+
 def local_inputs_only(cmd, tool: "str | None" = None) -> list:
     """Return ``cmd`` with every ffmpeg/ffprobe input limited to local protocols.
 
     Adds ``-protocol_whitelist file,pipe`` before each ffmpeg ``-i`` (input
-    options apply per input) or once for ffprobe's single input. Idempotent:
+    options apply per input) or once for ffprobe's single input, and spells a
+    stdin input ``-`` as ``pipe:0`` (see ``_local_input``). Idempotent:
     an input that already sets a whitelist keeps it. Any other command is
     returned unchanged. ``tool`` skips name-based detection when the caller
     knows which binary it runs.
@@ -197,7 +209,7 @@ def local_inputs_only(cmd, tool: "str | None" = None) -> list:
         elif arg == "-i" and i + 1 < len(cmd):
             if not group_has_whitelist:
                 out += [_WHITELIST_FLAG, LOCAL_INPUT_PROTOCOLS]
-            out += [arg, cmd[i + 1]]
+            out += [arg, _local_input(cmd[i + 1])]
             group_has_whitelist = False
             i += 2
             continue
@@ -982,6 +994,28 @@ def explain_ffmpeg_failure(e, what, cmd=None):
             "working binary."
         )
     return f"Couldn't {what}: ffmpeg reported an error: {e}"
+
+
+#: Seconds of processing allowed per second of media for a long encode or separation,
+#: above the 30-minute floor: a software x264 burn-in or a CPU Demucs pass runs a few
+#: times slower than real time, so an hour-long video needs more than the flat cap.
+MEDIA_SECONDS_PER_SECOND = 3.0
+MEDIA_TIMEOUT_FLOOR_S = 1800.0
+
+
+def media_timeout_s(duration_s: "float | None", *, floor: float = MEDIA_TIMEOUT_FLOOR_S) -> float:
+    """Wall-clock cap for one encode or separation of ``duration_s`` seconds of media.
+
+    Unknown or short media keeps ``floor``; longer media gets
+    ``MEDIA_SECONDS_PER_SECOND`` per second plus five minutes.
+    """
+    try:
+        seconds = float(duration_s or 0.0)
+    except (TypeError, ValueError):
+        return floor
+    if not math.isfinite(seconds) or seconds <= 0:
+        return floor
+    return max(floor, seconds * MEDIA_SECONDS_PER_SECOND + 300.0)
 
 
 async def run_ffmpeg(cmd, timeout: float = 1800.0, capture: bool = True,

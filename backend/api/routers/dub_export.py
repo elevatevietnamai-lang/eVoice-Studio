@@ -20,6 +20,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, Response, 
 from fastapi.responses import FileResponse, StreamingResponse
 from services.ffmpeg_utils import (
     bed_mix_filter,
+    media_timeout_s,
     explain_ffmpeg_failure,
     find_ffmpeg,
     local_inputs_only,
@@ -37,7 +38,7 @@ from services.video_retime import (
 )
 
 from api.routers.dub_core import _get_job, _safe_lang_or_400
-from schemas.requests import ProsodyMirrorRequest
+from schemas.requests import ProsodyMirrorRequest, SubtitleCuesRequest
 from core.browser_guard import reject_cross_site_get
 
 router = APIRouter()
@@ -187,20 +188,158 @@ def _hardsub_burn_style(job: dict) -> str:
 
     Always names the bundled burn font (``services.burn_fonts``) so the line
     burn looks the same on every OS. When the job's on-screen subtitles were
-    read, also places burned subtitles where the removed ones were: libass
-    renders SRT on a 384x288 canvas; MarginV is measured from the bottom edge
-    in that space.
+    read, also places burned subtitles where the removed ones were, at their
+    size (``text_line``, measured from the OCR boxes; jobs read before it
+    existed fall back to the bottom of the scanned region): libass renders
+    SRT on a 384x288 canvas; MarginV is measured from the bottom edge in that
+    space.
     """
     fields = [f"FontName={BURN_FONT_FAMILY}"]
-    region = (job.get("hardsub") or {}).get("region")
+    hardsub = job.get("hardsub") or {}
+    line = hardsub.get("text_line") or {}
+    region = hardsub.get("region")
+    try:
+        line_bottom, line_height = float(line["bottom"]), float(line["height"])
+    except (TypeError, ValueError, KeyError):
+        line_bottom = line_height = -1.0
     try:
         top, bottom = float(region[0]), float(region[1])
     except (TypeError, ValueError, IndexError):
         top = bottom = -1.0
-    if 0.0 <= top < bottom <= 1.0:
+    if 0.0 < line_bottom <= 1.0 and 0.0 < line_height < line_bottom:
+        # Where the removed text actually was, and the size it was drawn at.
+        margin = max(2, min(140, round((1.0 - line_bottom) * 288)))
+        size = max(10, min(40, round(line_height * 288)))
+        fields.append(f"MarginV={margin},Fontsize={size},Bold=1,Outline=1.6,Shadow=0")
+    elif 0.0 <= top < bottom <= 1.0:
         margin = max(4, min(140, int(round((1.0 - bottom) * 288 + 2))))
         fields.append(f"MarginV={margin},Fontsize=18,Bold=1,Outline=1.6,Shadow=0")
     return ":force_style='" + ",".join(fields) + "'"
+
+
+CuePlace = tuple[float, float, int]
+
+
+def _hardsub_cue_places(
+    job: dict, job_dir: str, segments: list
+) -> tuple[tuple[int, int], list[CuePlace | None]] | None:
+    """Where each segment's burned line goes over removed on-screen subtitles.
+
+    Subtitles can move within one video (a talking head, then a screen
+    recording with the line higher up), so one placement for the whole video
+    puts half the lines in the wrong spot. Each segment is matched by time to
+    the OCR'd cue it overlaps most (``hardsub_cues.json``, kept beside the
+    job): ``(x, y, size)`` in video pixels, centred on that cue's lowest text
+    line, sitting on its bottom edge, at its height. ``None`` for a segment
+    with no matching cue. Returns ``((width, height), places)``, or ``None``
+    when the job has no read subtitles to place against.
+    """
+    from api.routers.dub_hardsub import CUES_FILE
+
+    if not (job.get("hardsub") or {}).get("region"):
+        return None
+    try:
+        with open(os.path.join(job_dir, CUES_FILE), encoding="utf-8") as f:
+            data = json.load(f)
+        width, height = int(data["width"]), int(data["height"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if width <= 0 or height <= 0:
+        return None
+    cues = []
+    for cue in data.get("cues") or []:
+        try:
+            boxes = [[float(v) for v in b] for b in cue.get("boxes") or [] if len(b) == 4]
+            start, end = float(cue["start"]), float(cue["end"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        boxes = [b for b in boxes if b[3] > b[1] and b[2] > b[0]]
+        if boxes and end > start:
+            cues.append((start, end, max(boxes, key=lambda b: b[3])))
+    if not cues:
+        return None
+    places: list[CuePlace | None] = []
+    for seg in segments:
+        try:
+            start, end = float(seg["start"]), float(seg["end"])
+        except (TypeError, ValueError, KeyError):
+            places.append(None)
+            continue
+        best, best_overlap = None, 0.0
+        for cue in cues:
+            overlap = min(end, cue[1]) - max(start, cue[0])
+            if overlap > best_overlap:
+                best, best_overlap = cue, overlap
+        # Half of the shorter of the two must overlap: a neighbour's edge is not a match.
+        if best is None or best_overlap < 0.5 * min(end - start, best[1] - best[0]):
+            places.append(None)
+            continue
+        box = best[2]
+        places.append(((box[0] + box[2]) / 2, box[3], max(8, round(box[3] - box[1]))))
+    return (width, height), places
+
+
+def _write_placed_burn_ass(
+    job: dict, sub_path: str, segments: list, dual: bool,
+    play_res: tuple[int, int], places: list,
+) -> str:
+    """The line burn as ASS, each matched cue pinned over its removed original.
+
+    ffmpeg's SRT reader keeps only ``\\an`` override tags and drops ``\\pos``
+    and ``\\fs``, so per-cue placement needs an ASS script. ``PlayRes`` is the
+    video size, so positions and sizes are plain pixels. Unmatched cues use
+    the job-wide placement (``text_line`` / region, as in the SRT burn).
+    """
+    from services.karaoke_ass import _ass_time, ass_escape
+
+    width, height = play_res
+    hardsub = job.get("hardsub") or {}
+    line = hardsub.get("text_line") or {}
+    try:
+        default_size = max(8, round(float(line["height"]) * height))
+        default_margin = max(2, round((1.0 - float(line["bottom"])) * height))
+    except (TypeError, ValueError, KeyError):
+        region = hardsub.get("region") or [0.0, 0.965]
+        default_size = round(height * 18 / 288)
+        default_margin = max(4, round((1.0 - float(region[1])) * height))
+    outline = max(1.0, round(height * 1.6 / 288, 1))
+    lines = [
+        "[Script Info]",
+        "; Generated by VoiceStudio: translated lines over removed on-screen subtitles",
+        "ScriptType: v4.00+",
+        f"PlayResX: {width}",
+        f"PlayResY: {height}",
+        "WrapStyle: 0",
+        "ScaledBorderAndShadow: yes",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
+        "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
+        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        f"Style: Default,{BURN_FONT_FAMILY},{default_size},&H00FFFFFF,&H00FFFFFF,&H00000000,"
+        f"&H00000000,-1,0,0,0,100,100,0,0,1,{outline},0,2,{round(width * 0.03)},"
+        f"{round(width * 0.03)},{default_margin},1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    for seg, place in zip(segments, places):
+        translated = (seg.get("text") or "").strip()
+        original = (seg.get("text_original") or "").strip()
+        text = ass_escape(translated or original)
+        if dual and original and original != translated:
+            text += "\\N{\\i1}" + ass_escape(original) + "{\\i0}"
+        if not text:
+            continue
+        if place:
+            x, y, size = place
+            text = f"{{\\an2\\pos({x:.0f},{y:.0f})\\fs{size}}}" + text
+        lines.append(
+            f"Dialogue: 0,{_ass_time(seg['start'])},{_ass_time(seg['end'])},Default,,0,0,0,,{text}"
+        )
+    with open(sub_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return sub_path
 
 
 def _burn_fonts_opt() -> str:
@@ -212,12 +351,12 @@ def _burn_fonts_opt() -> str:
 def subtitle_burn_filter(src: str, sub_path: str, out: str, *, job: dict, is_ass: bool) -> str:
     """The one subtitle burn filter every export uses: ``src`` → ``out``.
 
-    ``ass`` for karaoke scripts (they carry their own styles), ``subtitles``
-    with ``force_style`` for the SRT line burn. Both get the bundled font
-    folder.
+    ``ass`` for ASS scripts (karaoke, and the line burn over removed
+    on-screen subtitles; they carry their own styles), ``subtitles`` with
+    ``force_style`` for the SRT line burn. Both get the bundled font folder.
     """
     esc = _ffmpeg_filter_escape(sub_path)
-    if is_ass:
+    if is_ass or sub_path.lower().endswith(".ass"):
         return f"{src}ass='{esc}'{_burn_fonts_opt()}{out}"
     return f"{src}subtitles='{esc}'{_burn_fonts_opt()}{_hardsub_burn_style(job)}{out}"
 
@@ -485,8 +624,15 @@ def _write_burn_srt(job: dict, exports_dir: str, stamp: str, dual: bool,
     segments = _segments_for_lang(job, lang)
     if not segments:
         return None
+    # Placed from the source timeline, before Smart Fit moves the cue times.
+    placed = _hardsub_cue_places(job, os.path.dirname(exports_dir), segments)
     if fitted_segments:
         segments = _apply_fitted_times(segments, fitted_segments)
+    if placed and any(placed[1]):
+        # Over removed on-screen subtitles: an ASS script pinning each line to its original.
+        return _write_placed_burn_ass(
+            job, os.path.join(exports_dir, f"burn_subs_{stamp}.ass"), segments, dual, *placed
+        )
     lines = []
     for i, seg in enumerate(segments):
         lines.append(str(i + 1))
@@ -732,6 +878,111 @@ def _build_audio_export_cmd(
     return local_inputs_only(cmd, tool="ffmpeg")
 
 
+@router.post("/dub/subtitle-cues/{job_id}")
+async def dub_subtitle_cues(job_id: str, req: SubtitleCuesRequest):
+    """Keep the subtitle lines the editor shows for one language on the job.
+
+    Translations stay in the editor until a dub is generated, so a
+    subtitles-only export (``/dub/download?subtitles_only=1``) has nothing to
+    burn without them. Stored apart from ``segments_i18n``, which belongs to
+    generated tracks.
+    """
+    from services.dub_pipeline import put_job, save_job
+
+    _job_dir_or_400(job_id)
+    lang = _safe_lang_or_400(req.lang)
+    job = _get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    cues = [cue.model_dump(exclude_none=True) for cue in req.cues]
+    stored = dict(job.get("subtitle_cues") or {})
+    stored[lang] = cues
+    job["subtitle_cues"] = stored
+    put_job(job_id, job)
+    save_job(job_id, job)
+    return {"lang": lang, "count": len(cues)}
+
+
+def _subtitle_only_segments(job: dict, lang: "str | None") -> list:
+    """Lines to burn: the editor's posted cues, else a generated track's text."""
+    if not lang:
+        return []
+    posted = (job.get("subtitle_cues") or {}).get(lang)
+    if isinstance(posted, list) and posted:
+        return [dict(cue) for cue in posted if isinstance(cue, dict)]
+    i18n = job.get("segments_i18n")
+    if isinstance(i18n, dict) and i18n.get(lang):
+        return _segments_for_lang(job, lang)
+    return []
+
+
+async def _export_subtitles_only(
+    job: dict, job_id: str, job_dir: str, lang: "str | None", dual: bool, save_authorization: str,
+):
+    """The job video (cleaned of on-screen subtitles when that ran) with its
+    original audio and the translated subtitles burned in. No dub needed."""
+    if (job.get("input_type") or "video").lower() == "audio":
+        raise HTTPException(status_code=400, detail="Burned subtitles need a video; this job is audio only")
+    segments = [
+        seg for seg in _subtitle_only_segments(job, lang)
+        if str(seg.get("text") or "").strip()
+    ]
+    if not segments:
+        raise HTTPException(status_code=400, detail="No translated subtitles to burn yet")
+
+    video_path = _dub_artifact(job["video_path"], job_id, missing_detail="Source video not found")
+    stamp = _unique_stamp()
+    exports_dir = os.path.join(job_dir, "exports")
+    os.makedirs(exports_dir, exist_ok=True)
+    # The burn writer reads job["segments"]; give it these lines, untouched by
+    # generated-track overlays. Placement over removed on-screen subtitles
+    # still comes from the job's hardsub state and job_dir.
+    burn_job = {**job, "segments": segments, "segments_i18n": None}
+    sub_path = _write_burn_srt(burn_job, exports_dir, stamp, dual)
+    if not sub_path:
+        raise HTTPException(status_code=400, detail="No translated subtitles to burn yet")
+    output_path = os.path.join(exports_dir, f"subtitled_video_{stamp}.mp4")
+    cmd = [
+        find_ffmpeg(), "-i", video_path,
+        "-filter_complex", subtitle_burn_filter("[0:v]", sub_path, "[vsub]", job=job, is_ass=False),
+        "-map", "[vsub]", "-map", "0:a:0?",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k",
+    ]
+    cmd += audio_track_metadata(0, job.get("source_lang"), "Original")
+    cmd += ["-movflags", "+faststart", output_path, "-y"]
+    try:
+        rc, _, stderr = await run_ffmpeg(cmd, timeout=media_timeout_s(job.get("duration")), job_id=job_id)
+        if rc != 0:
+            raise Exception(stderr.decode(errors="replace") if stderr else "ffmpeg burn non-zero")
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="ffmpeg subtitle burn timed out")
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=explain_ffmpeg_failure(e, "burn subtitles into the video", cmd=cmd),
+        )
+    finally:
+        try:
+            os.remove(sub_path)
+        except OSError:
+            pass
+    if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+        raise HTTPException(status_code=500, detail="ffmpeg subtitle burn produced no output file")
+    logger.info("Subtitles-only export completed (%d bytes)", os.path.getsize(output_path))
+
+    base_name = os.path.splitext(job.get("filename", "output"))[0]
+    safe_name = "".join(c for c in base_name if c.isalnum() or c in "-_ ").strip() or "output"
+    dl_name = f"subtitled_{safe_name}_{stamp}.mp4"
+    save_path = _consume_native_save(save_authorization)
+    if save_path:
+        return _native_save(output_path, save_path, dl_name, media_type="video/mp4")
+    return FileResponse(
+        output_path, media_type="video/mp4",
+        headers={"Content-Disposition": content_disposition(dl_name)},
+    )
+
+
 @router.get("/dub/download/{job_id}", dependencies=[Depends(reject_cross_site_get)])
 @router.get("/dub/download/{job_id}/{filename}", dependencies=[Depends(reject_cross_site_get)])
 async def dub_download(
@@ -745,6 +996,8 @@ async def dub_download(
     karaoke: bool = Query(False, description="When burn_subs=1, burn a word-timed karaoke highlight (ASS) instead of line subtitles. Ignored when dual=1 (dual karaoke is unsupported — the line burn renders instead)."),
     karaoke_style: KaraokeStyle = Query("sweep", description="Karaoke look: sweep (left-to-right fill), highlight (only the spoken word is coloured) or pop (highlight plus a short bounce). Used only with karaoke=1."),
     out_format: str = Query("m4a", description="Audio-only jobs (#119): output container — wav, m4a, mp3, or flac. Ignored for video jobs."),
+    subtitles_only: bool = Query(False, description="Keep the original audio and burn the translated subtitles of `lang` (posted to /dub/subtitle-cues, or a generated track's text). No dubbed track needed; other audio options are ignored."),
+    lang: str = Query(None, description="With subtitles_only=1: the language whose subtitles are burned."),
 ):
     # Strict allowlist on the path param BEFORE it reaches any filesystem
     # path or ffmpeg argv (export dir, retime work path, slice paths). Real
@@ -753,6 +1006,11 @@ async def dub_download(
     job = _get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+
+    if subtitles_only:
+        return await _export_subtitles_only(
+            job, job_id, job_dir, _safe_lang_or_400(lang), dual, save_authorization,
+        )
 
     tracks = job.get("dubbed_tracks", {})
     if not tracks:
@@ -827,7 +1085,7 @@ async def dub_download(
             metadata=audio_track_metadata(0, lang_code, _dub_track_title(lang_code, track_info)),
         )
         try:
-            rc, _, stderr = await run_ffmpeg(cmd, timeout=1800.0)
+            rc, _, stderr = await run_ffmpeg(cmd, timeout=media_timeout_s(job.get("duration")))
             if rc != 0:
                 raise Exception(stderr.decode(errors="replace") if stderr else "ffmpeg audio export non-zero")
         except asyncio.TimeoutError:
@@ -1117,7 +1375,7 @@ async def dub_download(
     cmd += [output_path, "-y"]
 
     try:
-        rc, _, stderr = await run_ffmpeg(cmd, timeout=1800.0, job_id=job_id)
+        rc, _, stderr = await run_ffmpeg(cmd, timeout=media_timeout_s(job.get("duration")), job_id=job_id)
         if rc != 0:
             raise Exception(stderr.decode(errors="replace") if stderr else "ffmpeg mux non-zero")
     except asyncio.TimeoutError:
@@ -1747,7 +2005,7 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
         )
         from services.model_manager import _get_gpu_pool
         recognized, engine_id = await run_transcribe_guarded(
-            _get_gpu_pool(), _recognize, what="QC",
+            _get_gpu_pool(), _recognize, what="QC", audio_seconds=job.get("duration"),
         )
     except ASRTimeoutError as e:
         # Backend is alive; ASR just couldn't finish in time. 504, not 500/connection.

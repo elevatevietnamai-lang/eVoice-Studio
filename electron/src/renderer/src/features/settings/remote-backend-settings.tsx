@@ -97,7 +97,7 @@ export function RemoteBackendSettings({
       <SettingsRow
         id="remote-backend-url"
         title={t('settings.remote_backend_url')}
-        hint={t('settings.remote_backend_desc')}
+        help={t('settings.remote_backend_desc')}
       >
         <Input
           value={url}
@@ -117,7 +117,7 @@ export function RemoteBackendSettings({
       <SettingsRow
         id="remote-backend-key"
         title={t('settings.remote_backend_key')}
-        hint={t('settings.remote_backend_key_placeholder')}
+        help={t('settings.remote_backend_key_placeholder')}
       >
         <KeyRoundIcon aria-hidden="true" className="size-4 text-muted-foreground" />
         <Input

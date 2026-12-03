@@ -110,7 +110,7 @@ export function PermissionsSettings() {
           <SettingsRow
             id="permission-microphone"
             title={t('permissions.microphone')}
-            hint={t('permissions.microphone_why')}
+            description={t('permissions.microphone_why')}
           >
             <MicIcon aria-hidden="true" className="size-4 text-muted-foreground" />
             <PermissionBadge status={state.microphone} />
@@ -124,7 +124,7 @@ export function PermissionsSettings() {
             <SettingsRow
               id="permission-accessibility"
               title={t('permissions.accessibility')}
-              hint={t('permissions.accessibility_why')}
+              description={t('permissions.accessibility_why')}
             >
               <KeyboardIcon aria-hidden="true" className="size-4 text-muted-foreground" />
               <PermissionBadge status={state.accessibility} />

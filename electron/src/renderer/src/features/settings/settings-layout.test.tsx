@@ -1,22 +1,44 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Reveal } from '@/components/motion';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { SettingsRow } from './settings-layout';
+import { SettingsRow, SettingsSection } from './settings-layout';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { name?: string }) =>
+      options?.name ? `${key}:${options.name}` : key,
+  }),
+}));
 
 afterEach(cleanup);
+
+it('puts a row explanation behind a ? beside its title, outside the group name', () => {
+  render(
+    <SettingsSection title="Network" help="Why the network matters.">
+      <SettingsRow id="proxy" title="Proxy" help="Used for downloads." description="Connected">
+        <button type="button">Save</button>
+      </SettingsRow>
+    </SettingsSection>,
+  );
+  // The explanation waits behind the "?"; the status line stays visible.
+  expect(screen.queryByText('Used for downloads.')).toBeNull();
+  expect(screen.queryByText('Why the network matters.')).toBeNull();
+  expect(screen.getByText('Connected')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'common.help_for:Proxy' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'common.help_for:Network' })).toBeTruthy();
+  // The "?" is beside the headings, so the names stay the titles alone.
+  expect(screen.getByRole('group', { name: 'Proxy' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Network' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Proxy' })).toBeTruthy();
+});
 
 // jsdom has no layout, so these pin the class contract that keeps rows from collapsing
 // (DESIGN.md §8). The browser check is the pronunciation "Add entry" row at 960 px.
 function row(props: Partial<Parameters<typeof SettingsRow>[0]> = {}) {
   const { container } = render(
-    <TooltipProvider>
-      <SettingsRow id="row" title="Add entry" {...props}>
-        <input aria-label="term" />
-      </SettingsRow>
-    </TooltipProvider>,
+    <SettingsRow id="row" title="Add entry" {...props}>
+      <input aria-label="term" />
+    </SettingsRow>,
   );
   const label = container.querySelector('[data-slot="settings-row-label"]')!;
   const controls = container.querySelector('[data-slot="settings-row-controls"]')!;
@@ -44,13 +66,6 @@ it('keeps a stacked form row stacked at every width', () => {
 it('makes a card its own query container', () => {
   const { container } = row({ variant: 'card' });
   expect(container.querySelector('[data-slot="settings-row"]')!.className).toContain('@container');
-});
-
-it('puts helper text behind a "?" hint beside the title', () => {
-  row({ hint: 'Leave empty for Global.' });
-  const hint = screen.getByRole('button', { name: 'common.more_info' });
-  expect(hint).toHaveAccessibleDescription('Leave empty for Global.');
-  expect(screen.getByRole('heading', { name: 'Add entry' }).parentElement).toContainElement(hint);
 });
 
 it('lets a Reveal block shrink inside a flex or grid parent', () => {

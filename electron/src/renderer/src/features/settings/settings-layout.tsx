@@ -2,8 +2,8 @@
 // See electron/T3CODE-LICENSE.txt.
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { HelpHint } from '@/components/help-hint';
 import { cn } from '@/lib/utils';
-import { HelpHint } from '@/components/ui/help-hint';
 
 export function SettingsContent({
   children,
@@ -33,21 +33,27 @@ export function SettingsContent({
 
 export function SettingsSection({
   title,
+  help,
   children,
   icon: Icon,
   contentVariant = 'rows',
 }: {
   title: string;
+  /** What the section is for, behind a "?" beside its title (DESIGN.md). */
+  help?: ReactNode;
   children: ReactNode;
   icon?: LucideIcon;
   contentVariant?: 'rows' | 'cards';
 }) {
   return (
     <section className="min-w-0 space-y-2.5">
-      <h2 className="flex min-h-7 items-center gap-2 px-1 text-sm font-normal tracking-[-0.005em] text-foreground/80">
-        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
-        {title}
-      </h2>
+      <div className="flex min-h-7 items-center gap-1 px-1">
+        <h2 className="flex items-center gap-2 text-sm font-normal tracking-[-0.005em] text-foreground/80">
+          {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+          {title}
+        </h2>
+        {help && <HelpHint label={title}>{help}</HelpHint>}
+      </div>
       <div
         className={cn(
           contentVariant === 'rows'
@@ -67,7 +73,7 @@ export function SettingsRow({
   title,
   titleHidden = false,
   description,
-  hint,
+  help,
   children,
   variant = 'row',
   layout = 'inline',
@@ -77,15 +83,18 @@ export function SettingsRow({
   id: string;
   title: ReactNode;
   titleHidden?: boolean;
-  /** Text that must stay visible: metadata (a repo id), a state or a warning. */
+  /** Status, values and what the user agrees to: stays visible under the title. */
   description?: ReactNode;
-  /** Helper text that explains the setting; shown behind a "?" HelpHint beside the title. */
-  hint?: ReactNode;
+  /**
+   * What the setting does, behind a "?" beside the title (DESIGN.md). It sits next to the
+   * heading, not inside it, so the control group's accessible name stays the title alone.
+   */
+  help?: ReactNode;
   children: ReactNode;
   variant?: 'row' | 'card';
   /**
    * `inline` puts the controls beside the label once the pane is wide enough; `stacked` keeps
-   * them under it at every width. Use `stacked` for a form row of several fields.
+   * them under it at every width. Use `stacked` for a form row of several fields (DESIGN.md §8).
    */
   layout?: 'inline' | 'stacked';
   active?: boolean;
@@ -120,18 +129,28 @@ export function SettingsRow({
             inline && '@2xl:flex-[1_1_16rem] @2xl:min-w-48',
           )}
         >
-          <div className={cn('flex min-w-0 items-center gap-1', titleHidden && 'contents')}>
+          {help && !titleHidden ? (
+            <div className="flex min-w-0 items-center gap-1">
+              <h3
+                tabIndex={-1}
+                id={id}
+                className="min-h-5 min-w-0 text-sm font-medium tracking-[-0.005em]"
+              >
+                {title}
+              </h3>
+              <HelpHint label={typeof title === 'string' ? title : ''}>{help}</HelpHint>
+            </div>
+          ) : (
             <h3
               tabIndex={-1}
               id={id}
               className={
-                titleHidden ? 'sr-only' : 'min-h-5 min-w-0 text-sm font-medium tracking-[-0.005em]'
+                titleHidden ? 'sr-only' : 'min-h-5 text-sm font-medium tracking-[-0.005em]'
               }
             >
               {title}
             </h3>
-            {hint && <HelpHint>{hint}</HelpHint>}
-          </div>
+          )}
           {description && (
             <div
               className={cn(

@@ -56,7 +56,7 @@ export function ModelsDirectorySettings() {
       <SettingsRow
         id="models-directory"
         title={t('settings.storage_cat_hf_cache')}
-        hint={t('settings.storage_desc')}
+        help={t('settings.storage_desc')}
       >
         <code
           title={path}

@@ -123,7 +123,7 @@ export function ShortcutSettings() {
         <SettingsRow
           id="dictation-mode"
           title={t('voicePanel.mode_label')}
-          hint={t('voicePanel.mode_sub')}
+          help={t('voicePanel.mode_sub')}
         >
           {(['toggle', 'hold'] as const).map((value) => (
             <Button
@@ -141,7 +141,7 @@ export function ShortcutSettings() {
         <SettingsRow
           id="dictation-prompt"
           title={t('voicePanel.prompt_label')}
-          hint={t('voicePanel.prompt_sub')}
+          description={t('voicePanel.prompt_sub')}
         >
           <Textarea
             aria-labelledby="dictation-prompt"

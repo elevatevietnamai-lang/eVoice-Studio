@@ -201,7 +201,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-overview"
         title={t('pronunciation.title')}
-        hint={t('pronunciation.help')}
+        help={t('pronunciation.help')}
       >
         <Badge variant="secondary">{rows.length}</Badge>
       </SettingsRow>
@@ -265,7 +265,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-add"
         title={t('pronunciation.add')}
-        hint={t('pronunciation.lang_label')}
+        help={t('pronunciation.lang_label')}
         layout="stacked"
       >
         <Input
@@ -382,7 +382,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-backup"
         title={t('pronunciation.backup_title')}
-        hint={t('pronunciation.backup_hint')}
+        help={t('pronunciation.backup_hint')}
       >
         <Button variant="outline" disabled={busy} onClick={() => void exportEntries()}>
           <DownloadIcon />
@@ -405,26 +405,28 @@ export function PronunciationSettings() {
           }}
         />
       </SettingsRow>
-      {pendingImport && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
-          <p className="min-w-0 flex-1">
-            {t('pronunciation.import_replace_prompt', { count: rows.length })}
-          </p>
-          <Button disabled={busy} onClick={() => void importEntries(pendingImport, true)}>
-            {t('common.yes')}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => void importEntries(pendingImport, false)}
-          >
-            {t('common.no')}
-          </Button>
-          <Button variant="ghost" disabled={busy} onClick={() => setPendingImport(null)}>
-            {t('common.cancel')}
-          </Button>
-        </div>
-      )}
+      <Reveal>
+        {pendingImport && (
+          <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+            <p className="min-w-0 flex-1">
+              {t('pronunciation.import_replace_prompt', { count: rows.length })}
+            </p>
+            <Button disabled={busy} onClick={() => void importEntries(pendingImport, true)}>
+              {t('common.yes')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => void importEntries(pendingImport, false)}
+            >
+              {t('common.no')}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setPendingImport(null)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        )}
+      </Reveal>
       <Reveal>
         {notice && (
           <p role="status" className="px-4 py-3 text-sm text-muted-foreground">

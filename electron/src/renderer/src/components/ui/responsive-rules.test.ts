@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-// Source guards for DESIGN.md §8 (responsive layout) and §4 (help hints). jsdom cannot measure
+// Source guards for DESIGN.md §8 (responsive layout). jsdom cannot measure
 // layout, so the rules that keep text from collapsing or overflowing are checked in the source.
 const fs = (
   globalThis as unknown as {
@@ -37,34 +37,6 @@ it('never gives a text field a fixed width wider than a short number', () => {
         if (/^\d/.test(size) && Number(size) <= 28) continue;
         offenders.push(`${file}:${lineOf(text, match.index)} w-${size}`);
       }
-    }
-  }
-  expect(offenders).toEqual([]);
-});
-
-/** Visible on purpose: they explain what leaves the machine or warn about a restart. */
-const visibleDescriptions = new Set([
-  'account.features_desc',
-  'account.sync_desc',
-  'permissions.desc',
-  'sharing.ports_note',
-]);
-
-/**
- * Helper text that explains a setting belongs behind the "?" HelpHint (`hint=`), not in a
- * paragraph under the title. `description=` stays for metadata, state, warnings and errors.
- */
-it('puts settings helper text behind a hint', () => {
-  const offenders: string[] = [];
-  for (const { file, text } of sources) {
-    for (const match of text.matchAll(/description=\{t\('([\w.]+)'/g)) {
-      const key = match[1];
-      if (!/(_hint|_help|\.help|_desc|\.desc|_sub|_why|_note|_placeholder)$/.test(key)) continue;
-      if (visibleDescriptions.has(key)) continue;
-      // Only SettingsRow takes `hint`; dialogs keep their `description`.
-      const before = text.slice(Math.max(0, match.index - 400), match.index);
-      if (before.lastIndexOf('<SettingsRow') < before.lastIndexOf('<')) continue;
-      offenders.push(`${file}:${lineOf(text, match.index)} ${key}`);
     }
   }
   expect(offenders).toEqual([]);

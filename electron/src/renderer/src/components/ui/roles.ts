@@ -115,15 +115,6 @@ export const componentRoles: Record<string, ComponentSpec> = {
     motionNote: 'Border and ring colour over 200 ms on focus.',
     avoid: 'Do not use a placeholder as the only label.',
   },
-  'help-hint': {
-    role: 'hint',
-    use: 'The "?" button beside a label that holds its helper text; opens on hover, focus and click.',
-    tokens: ['--muted-foreground', '--foreground', '--popover', '--popover-foreground', '--ring'],
-    type: 'text-caption',
-    motion: 'enter-exit',
-    motionNote: 'Tooltip fade and scale from 97% over 200 ms; icon colour over 200 ms on hover.',
-    avoid: 'Never for warnings, errors or anything a person must see without asking.',
-  },
   kbd: {
     role: 'hint',
     use: 'Keyboard shortcut hint.',

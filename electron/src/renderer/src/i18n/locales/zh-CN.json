@@ -39,6 +39,7 @@
     "invalid": "无效音频采样"
   },
   "agentWorkspace": {
+    "model": "模型",
     "repair": "修复问题",
     "setup": "设置我的工作室",
     "new_chat": "新建对话",
@@ -56,7 +57,8 @@
     "send": "发送",
     "autopilot_hint": "自动执行会完成你请求的应用操作。Enter 发送，Shift+Enter 换行。",
     "plan_hint": "规划模式只检查应用状态，不做更改。",
-    "no_harness": "安装并登录 Codex、Claude Code、OpenCode 或 Pi 即可连接智能体。"
+    "plan_only_source": "Gemini 会读取源代码来规划修复，但不会编辑。要使用自动驾驶，请关闭源代码。",
+    "no_harness": "安装并登录 Codex、Claude Code、OpenCode、Gemini (Antigravity) 或 Pi 即可连接智能体。"
   },
   "siteBrowser": {
     "return_studio": "返回工作室",
@@ -553,6 +555,18 @@
     "opt_very_high_pitch": "极高音",
     "opt_whisper": "低语",
     "style_placeholder": "例如：低语",
+    "emotion": "情感",
+    "emotion_help": "描述这句话应有的感觉，或选一个起点。仅 IndexTTS2 会应用；强度决定声音表现得有多明显。",
+    "emotion_clear": "清除情感",
+    "emotion_presets_label": "情感预设",
+    "emotion_presets": {
+      "warm": "温暖",
+      "cheerful": "欢快",
+      "excited": "兴奋",
+      "calm": "平静",
+      "proud": "自豪",
+      "sad": "悲伤"
+    },
     "stop_playback": "停止播放",
     "describe_label": "描述你想要的声音",
     "describe_placeholder": "例如：中年男性，低音调，四川话",
@@ -880,7 +894,7 @@
     "agent_rerendering": "渲染修正后的线条...",
     "agent_cli_desc": "{{agent}} 会结合上下文翻译每个片段，并在测量语音后重写不符合时长的内容。",
     "choose_translation_agent": "选择翻译智能体",
-    "no_local_agents": "安装 Codex、Claude Code、OpenCode 或 Pi，以使用本地代理翻译。",
+    "no_local_agents": "安装 Codex、Claude Code、OpenCode、Gemini (Antigravity) 或 Pi，以使用本地代理翻译。",
     "agent_translation_complete": "{{agent}} 已完成片段翻译。",
     "loading_speech_model": "正在下载语音模型（仅首次运行）…"
   },
@@ -985,7 +999,9 @@
     "not_set": "未设置",
     "retry": "重试",
     "confirm": "确认",
-    "details": "详情"
+    "details": "详情",
+    "time_left": "剩余约 {{time}}",
+    "help_for": "说明：{{name}}"
   },
   "dubWorkspace": {
     "title": "配音",
@@ -1132,7 +1148,7 @@
     "reset_confirm_title": "重置 eVoice Studio？",
     "reset_confirm": "重置并重新加载",
     "reset_confirm_restart": "移除 {{size}} 并重启",
-    "reset_confirm_word": "DELETE",
+    "reset_confirm_word": "删除",
     "reset_type_to_confirm": "输入 {{word}} 以确认：",
     "reset_irreversible": "你的语音档案、项目和生成的音频将被永久删除。此操作无法撤销。",
     "reset_restart_note": "eVoice Studio 将重启引擎以完成操作。需要几秒钟。",
@@ -2016,6 +2032,8 @@
     "languages": "语言",
     "current_target": "当前目标（{{code}}）",
     "all_selected_dubs": "所有选中的配音（{{count}}）",
+    "subtitled_video": "视频 + 字幕",
+    "subtitled_note": "保留原始音频，并将翻译后的字幕烧录到视频中，无需配音。字幕显示在已移除的原字幕位置。",
     "subs_note": "字幕由片段文本直接生成 — 导出前如发现错别字请先编辑片段表。",
     "retime_note": "按片段重新调整视频时长需要在导出时对整个视频重新编码——在 CPU 上大约需要视频时长的 0.5–2 倍。",
     "pkg_clips_title": "逐片段剪辑 (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "你已退出登录。请登录以继续同步。",
     "sign_in_failed": "登录已取消或失败",
     "offline": "离线：更改将稍后同步",
-    "not_remembered": "系统密钥环不可用，因此 VoiceStudio 重启后你需要重新登录。",
+    "not_remembered": "系统密钥环不可用，因此 eVoice Studio 重启后你需要重新登录。",
     "menu_settings": "账户设置",
     "plan": "方案",
     "storage": "云存储",
@@ -2977,10 +2995,11 @@
     "connect": "连接"
   },
   "repairAgent": {
+    "launcherHint": "拖动以移动，或按 Alt + 方向键",
     "title": "询问 eVoice Studio Agent",
     "notInstalled": "未安装",
-    "noSource": "请打开可写的 VoiceStudio 源码检出目录，让智能体进行修复。",
-    "noneFound": "安装 Codex、Claude Code、OpenCode 或 Pi 以使用本地修复。",
+    "noSource": "请打开可写的 eVoice Studio 源码检出目录，让智能体进行修复。",
+    "noneFound": "安装 Codex、Claude Code、OpenCode、Gemini (Antigravity) 或 Pi 以使用本地修复。",
     "ready": "就绪",
     "placeholder": "出了什么问题？请添加操作步骤、可见错误或预期行为。",
     "prReady": "修复已完成。请检查更改，并在目标测试通过后提交 PR。",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "翻译风格提示词",
     "help": "描述语气、受众和改编方式，例如保留笑点、自然转换习语。随项目保存，用于翻译和时长调整。留空使用默认风格。"
+  },
+  "dubResearch": {
+    "button": "用 {{agent}} 研究视频",
+    "stop": "停止研究",
+    "running": "正在研究：读取字幕和画面，并在网上搜索…",
+    "consent": "会把字幕、文件名和视频中的 {{frames}} 帧画面发送到 {{agent}} 的云端模型，模型也可能搜索并打开网页。它写出的说明会替换上方文本（仍适用的备注会保留）；翻译前请先检查。",
+    "consent_audio": "会把字幕和文件名发送到 {{agent}} 的云端模型，模型也可能搜索并打开网页。它写出的说明会替换上方文本（仍适用的备注会保留）；翻译前请先检查。",
+    "done": "研究说明已生成，翻译前请先检查。",
+    "failed": "研究失败：{{error}}"
   },
   "dubActivity": {
     "output": "翻译结果",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "功能",
     "websiteTitle": "网站",
     "mcpHttpHint": "将任意 Streamable HTTP MCP 客户端指向此 URL。发送 {{header}} 请求头即可为该客户端指定专属声音。",
-    "mcpStdioHint": "对于仅支持 stdio 的客户端，请在 VoiceStudio 源码检出目录中运行随附的 shim。将 cwd 替换为你的检出路径。",
+    "mcpStdioHint": "对于仅支持 stdio 的客户端，请在 eVoice Studio 源码检出目录中运行随附的 shim。将 cwd 替换为你的检出路径。",
     "apiHint": "此后端上的 OpenAI 兼容端点。本地请求无需密钥；远程请求需要后端的 API 密钥。",
     "dockerHint": "正式版本请使用 :stable；:latest 是来自 main 的滚动预览版。请保存生成的 API 密钥：由于 Docker 隐藏了回环地址，应用会要求输入它。",
     "capability": {
@@ -3984,8 +4012,8 @@
     "remove_needs_read": "请先识别画面字幕，以确定字幕的准确位置。",
     "remove_done": "字幕已擦除。预览和导出现在将使用无字幕的纯净视频。",
     "restore": "使用原视频",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} 行",
+    "badge_read_other": "{{count}} 行",
     "badge_cleaned": "已擦除",
     "engine_line": "引擎就绪 · {{accel}}",
     "gpu_fallback": "GPU 加速未能启动，识别改在 CPU 上运行，速度会慢很多。请重新安装字幕引擎进行修复。",
@@ -4010,7 +4038,7 @@
     "lyrics": "歌词",
     "lyrics_placeholder": "[Verse]\n在此输入歌词",
     "duration": "时长",
-    "duration_value": "{{seconds}} s",
+    "duration_value": "{{seconds}} 秒",
     "bpm": "速度（BPM，可选）",
     "bpm_hint": "自动",
     "generate": "生成音乐",
@@ -4542,7 +4570,7 @@
     "timeline_preview_note": "预览为近似效果，渲染出的视频才准确。",
     "scene_title": "自定义 HTML 场景",
     "scene_intro": "为标题或整个镜头编写 HTML、CSS 和 JavaScript。场景在沙盒中离线运行，无法联网，也无法访问你的文件。",
-    "scene_desktop_only": "自定义场景需在 VoiceStudio 桌面应用中运行。",
+    "scene_desktop_only": "自定义场景需在 eVoice Studio 桌面应用中运行。",
     "scene_pick": "场景",
     "scene_group_builtin": "内置",
     "scene_group_saved": "已保存",

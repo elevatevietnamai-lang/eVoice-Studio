@@ -39,6 +39,7 @@
     "invalid": "Ogiltiga ljudsamplingar"
   },
   "agentWorkspace": {
+    "model": "Modell",
     "repair": "Åtgärda ett problem",
     "setup": "Konfigurera min studio",
     "new_chat": "Ny chatt",
@@ -56,7 +57,8 @@
     "send": "Skicka",
     "autopilot_hint": "Autopilot utför begärda åtgärder. Enter skickar; Skift+Enter ger en ny rad.",
     "plan_hint": "Planera granskar appens tillstånd utan att ändra det.",
-    "no_harness": "Installera och logga in i Codex, Claude Code, OpenCode eller Pi för att ansluta en agent."
+    "plan_only_source": "Gemini läser källkoden för att planera en rättning men redigerar den inte. Stäng av källkoden för Autopilot.",
+    "no_harness": "Installera och logga in i Codex, Claude Code, OpenCode, Gemini (Antigravity) eller Pi för att ansluta en agent."
   },
   "siteBrowser": {
     "return_studio": "Tillbaka till studion",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "mycket hög tonhöjd",
     "opt_whisper": "viska",
     "style_placeholder": "t.ex. viska",
+    "emotion": "Känsla",
+    "emotion_help": "Beskriv hur repliken ska kännas eller välj en utgångspunkt. Bara IndexTTS2 använder den; styrkan avgör hur tydligt rösten visar den.",
+    "emotion_clear": "Rensa känsla",
+    "emotion_presets_label": "Förvalda känslor",
+    "emotion_presets": {
+      "warm": "Varm",
+      "cheerful": "Glad",
+      "excited": "Entusiastisk",
+      "calm": "Lugn",
+      "proud": "Stolt",
+      "sad": "Ledsen"
+    },
     "stop_playback": "Stoppa uppspelning",
     "describe_label": "Beskriv din röst",
     "describe_placeholder": "t.ex. a warm elderly British storyteller, slightly raspy",
@@ -867,7 +881,7 @@
     "agent_rerendering": "Återger korrigerade linjer...",
     "agent_cli_desc": "{{agent}} översätter varje segment i sitt sammanhang och skriver om tidsavvikelser efter uppmätt tal.",
     "choose_translation_agent": "Välj översättningsagent",
-    "no_local_agents": "Installera Codex, Claude Code, OpenCode eller Pi för att översätta med en lokal agent.",
+    "no_local_agents": "Installera Codex, Claude Code, OpenCode, Gemini (Antigravity) eller Pi för att översätta med en lokal agent.",
     "agent_translation_complete": "{{agent}} har översatt segmenten.",
     "loading_speech_model": "Laddar ner talmodeller (bara första gången)…"
   },
@@ -972,7 +986,9 @@
     "retry": "Försök igen",
     "confirm": "Bekräfta",
     "details": "Detaljer",
-    "unknown": "okänd"
+    "unknown": "okänd",
+    "time_left": "~{{time}} kvar",
+    "help_for": "Om: {{name}}"
   },
   "dubWorkspace": {
     "title": "Dubbning",
@@ -1500,7 +1516,7 @@
     "submit_failed": "Det gick inte att öppna inskickningsformuläret.",
     "submit_preset": "Skicka in en förinställning",
     "submit_voice": "Skicka in en röst",
-    "zone_community": "Community",
+    "zone_community": "Gemenskap",
     "import_persona": "Importera ett .ovsvoice persona-paket",
     "persona_imported": "Importerade \"{{name}}\"{{unverified}}.",
     "persona_unverified_suffix": "(overifierad)",
@@ -2016,6 +2032,8 @@
     "languages": "Språk",
     "current_target": "Nuvarande mål ({{code}})",
     "all_selected_dubs": "Alla valda dubbar ({{count}})",
+    "subtitled_video": "Video + undertexter",
+    "subtitled_note": "Behåller originalljudet och bränner in de översatta undertexterna i videon — ingen dubbning behövs. Raderna hamnar där de borttagna undertexterna fanns.",
     "subs_note": "Undertexter genereras från segmenttexten i befintligt skick – redigera segmenttabellen innan du exporterar om du upptäckt stavfel.",
     "retime_note": "Omtajming av video per segment kodar om hela videon vid export — räkna med ungefär 0,5–2× videons längd på CPU.",
     "pkg_clips_title": "Klipp per segment (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "Du loggades ut. Logga in för att fortsätta synka.",
     "sign_in_failed": "Inloggningen avbröts eller misslyckades",
     "offline": "Offline: ändringar synkas senare",
-    "not_remembered": "Systemets nyckelring är inte tillgänglig, så du behöver logga in igen när VoiceStudio har startats om.",
+    "not_remembered": "Systemets nyckelring är inte tillgänglig, så du behöver logga in igen när eVoice Studio har startats om.",
     "menu_settings": "Kontoinställningar",
     "plan": "Abonnemang",
     "storage": "Molnlagring",
@@ -2693,7 +2711,7 @@
     "search_placeholder": "Sök text...",
     "all_speakers": "Alla högtalare",
     "select_all_title": "Välj alla filtrerade",
-    "sel_count": "{{count}} sel",
+    "sel_count": "{{count}} valda",
     "select_title": "Välj segment (skift+klicka för intervall)",
     "sync_title": "Genererat ljud är {{pct}}% av originalets längd",
     "sync_label": "Synkronisera: {{pct}}%",
@@ -2973,14 +2991,15 @@
     "copy_link": "Kopiera länk",
     "open_in_browser": "Öppna i webbläsaren",
     "qr_alt": "QR för {{ip}}",
-    "pin": "PIN:",
+    "pin": "PIN-kod:",
     "connect": "Anslut"
   },
   "repairAgent": {
+    "launcherHint": "Dra för att flytta, eller Alt + piltangenter",
     "title": "Fråga eVoice Studio Agent",
     "notInstalled": "Inte installerad",
-    "noSource": "Öppna en skrivbar VoiceStudio källcheck för att låta en agent reparera den.",
-    "noneFound": "Installera Codex, Claude Code, OpenCode eller Pi för att använda lokal reparation.",
+    "noSource": "Öppna en skrivbar eVoice Studio källcheck för att låta en agent reparera den.",
+    "noneFound": "Installera Codex, Claude Code, OpenCode, Gemini (Antigravity) eller Pi för att använda lokal reparation.",
     "ready": "Redo",
     "placeholder": "Vad gick fel? Lägg till steg, synliga fel eller förväntat beteende.",
     "prReady": "Fixning klar. Se över ändringarna och föreslå en PR när de målinriktade testerna passerar.",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "Instruktioner för översättningsstil",
     "help": "Beskriv ton, målgrupp och anpassning, till exempel bevara skämt och översätta idiom naturligt. Sparas i projektet för översättning och tidsanpassning. Lämna tomt för standardstilen."
+  },
+  "dubResearch": {
+    "button": "Undersök videon med {{agent}}",
+    "stop": "Stoppa undersökningen",
+    "running": "Undersöker: läser transkriptet och bildrutorna, söker på webben…",
+    "consent": "Skickar transkriptet, filnamnet och {{frames}} bildrutor från videon till {{agent}}s molnmodell, som även kan söka och öppna webbsidor. Underlaget den skriver ersätter texten ovan (dina anteckningar behålls där de fortfarande gäller); granska det innan du översätter.",
+    "consent_audio": "Skickar transkriptet och filnamnet till {{agent}}s molnmodell, som även kan söka och öppna webbsidor. Underlaget den skriver ersätter texten ovan (dina anteckningar behålls där de fortfarande gäller); granska det innan du översätter.",
+    "done": "Underlaget är klart. Granska det innan du översätter.",
+    "failed": "Undersökningen misslyckades: {{error}}"
   },
   "dubActivity": {
     "output": "Översättningar",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "Funktioner",
     "websiteTitle": "Webbplats",
     "mcpHttpHint": "Peka valfri Streamable HTTP MCP-klient mot den här URL:en. Skicka headern {{header}} för att ge klienten en egen röst.",
-    "mcpStdioHint": "För klienter som bara talar stdio: kör den medföljande shimmen från en utcheckning av VoiceStudios källkod. Ersätt cwd med sökvägen till din utcheckning.",
+    "mcpStdioHint": "För klienter som bara talar stdio: kör den medföljande shimmen från en utcheckning av eVoice Studios källkod. Ersätt cwd med sökvägen till din utcheckning.",
     "apiHint": "OpenAI-kompatibla slutpunkter på den här backenden. Lokala anrop behöver ingen nyckel; fjärranrop behöver backendens API-nyckel.",
     "dockerHint": "Använd :stable för releaser; :latest är den löpande förhandsversionen från main. Spara den genererade API-nyckeln: appen frågar efter den eftersom Docker döljer loopback-adressen.",
     "capability": {
@@ -3353,7 +3381,7 @@
     "total": "Totalt",
     "commercial_title": "Applicens",
     "commercial_body": "Vår licens omfattar koden i VoiceStudio. Rättigheter till modeller och genererat innehåll beror på de valda modellerna och deras villkor.",
-    "plan_enterprise": "Enterprise",
+    "plan_enterprise": "Företag",
     "enterprise_price": "Anpassat",
     "usd_price": "{{amount, currency(currency: USD; maximumFractionDigits: 0)}}",
     "for_teams": "för team",
@@ -3965,8 +3993,8 @@
     "top_edge": "Överkant",
     "bottom_edge": "Underkant",
     "scan_rate": "Skannade bildrutor per sekund",
-    "scan_rate_value_one": "{{count}} per second",
-    "scan_rate_value_other": "{{count}} per second",
+    "scan_rate_value_one": "{{count}} per sekund",
+    "scan_rate_value_other": "{{count}} per sekund",
     "read": "Läs inbrända undertexter",
     "read_again": "Läs undertexter igen",
     "read_help": "Ersätter transkriptionen med undertexterna som visas i bilden, synkade till bildrutan. Höj skanningsfrekvensen för mycket korta rader.",
@@ -3984,8 +4012,8 @@
     "remove_needs_read": "Läs in de inbrända undertexterna först så att deras exakta positioner är kända.",
     "remove_done": "Undertexter borttagna. Förhandsgranskning och exporter använder nu den rena videon.",
     "restore": "Använd originalvideo",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} rad",
+    "badge_read_other": "{{count}} rader",
     "badge_cleaned": "Borttagna",
     "engine_line": "Motor redo · {{accel}}",
     "gpu_fallback": "GPU-accelerationen startade inte, så läsningen körs på processorn och går mycket långsammare. Installera undertextmotorn igen för att åtgärda det.",
@@ -4542,7 +4570,7 @@
     "timeline_preview_note": "Förhandsvisningen är ungefärlig; den renderade videon är exakt.",
     "scene_title": "Egna HTML-scener",
     "scene_intro": "Skriv HTML, CSS och JavaScript för en titel eller en hel scen. Scener körs offline i en sandlåda, utan nätverk och utan åtkomst till dina filer.",
-    "scene_desktop_only": "Egna scener körs i VoiceStudios skrivbordsapp.",
+    "scene_desktop_only": "Egna scener körs i eVoice Studios skrivbordsapp.",
     "scene_pick": "Scen",
     "scene_group_builtin": "Inbyggda",
     "scene_group_saved": "Sparade",

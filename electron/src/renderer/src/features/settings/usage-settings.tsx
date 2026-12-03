@@ -90,14 +90,14 @@ export function UsageSettings() {
 
   return (
     <SettingsSection icon={BarChart3Icon} title={t('settings.usage')}>
-      <SettingsRow id="usage-overview" title={t('settings.usage')} hint={t('settings.usage_desc')}>
+      <SettingsRow id="usage-overview" title={t('settings.usage')} help={t('settings.usage_desc')}>
         <ShieldCheckIcon aria-hidden="true" className="size-4 text-emerald-500" />
       </SettingsRow>
       {backend.remote ? (
         <SettingsRow
           id="usage-local-backend"
           title={t('settings.remote_backend_title')}
-          hint={t('settings.remote_backend_desc')}
+          help={t('settings.remote_backend_desc')}
         >
           <Button
             size="sm"
