@@ -2625,7 +2625,12 @@
     "drift_late": "I sottotitoli iniziano {{seconds}} s dopo il parlato",
     "drift_scale": "I sottotitoli si sfasano col tempo (circa {{percent}}%), di solito per un frame rate diverso",
     "drift_fix": "Correggi sincronia",
-    "drift_dismiss": "Ignora"
+    "drift_dismiss": "Ignora",
+    "ruler": "Righello temporale — trascina per scorrere",
+    "track_subtitles": "Sottotitoli",
+    "track_source": "Voce originale",
+    "track_hide": "Nascondi traccia {{track}}",
+    "track_show": "Mostra traccia {{track}}"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

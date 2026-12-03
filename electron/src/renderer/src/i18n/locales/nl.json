@@ -2623,7 +2623,12 @@
     "drift_late": "Ondertitels beginnen {{seconds}} s na de spraak",
     "drift_scale": "Ondertitels lopen in de loop van de tijd uit de pas (ongeveer {{percent}}%), meestal door een andere framerate",
     "drift_fix": "Timing herstellen",
-    "drift_dismiss": "Negeren"
+    "drift_dismiss": "Negeren",
+    "ruler": "Tijdliniaal — sleep om te scrubben",
+    "track_subtitles": "Ondertitels",
+    "track_source": "Originele stem",
+    "track_hide": "Spoor {{track}} verbergen",
+    "track_show": "Spoor {{track}} tonen"
   },
   "sharing": {
     "title": "Delen en externe toegang",

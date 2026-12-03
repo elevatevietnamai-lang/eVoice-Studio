@@ -2623,7 +2623,12 @@
     "drift_late": "字幕が音声より {{seconds}} 秒遅れて始まります",
     "drift_scale": "字幕が時間とともにずれていきます（約 {{percent}}%）。多くはフレームレートの違いが原因です",
     "drift_fix": "タイミングを修正",
-    "drift_dismiss": "閉じる"
+    "drift_dismiss": "閉じる",
+    "ruler": "タイムルーラー — ドラッグでシーク",
+    "track_subtitles": "字幕",
+    "track_source": "元の音声",
+    "track_hide": "{{track}}トラックを隠す",
+    "track_show": "{{track}}トラックを表示"
   },
   "sharing": {
     "title": "共有とリモートアクセス",

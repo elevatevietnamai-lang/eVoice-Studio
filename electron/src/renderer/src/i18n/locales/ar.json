@@ -2631,7 +2631,12 @@
     "drift_late": "تبدأ الترجمة بعد الكلام بـ {{seconds}} ث",
     "drift_scale": "تنحرف الترجمة تدريجيًا عن الكلام (نحو {{percent}}%)، غالبًا بسبب اختلاف معدل الإطارات",
     "drift_fix": "إصلاح التوقيت",
-    "drift_dismiss": "تجاهل"
+    "drift_dismiss": "تجاهل",
+    "ruler": "مسطرة الوقت — اسحب للتنقل",
+    "track_subtitles": "الترجمة",
+    "track_source": "الصوت الأصلي",
+    "track_hide": "إخفاء مسار {{track}}",
+    "track_show": "إظهار مسار {{track}}"
   },
   "sharing": {
     "title": "المشاركة والوصول عن بعد",

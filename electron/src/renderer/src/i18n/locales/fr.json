@@ -2625,7 +2625,12 @@
     "drift_late": "Les sous-titres commencent {{seconds}} s après la voix",
     "drift_scale": "Les sous-titres se décalent au fil du temps (environ {{percent}} %), souvent une fréquence d’images différente",
     "drift_fix": "Corriger la synchro",
-    "drift_dismiss": "Ignorer"
+    "drift_dismiss": "Ignorer",
+    "ruler": "Règle temporelle — faites glisser pour naviguer",
+    "track_subtitles": "Sous-titres",
+    "track_source": "Voix originale",
+    "track_hide": "Masquer la piste {{track}}",
+    "track_show": "Afficher la piste {{track}}"
   },
   "sharing": {
     "title": "Partage et accès à distance",

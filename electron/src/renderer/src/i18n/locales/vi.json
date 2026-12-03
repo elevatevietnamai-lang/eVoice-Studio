@@ -2623,7 +2623,12 @@
     "drift_late": "Phụ đề hiện muộn hơn giọng nói {{seconds}} giây",
     "drift_scale": "Phụ đề trôi lệch dần theo thời gian (khoảng {{percent}}%), thường do sai tốc độ khung hình",
     "drift_fix": "Sửa thời gian",
-    "drift_dismiss": "Bỏ qua"
+    "drift_dismiss": "Bỏ qua",
+    "ruler": "Thước thời gian — kéo để tua",
+    "track_subtitles": "Phụ đề",
+    "track_source": "Giọng gốc",
+    "track_hide": "Ẩn làn {{track}}",
+    "track_show": "Hiện làn {{track}}"
   },
   "sharing": {
     "title": "Chia sẻ & truy cập từ xa",

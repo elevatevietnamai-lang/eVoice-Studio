@@ -24,6 +24,7 @@ metadata and the backend fallback mirror it.
 - Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them (#107)
 - Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step (#107)
 - Importing a subtitle file says how many lines have timing problems (#109)
+- Dubbing timeline is a multi-track workspace: a time ruler you drag to scrub, one playhead across the Subtitles and Original voice tracks, zoom in pixels per second with Ctrl/⌘ + wheel around the pointer, hideable tracks, and only the lines in view drawn so long jobs stay smooth (#110)
 
 ### Docs
 - The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)

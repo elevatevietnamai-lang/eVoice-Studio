@@ -2625,7 +2625,12 @@
     "drift_late": "As legendas começam {{seconds}} s depois da fala",
     "drift_scale": "As legendas se desalinham com o tempo (cerca de {{percent}}%), geralmente por taxa de quadros diferente",
     "drift_fix": "Corrigir sincronia",
-    "drift_dismiss": "Dispensar"
+    "drift_dismiss": "Dispensar",
+    "ruler": "Régua de tempo — arraste para navegar",
+    "track_subtitles": "Legendas",
+    "track_source": "Voz original",
+    "track_hide": "Ocultar faixa {{track}}",
+    "track_show": "Mostrar faixa {{track}}"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

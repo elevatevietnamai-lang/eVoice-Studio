@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubTimeline } from './dub-timeline';
 import { shiftScaleDubSegments } from './dub-session';
+import { resetTimelineView } from './timeline/timeline-view';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./dub-session', () => ({
   deleteDubSegment: vi.fn(),
@@ -25,6 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetTimelineView();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -41,13 +43,14 @@ it('keeps short segments proportional on long recordings and offers zoom', () =>
       onSelect={vi.fn()}
     />,
   );
+  // Fit mode: the 1000 px fallback viewport holds all 1980 s.
   const options = screen.getAllByRole('option');
-  expect(parseFloat(options[0].style.width)).toBeCloseTo(100 / 1980, 4);
+  expect(parseFloat(options[0].style.width)).toBeCloseTo(1000 / 1980, 4);
   expect(parseFloat(options[0].style.width)).toBeLessThan(parseFloat(options[1].style.left));
   fireEvent.click(screen.getByRole('button', { name: 'trimmer.zoom_in' }));
-  expect(screen.getByRole('listbox').style.width).toBe('200%');
+  expect(parseFloat(screen.getByRole('listbox').style.width)).toBeCloseTo(2000, 3);
   fireEvent.click(screen.getByRole('button', { name: 'trimmer.fit_all' }));
-  expect(screen.getByRole('listbox').style.width).toBe('100%');
+  expect(parseFloat(screen.getByRole('listbox').style.width)).toBeCloseTo(1000, 3);
 });
 
 it('marks timing problems and steps through them', () => {

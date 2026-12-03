@@ -2697,7 +2697,12 @@
     "drift_late": "Subtitles start {{seconds}} s after the speech",
     "drift_scale": "Subtitles drift out of sync over time (about {{percent}}%), usually a frame-rate mismatch",
     "drift_fix": "Fix timing",
-    "drift_dismiss": "Dismiss"
+    "drift_dismiss": "Dismiss",
+    "ruler": "Time ruler — drag to scrub",
+    "track_subtitles": "Subtitles",
+    "track_source": "Original voice",
+    "track_hide": "Hide {{track}} track",
+    "track_show": "Show {{track}} track"
   },
   "sharing": {
     "title": "Sharing & Remote Access",
