@@ -100,8 +100,6 @@ it('reveals every user-driven disclosure, whatever its state type or element', (
     'components/setup-recovery.tsx: opened',
     // A side column of the workflow grid, not a block in the flow; it swaps with the inspector.
     'features/workflows/workflows-page.tsx: runnerOpen',
-    // Removed when the dub project list moves to the Projects page; not worth reworking first.
-    'features/dub/dub-projects.tsx: confirmation',
   ]);
   const disclosure = /^(open|opened|\w*Open|expanded\w*|\w*Expanded|confirm\w*|pending\w*)$/;
   const offenders: string[] = [];
