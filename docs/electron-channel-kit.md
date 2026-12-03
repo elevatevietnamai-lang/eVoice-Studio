@@ -73,7 +73,7 @@ started or contacted, and every other feature works.
 
 | Source | Where the prompt and references go | How it runs |
 |---|---|---|
-| Codex CLI | OpenAI, through the account signed in to the user's Codex CLI | `codex exec --skip-git-repo-check -s workspace-write --ephemeral -C <fresh temp folder> - [-i refs…]`, prompt on stdin; the image is read from that folder |
+| Codex CLI | OpenAI, through the account signed in to the user's Codex CLI | `codex exec --skip-git-repo-check -s workspace-write --ephemeral -C <fresh temp folder> - [-i refs…]`, prompt on stdin; Codex's image tool saves under `$CODEX_HOME/generated_images/<thread id>/` (the thread id comes from the run's own output), and an image written to the work folder is also accepted |
 | Antigravity CLI (`agy`) | Google, through the account signed in to the user's `agy` | `agy --mode accept-edits --input-format stream-json --output-format stream-json -p=` in a fresh temp folder; the `conversation_id` from its output picks `~/.gemini/antigravity-cli/brain/<id>/`, which is polled for up to 5 minutes because the first run can exit before the image is written |
 | ComfyUI | The user's ComfyUI at `127.0.0.1:8188` (loopback, or a network in `OMNIVOICE_TRUSTED_NETWORKS`) | An API-format workflow with `{{prompt}}` (and optionally `{{seed}}`) placeholders |
 | OpenAI-style API | The base URL the user enters (HTTPS, or HTTP on loopback), with the user's key | `/images/generations`, or `/images/edits` with references; the key is stored encrypted and never returned |

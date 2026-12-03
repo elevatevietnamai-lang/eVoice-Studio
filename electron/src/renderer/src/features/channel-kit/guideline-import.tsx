@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Reveal } from '@/components/motion';
 import { FileTextIcon, LoaderCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -132,7 +133,7 @@ export function GuidelineImport({ kit, onApply }: { kit: KitBody; onApply: (kit:
   const canRead = file && (image || provider?.ready) && !busy;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-(--card-radius) border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <FileTextIcon className="size-4 text-muted-foreground" />
         <span className="text-sm font-semibold">{t('channelKit.guideline_title')}</span>
@@ -155,69 +156,77 @@ export function GuidelineImport({ kit, onApply }: { kit: KitBody; onApply: (kit:
         </Button>
         {file && <span className="truncate text-sm">{file.name}</span>}
       </div>
-      {file && (
-        <p className="text-xs text-muted-foreground" role="status">
-          {image
-            ? t('channelKit.guideline_local')
-            : provider === null
-              ? t('channelKit.guideline_checking')
-              : provider.ready
-                ? t(provider.local ? 'channelKit.guideline_send_local' : 'channelKit.guideline_send_remote', {
-                    name: provider.display_name ?? provider.provider_id ?? '',
-                  })
-                : t(`channelKit.guideline_error_${provider.reason ?? 'disabled'}`)}
-        </p>
-      )}
-      {file && (
-        <Button type="button" size="sm" className="self-start" disabled={!canRead} onClick={() => void read()}>
-          {busy && <LoaderCircleIcon className="animate-spin" />}
-          {busy ? t('channelKit.guideline_reading') : t('channelKit.guideline_read')}
-        </Button>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
-      {draft && present(draft).length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <p className="text-xs text-muted-foreground">{t('channelKit.guideline_review')}</p>
-          {present(draft).map((section) => (
-            <label key={section} className="flex items-start gap-2 text-sm">
-              <Checkbox
-                checked={chosen.has(section)}
-                onCheckedChange={(on) => {
-                  const next = new Set(chosen);
-                  if (on) next.add(section);
-                  else next.delete(section);
-                  setChosen(next);
-                }}
-              />
-              <span>
-                <span className="font-medium">
-                  {section === 'basics' ? t('channelKit.name') : t(`channelKit.section_${section}`)}
-                </span>
-                <span className="ml-2 line-clamp-2 text-xs break-all text-muted-foreground">
-                  {summarize(section === 'basics' ? { name: draft.name, description: draft.description } : draft[section])}
-                </span>
-              </span>
-            </label>
-          ))}
-          <Button
-            type="button"
-            size="sm"
-            className="self-start"
-            disabled={chosen.size === 0}
-            onClick={() => {
-              onApply(applyDraft(kit, draft, chosen));
-              setDraft(null);
-              setFile(null);
-            }}
-          >
-            {t('channelKit.guideline_apply')}
+      <Reveal>
+        {file && (
+          <p className="text-xs text-muted-foreground" role="status">
+            {image
+              ? t('channelKit.guideline_local')
+              : provider === null
+                ? t('channelKit.guideline_checking')
+                : provider.ready
+                  ? t(provider.local ? 'channelKit.guideline_send_local' : 'channelKit.guideline_send_remote', {
+                      name: provider.display_name ?? provider.provider_id ?? '',
+                    })
+                  : t(`channelKit.guideline_error_${provider.reason ?? 'disabled'}`)}
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {file && (
+          <Button type="button" size="sm" className="self-start" disabled={!canRead} onClick={() => void read()}>
+            {busy && <LoaderCircleIcon className="animate-spin" />}
+            {busy ? t('channelKit.guideline_reading') : t('channelKit.guideline_read')}
           </Button>
-        </div>
-      )}
+        )}
+      </Reveal>
+      <Reveal>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {draft && present(draft).length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">{t('channelKit.guideline_review')}</p>
+            {present(draft).map((section) => (
+              <label key={section} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={chosen.has(section)}
+                  onCheckedChange={(on) => {
+                    const next = new Set(chosen);
+                    if (on) next.add(section);
+                    else next.delete(section);
+                    setChosen(next);
+                  }}
+                />
+                <span>
+                  <span className="font-medium">
+                    {section === 'basics' ? t('channelKit.name') : t(`channelKit.section_${section}`)}
+                  </span>
+                  <span className="ml-2 line-clamp-2 text-xs break-all text-muted-foreground">
+                    {summarize(section === 'basics' ? { name: draft.name, description: draft.description } : draft[section])}
+                  </span>
+                </span>
+              </label>
+            ))}
+            <Button
+              type="button"
+              size="sm"
+              className="self-start"
+              disabled={chosen.size === 0}
+              onClick={() => {
+                onApply(applyDraft(kit, draft, chosen));
+                setDraft(null);
+                setFile(null);
+              }}
+            >
+              {t('channelKit.guideline_apply')}
+            </Button>
+          </div>
+        )}
+      </Reveal>
     </div>
   );
 }

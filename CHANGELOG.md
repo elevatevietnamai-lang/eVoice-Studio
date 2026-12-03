@@ -8,6 +8,23 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- New Channel page keeps each brand's look, voice and rules in one Channel Kit
+- Make illustrations in your Kit's style with your own Codex, Antigravity, ComfyUI or image API (off by default)
+
+### Added
+
+- Channel Kit: logos, colours, fonts, motion, brand voice, characters, tone, products, formats, captions and legal lines, stored on this computer (#PR)
+- Share a Channel Kit as an `.evkit` file; importing checks every file and gives it new ids (#PR)
+- Read a brand guideline (PDF, Markdown, text) into a draft Kit with your LLM provider and keep the sections you choose (#PR)
+- Local brand check: off-Kit colours and fonts, logo clear space, text under platform buttons, missing CTA, disclaimer or AI label, non-brand voice (#PR)
+- Settings → Image sources: see the exact prompt and destination, then save the result to the media library labelled as an AI image (#PR)
+
+### Docs
+
+- `docs/electron-channel-kit.md` covers the Channel Kit, `.evkit`, the brand check, image sources and their API (#PR)
+
 ## [0.5.7-beta.12] — 2026-11-22
 
 The app looks calmer: hover labels on the menu, title bar and buttons are frosted glass in every

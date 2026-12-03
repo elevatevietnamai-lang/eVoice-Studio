@@ -33,7 +33,7 @@ export type KitSection = (typeof KIT_SECTIONS)[number];
 function Section({ id, children }: { id: KitSection; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <details open={id === 'identity'} className="group rounded-xl border border-border bg-card">
+    <details open={id === 'identity'} className="group rounded-(--card-radius) border border-border bg-card">
       <summary className="cursor-pointer list-none px-4 py-3 select-none">
         <span className="text-sm font-semibold">{t(`channelKit.section_${id}`)}</span>
         <span className="ml-2 text-xs text-muted-foreground">{t(`channelKit.section_${id}_hint`)}</span>

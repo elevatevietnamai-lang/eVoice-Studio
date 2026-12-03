@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Reveal } from '@/components/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -81,75 +82,89 @@ export function ImageSourceSettings() {
           }}
         />
       </SettingsRow>
-      {active !== 'off' && (
-        <div className="px-4 pb-2 text-sm">
-          <p className="text-muted-foreground">{t(`imageSources.explain_${active}`, { token: PROMPT_TOKEN })}</p>
-          {current && !current.available && (
-            <p role="alert" className="mt-1 text-destructive">
-              {imageErrorText(t, current.detail || 'unavailable')}
-            </p>
-          )}
-          {current?.available && (
-            <p role="status" className="mt-1 text-muted-foreground">
-              {t(current.local ? 'imageSources.ready_local' : 'imageSources.ready_remote', {
-                destination: current.destination,
-              })}
-            </p>
-          )}
-        </div>
-      )}
-      {active === 'comfyui' && (
-        <form
-          className="flex flex-col gap-2 px-4 pb-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save({ active, comfyui_url: comfyUrl, comfyui_workflow: workflow });
-          }}
-        >
-          <Input aria-label={t('imageSources.comfyui_url')} value={comfyUrl} spellCheck={false}
-            onChange={(e) => setComfyUrl(e.target.value)} />
-          <Textarea aria-label={t('imageSources.comfyui_workflow')} rows={5} value={workflow}
-            placeholder={t('imageSources.comfyui_workflow_hint', { token: PROMPT_TOKEN })} className="font-mono text-xs"
-            onChange={(e) => setWorkflow(e.target.value)} />
-          <Button type="submit" size="sm" className="self-start" disabled={busy}>
-            {t('common.save')}
-          </Button>
-        </form>
-      )}
-      {active === 'openai' && (
-        <form
-          className="flex flex-col gap-2 px-4 pb-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save({ active, openai_base_url: baseUrl, openai_model: model, ...(key ? { openai_key: key } : {}) });
-          }}
-        >
-          <Input aria-label={t('imageSources.openai_base_url')} value={baseUrl} spellCheck={false}
-            onChange={(e) => setBaseUrl(e.target.value)} />
-          <Input aria-label={t('imageSources.openai_model')} value={model} spellCheck={false}
-            onChange={(e) => setModel(e.target.value)} />
-          <Input aria-label={t('imageSources.openai_key')} type="password" autoComplete="off" value={key}
-            placeholder={query.data?.settings.openai_key_set ? t('imageSources.key_saved') : t('imageSources.openai_key')}
-            onChange={(e) => setKey(e.target.value)} />
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={busy}>
+      <Reveal>
+        {active !== 'off' && (
+          <div className="px-4 pb-2 text-sm">
+            <p className="text-muted-foreground">{t(`imageSources.explain_${active}`, { token: PROMPT_TOKEN })}</p>
+          <Reveal>
+            {current && !current.available && (
+              <p role="alert" className="mt-1 text-destructive">
+                {imageErrorText(t, current.detail || 'unavailable')}
+              </p>
+            )}
+          </Reveal>
+          <Reveal>
+            {current?.available && (
+              <p role="status" className="mt-1 text-muted-foreground">
+                {t(current.local ? 'imageSources.ready_local' : 'imageSources.ready_remote', {
+                  destination: current.destination,
+                })}
+              </p>
+            )}
+          </Reveal>
+          </div>
+        )}
+      </Reveal>
+      <Reveal>
+        {active === 'comfyui' && (
+          <form
+            className="flex flex-col gap-2 px-4 pb-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save({ active, comfyui_url: comfyUrl, comfyui_workflow: workflow });
+            }}
+          >
+            <Input aria-label={t('imageSources.comfyui_url')} value={comfyUrl} spellCheck={false}
+              onChange={(e) => setComfyUrl(e.target.value)} />
+            <Textarea aria-label={t('imageSources.comfyui_workflow')} rows={5} value={workflow}
+              placeholder={t('imageSources.comfyui_workflow_hint', { token: PROMPT_TOKEN })} className="font-mono text-xs"
+              onChange={(e) => setWorkflow(e.target.value)} />
+            <Button type="submit" size="sm" className="self-start" disabled={busy}>
               {t('common.save')}
             </Button>
-            {query.data?.settings.openai_key_set && (
-              <Button type="button" size="sm" variant="ghost" disabled={busy}
-                onClick={() => void save({ active, openai_key: '' })}>
-                {t('imageSources.clear_key')}
+          </form>
+        )}
+      </Reveal>
+      <Reveal>
+        {active === 'openai' && (
+          <form
+            className="flex flex-col gap-2 px-4 pb-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save({ active, openai_base_url: baseUrl, openai_model: model, ...(key ? { openai_key: key } : {}) });
+            }}
+          >
+            <Input aria-label={t('imageSources.openai_base_url')} value={baseUrl} spellCheck={false}
+              onChange={(e) => setBaseUrl(e.target.value)} />
+            <Input aria-label={t('imageSources.openai_model')} value={model} spellCheck={false}
+              onChange={(e) => setModel(e.target.value)} />
+            <Input aria-label={t('imageSources.openai_key')} type="password" autoComplete="off" value={key}
+              placeholder={query.data?.settings.openai_key_set ? t('imageSources.key_saved') : t('imageSources.openai_key')}
+              onChange={(e) => setKey(e.target.value)} />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={busy}>
+                {t('common.save')}
               </Button>
-            )}
-          </div>
-        </form>
-      )}
-      {note && (
-        <p role={note.error ? 'alert' : 'status'}
-          className={note.error ? 'p-4 text-sm text-destructive' : 'p-4 text-sm text-muted-foreground'}>
-          {note.text}
-        </p>
-      )}
+            <Reveal>
+              {query.data?.settings.openai_key_set && (
+                <Button type="button" size="sm" variant="ghost" disabled={busy}
+                  onClick={() => void save({ active, openai_key: '' })}>
+                  {t('imageSources.clear_key')}
+                </Button>
+              )}
+            </Reveal>
+            </div>
+          </form>
+        )}
+      </Reveal>
+      <Reveal>
+        {note && (
+          <p role={note.error ? 'alert' : 'status'}
+            className={note.error ? 'p-4 text-sm text-destructive' : 'p-4 text-sm text-muted-foreground'}>
+            {note.text}
+          </p>
+        )}
+      </Reveal>
     </SettingsSection>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Reveal } from '@/components/motion';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ImageIcon, LoaderCircleIcon } from 'lucide-react';
@@ -94,7 +95,7 @@ export function ImageGenerator({ kit }: { kit: Kit }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-(--card-radius) border border-border bg-card p-4">
       <div className="flex items-center gap-2">
         <ImageIcon className="size-4 text-muted-foreground" />
         <span className="text-sm font-semibold">{t('imageSources.generate_title')}</span>
@@ -140,94 +141,110 @@ export function ImageGenerator({ kit }: { kit: Kit }) {
               <SwitchField label={t('imageSources.transparent')} checked={transparent} onChange={setTransparent} />
             </div>
           </div>
-          {!preview && !running && (
-            <Button
-              type="button"
-              size="sm"
-              className="self-start"
-              disabled={!prompt.trim() || busy}
-              onClick={() => void doPreview()}
-            >
-              {t('imageSources.preview')}
-            </Button>
-          )}
+          <Reveal>
+            {!preview && !running && (
+              <Button
+                type="button"
+                size="sm"
+                className="self-start"
+                disabled={!prompt.trim() || busy}
+                onClick={() => void doPreview()}
+              >
+                {t('imageSources.preview')}
+              </Button>
+            )}
+          </Reveal>
         </>
       )}
 
-      {preview && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3" role="region"
-          aria-label={t('imageSources.preview_title')}>
-          <p className="text-sm font-medium">
-            {t(preview.local ? 'imageSources.sends_local' : 'imageSources.sends_remote', {
-              source: t(`imageSources.source_${preview.source_id}`),
-              destination: preview.destination,
-            })}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {t('imageSources.estimate', { seconds: preview.estimate_seconds })}
-          </p>
-          <pre className="max-h-48 overflow-auto rounded bg-background p-2 text-xs whitespace-pre-wrap">
-            {preview.prompt}
-          </pre>
-          {preview.references.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              <span className="w-full text-xs text-muted-foreground">{t('imageSources.references_sent')}</span>
-              {preview.references.map((ref) => (
-                <img key={ref.key} src={apiPath(ref.url)} alt={ref.name} title={ref.name}
-                  className="size-14 rounded border border-border object-cover" />
-              ))}
+      <Reveal>
+        {preview && (
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3" role="region"
+            aria-label={t('imageSources.preview_title')}>
+            <p className="text-sm font-medium">
+              {t(preview.local ? 'imageSources.sends_local' : 'imageSources.sends_remote', {
+                source: t(`imageSources.source_${preview.source_id}`),
+                destination: preview.destination,
+              })}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t('imageSources.estimate', { seconds: preview.estimate_seconds })}
+            </p>
+            <pre className="max-h-48 overflow-auto rounded bg-background p-2 text-xs whitespace-pre-wrap">
+              {preview.prompt}
+            </pre>
+          <Reveal>
+            {preview.references.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <span className="w-full text-xs text-muted-foreground">{t('imageSources.references_sent')}</span>
+                {preview.references.map((ref) => (
+                  <img key={ref.key} src={apiPath(ref.url)} alt={ref.name} title={ref.name}
+                    className="size-14 rounded border border-border object-cover" />
+                ))}
+              </div>
+            )}
+          </Reveal>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" disabled={busy} onClick={() => void doGenerate()}>
+                {t('imageSources.generate')}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setPreview(null)}>
+                {t('imageSources.back')}
+              </Button>
             </div>
-          )}
-          <div className="flex gap-2">
-            <Button type="button" size="sm" disabled={busy} onClick={() => void doGenerate()}>
-              {t('imageSources.generate')}
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setPreview(null)}>
-              {t('imageSources.back')}
+          </div>
+        )}
+      </Reveal>
+
+      <Reveal>
+        {running && job && (
+          <div className="flex flex-col gap-2" role="status">
+            <div className="flex items-center gap-2 text-sm">
+              <LoaderCircleIcon className="size-4 animate-spin" />
+              {t(`imageSources.stage_${job.stage === 'waiting' || job.stage === 'saving' ? job.stage : 'running'}`)}
+            </div>
+            <Progress value={Math.round(job.progress * 100)} />
+            <Button type="button" size="sm" variant="outline" className="self-start"
+              onClick={() => void cancelImageJob(job.id).then(setJob).catch(() => undefined)}>
+              {t('imageSources.cancel')}
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </Reveal>
 
-      {running && job && (
-        <div className="flex flex-col gap-2" role="status">
-          <div className="flex items-center gap-2 text-sm">
-            <LoaderCircleIcon className="size-4 animate-spin" />
-            {t(`imageSources.stage_${job.stage === 'waiting' || job.stage === 'saving' ? job.stage : 'running'}`)}
+      <Reveal>
+        {job?.status === 'done' && job.media && (
+          <div className="flex flex-col gap-2">
+            <img src={apiPath(job.media.url)} alt={job.media.name}
+              className="max-h-72 self-start rounded border border-border bg-[repeating-conic-gradient(#8882_0_25%,transparent_0_50%)] bg-[length:16px_16px] object-contain" />
+            <p className="text-xs text-muted-foreground">
+              {t('imageSources.saved', { name: job.media.name })}
+            </p>
+            <Button type="button" size="sm" variant="ghost" className="self-start" onClick={() => setJob(null)}>
+              {t('imageSources.another')}
+            </Button>
           </div>
-          <Progress value={Math.round(job.progress * 100)} />
-          <Button type="button" size="sm" variant="outline" className="self-start"
-            onClick={() => void cancelImageJob(job.id).then(setJob).catch(() => undefined)}>
-            {t('imageSources.cancel')}
-          </Button>
-        </div>
-      )}
-
-      {job?.status === 'done' && job.media && (
-        <div className="flex flex-col gap-2">
-          <img src={apiPath(job.media.url)} alt={job.media.name}
-            className="max-h-72 self-start rounded border border-border bg-[repeating-conic-gradient(#8882_0_25%,transparent_0_50%)] bg-[length:16px_16px] object-contain" />
-          <p className="text-xs text-muted-foreground">
-            {t('imageSources.saved', { name: job.media.name })}
+        )}
+      </Reveal>
+      <Reveal>
+        {job?.status === 'failed' && (
+          <p role="alert" className="text-xs text-destructive">
+            {imageErrorText(t, job.error ?? '')}
           </p>
-          <Button type="button" size="sm" variant="ghost" className="self-start" onClick={() => setJob(null)}>
-            {t('imageSources.another')}
-          </Button>
-        </div>
-      )}
-      {job?.status === 'failed' && (
-        <p role="alert" className="text-xs text-destructive">
-          {imageErrorText(t, job.error ?? '')}
-        </p>
-      )}
-      {job?.status === 'cancelled' && (
-        <p role="status" className="text-xs text-muted-foreground">{t('imageSources.cancelled')}</p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
+        )}
+      </Reveal>
+      <Reveal>
+        {job?.status === 'cancelled' && (
+          <p role="status" className="text-xs text-muted-foreground">{t('imageSources.cancelled')}</p>
+        )}
+      </Reveal>
+      <Reveal>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </Reveal>
     </div>
   );
 }

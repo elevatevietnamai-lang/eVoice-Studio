@@ -58,7 +58,6 @@ def compose(user_prompt: str, *, source: str, kit=None, character_id: Optional[s
     if transparent:
         parts.append("Background: transparent (PNG with alpha).")
     if source in ("codex", "agy"):
-        parts.append("Create exactly one image with your image generation tool and save it as a PNG "
-                     "file in the current working directory. Do not run shell commands and do not "
-                     "change any other file.")
+        parts.append("Create exactly one image with your image generation tool. Do not run shell "
+                     "commands and do not create or change any other file.")
     return "\n\n".join(p for p in parts if p)

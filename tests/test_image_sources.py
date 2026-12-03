@@ -43,6 +43,13 @@ FAKE_CODEX = textwrap.dedent("""
         sys.exit(3)
     if "NOTHING" in prompt:
         sys.exit(0)
+    if "THREAD" in prompt:  # Codex 0.169: the image tool saves under generated_images/<thread>
+        thread = "01a23d75-7a99-7c53-ab8e-2dcee6a5d8ce"
+        print("session id: " + thread, flush=True)
+        folder = os.path.join(os.environ["FAKE_CODEX_IMAGES"], thread)
+        os.makedirs(folder, exist_ok=True)
+        Image.new("RGB", (90, 90), (9, 9, 9)).save(os.path.join(folder, "exec-1.png"))
+        sys.exit(0)
     Image.new("RGB", (120, 80), (1, 2, 3)).save(os.path.join(workdir, "out.png"))
 """)
 
@@ -80,6 +87,9 @@ def env(tmp_path, monkeypatch):
                                                    "agy": [sys.executable, str(agy)]})
     brain = tmp_path / "brain"
     monkeypatch.setattr(adapters, "AGY_BRAIN_ROOT", str(brain))
+    codex_images = tmp_path / "codex_images"
+    monkeypatch.setattr(adapters, "CODEX_IMAGES_ROOT", str(codex_images))
+    monkeypatch.setenv("FAKE_CODEX_IMAGES", str(codex_images))
     from api.routers import images
 
     app = FastAPI()
@@ -144,6 +154,19 @@ def test_codex_receives_references_and_exact_prompt(env):
         "source_id": "codex", "prompt": preview["prompt"],
         "reference_media_ids": ["0123456789abcdef.png"]}).json()
     assert _wait(client, job["job_id"])["status"] == "done"
+
+
+def test_codex_image_saved_in_its_thread_folder(env):
+    client = env["client"]
+    client.put("/images/sources", json={"active": "codex"})
+    # Another session's older image must not be taken.
+    other = env["tmp"] / "codex_images" / "11111111-2222-3333-4444-555555555555"
+    other.mkdir(parents=True)
+    (other / "old.png").write_bytes(_png_bytes())
+    job = client.post("/images/generate", json={"source_id": "codex", "prompt": "THREAD"}).json()
+    done = _wait(client, job["job_id"])
+    assert done["status"] == "done", done
+    assert done["media"]["width"] == 90
 
 
 def test_source_change_between_preview_and_generate_is_refused(env):

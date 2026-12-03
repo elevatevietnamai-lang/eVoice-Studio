@@ -33,6 +33,9 @@ _CONVERSATION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 
 #: Where Antigravity keeps each conversation's files; tests point it elsewhere.
 AGY_BRAIN_ROOT: Optional[str] = None
+#: Where Codex's image tool saves (``$CODEX_HOME/generated_images/<thread id>/``).
+CODEX_IMAGES_ROOT: Optional[str] = None
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 SIZES = {"square": (1024, 1024), "portrait": (1024, 1536), "landscape": (1536, 1024)}
 
@@ -68,6 +71,35 @@ class Context:
     def check(self) -> None:
         if self.cancel.is_set():
             raise Cancelled()
+
+
+def codex_images_root() -> str:
+    if CODEX_IMAGES_ROOT:
+        return CODEX_IMAGES_ROOT
+    home = os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+    return os.path.join(home, "generated_images")
+
+
+def _codex_thread_image(output: str, since: float) -> Optional[str]:
+    """The image Codex's built-in tool saved for this run's thread.
+
+    Codex 0.169 keeps generated images in ``generated_images/<thread id>/``
+    instead of the working folder; the thread id is in the run's own output,
+    so another Codex session's image is never picked up.
+    """
+    root = codex_images_root()
+    for thread in dict.fromkeys(_UUID.findall(output)):
+        image = newest_image(os.path.join(root, thread), since)
+        if image:
+            return image
+    # No id in the output (another CLI version): accept a thread folder only
+    # when exactly one gained an image during this run.
+    try:
+        folders = [e.path for e in os.scandir(root) if e.is_dir() and e.stat().st_mtime + 2 >= since]
+    except OSError:
+        return None
+    found = [img for img in (newest_image(f, since) for f in folders) if img]
+    return found[0] if len(found) == 1 else None
 
 
 def agy_brain_root() -> str:
@@ -179,7 +211,8 @@ def run_codex(req: Request, ctx: Context) -> str:
     logs = req.workdir + ".logs"
     rc, output = _run_cli(argv, cwd=req.workdir, stdin_text=req.prompt, timeout=CODEX_TIMEOUT,
                           ctx=ctx, logs_dir=logs)
-    image = newest_image(req.workdir, since, exclude=os.path.join(req.workdir, "refs"))
+    refs = os.path.join(req.workdir, "refs")
+    image = newest_image(req.workdir, since, exclude=refs) or _codex_thread_image(output, since)
     if image:
         return _stable(image, ctx)
     raise SourceError("cli_failed" if rc else "no_image")

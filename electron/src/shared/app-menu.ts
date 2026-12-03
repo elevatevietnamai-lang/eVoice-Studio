@@ -87,6 +87,7 @@ export const APP_MENU_PAGES: readonly AppMenuPage[] = [
     accelerator: 'CmdOrCtrl+6',
     section: 2,
   },
+  { path: '/channel-kit', key: 'channelKit.title', fallback: 'Channel', section: 2 },
   { path: '/batch', key: 'nav.batch_dub', fallback: 'Batch Dubbing', section: 2 },
   {
     path: '/transcriptions',
