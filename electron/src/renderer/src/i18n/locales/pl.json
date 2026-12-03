@@ -2652,7 +2652,9 @@
     "dub_clip_fits": "Wiersz dubbingu mieści się w oknie",
     "dub_clip_adjusted": "Wiersz dopasowano przez rozciągnięcie wideo lub spowolnienie głosu",
     "dub_clip_overflows": "Wiersz dubbingu wychodzi {{seconds}} s poza okno",
-    "dub_clip_stale": "Zmieniony po dubbingu; wygeneruj ponownie, aby odświeżyć"
+    "dub_clip_stale": "Zmieniony po dubbingu; wygeneruj ponownie, aby odświeżyć",
+    "group_count": "Zaznaczone wiersze: {{count}}",
+    "group_hint": "Zaznacz kilka wierszy: Shift+przeciągnij w pustym miejscu, Ctrl/⌘+klik lub Shift+klik. Przeciągnij jeden, aby przesunąć wszystkie; Delete je usuwa; Esc czyści zaznaczenie."
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

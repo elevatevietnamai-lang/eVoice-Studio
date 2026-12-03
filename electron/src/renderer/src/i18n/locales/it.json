@@ -2650,7 +2650,9 @@
     "dub_clip_fits": "La battuta doppiata sta nel suo spazio",
     "dub_clip_adjusted": "Battuta doppiata adattata allungando il video o rallentando la voce",
     "dub_clip_overflows": "La battuta doppiata supera il suo spazio di {{seconds}} s",
-    "dub_clip_stale": "Modificata dopo il doppiaggio; genera di nuovo per aggiornare"
+    "dub_clip_stale": "Modificata dopo il doppiaggio; genera di nuovo per aggiornare",
+    "group_count": "{{count}} righe selezionate",
+    "group_hint": "Seleziona più righe: Maiusc+trascina su uno spazio vuoto, Ctrl/⌘+clic o Maiusc+clic. Trascinane una per spostarle tutte; Canc le elimina; Esc annulla la selezione."
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

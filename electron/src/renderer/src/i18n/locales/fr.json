@@ -2650,7 +2650,9 @@
     "dub_clip_fits": "La réplique doublée tient dans son créneau",
     "dub_clip_adjusted": "Réplique doublée ajustée en étirant la vidéo ou en ralentissant la voix",
     "dub_clip_overflows": "La réplique doublée dépasse son créneau de {{seconds}} s",
-    "dub_clip_stale": "Modifiée après le doublage ; relancez la génération pour mettre à jour"
+    "dub_clip_stale": "Modifiée après le doublage ; relancez la génération pour mettre à jour",
+    "group_count": "{{count}} lignes sélectionnées",
+    "group_hint": "Sélectionner plusieurs lignes : Maj+glisser sur un espace vide, Ctrl/⌘+clic ou Maj+clic. Faites-en glisser une pour toutes les déplacer ; Suppr les supprime ; Échap annule la sélection."
   },
   "sharing": {
     "title": "Partage et accès à distance",

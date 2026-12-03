@@ -3,6 +3,7 @@ import {
   addDubSegmentAt,
   clearDubEditHistory,
   dubSession,
+  moveDubSegmentsBy,
   moveResizeDubSegment,
   setDubSegmentsLocked,
   shiftScaleDubSegments,
@@ -120,4 +121,37 @@ it('cuts scripts written without spaces at the time ratio', () => {
   load([{ id: 't', start: 0, end: 4, text: 'กขคงจฉชซ', text_original: 'กขคงจฉชซ' }]);
   splitDubSegmentAtTime('t', 1);
   expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(['กข', 'คงจฉชซ']);
+});
+
+it('moves a group of lines by one offset as one undo step, skipping locked ones', () => {
+  load([
+    { id: 'a', start: 1, end: 2, text: 'a', text_original: 'a' },
+    { id: 'b', start: 3, end: 4, text: 'b', text_original: 'b', locked: true },
+    {
+      id: 'c',
+      start: 5,
+      end: 6,
+      text: 'c',
+      text_original: 'c',
+      fit_status: { status: 'fits' },
+      qc_drift: 0.4,
+      agent_generated_lang: 'vi',
+    },
+  ]);
+  expect(moveDubSegmentsBy(new Set(['a', 'b', 'c']), 0.5, 20)).toBe(true);
+  expect(dubSession.state.segments.map((s) => [s.id, s.start, s.end])).toEqual([
+    ['a', 1.5, 2.5],
+    ['b', 3, 4],
+    ['c', 5.5, 6.5],
+  ]);
+  // Same length: the rendered audio still fits; only the QC timing is stale.
+  expect(dubSession.state.segments[2]).toMatchObject({ fit_status: { status: 'fits' } });
+  expect(dubSession.state.segments[2].qc_drift).toBeUndefined();
+  expect(dubSession.state.segments[2].agent_generated_lang).toBeUndefined();
+  undoDubEdit();
+  expect(dubSession.state.segments.map((s) => s.start)).toEqual([1, 3, 5]);
+  // Moved past a neighbour (Alt-drag), the list stays in time order.
+  moveDubSegmentsBy(new Set(['a']), 5, 20);
+  expect(ids()).toEqual(['b', 'c', 'a']);
+  expect(moveDubSegmentsBy(new Set(['a']), 0, 20)).toBe(false);
 });

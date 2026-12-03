@@ -53,6 +53,39 @@ export function resetTimelineView() {
   timelineView.setState(initialView);
 }
 
+/**
+ * How far a group drag may move the unlocked lines in `ids`: never before 0
+ * or past `duration`, and — unless `allowOverlap` — never into a line that
+ * is not moving. Lines that already overlap a neighbour are not pushed
+ * apart, so the range always contains 0.
+ */
+export function groupMoveBounds(
+  segments: ReadonlyArray<{ id: string; start: number; end: number; locked?: boolean }>,
+  ids: ReadonlySet<string>,
+  duration: number,
+  allowOverlap = false,
+) {
+  const moving = (index: number) => {
+    const segment = segments[index];
+    return Boolean(segment && ids.has(segment.id) && !segment.locked);
+  };
+  let min = -Infinity;
+  let max = Infinity;
+  for (let index = 0; index < segments.length; index += 1) {
+    if (!moving(index)) continue;
+    const segment = segments[index];
+    min = Math.max(min, -segment.start);
+    if (Number.isFinite(duration)) max = Math.min(max, duration - segment.end);
+    if (allowOverlap) continue;
+    const prev = segments[index - 1];
+    const next = segments[index + 1];
+    if (prev && !moving(index - 1)) min = Math.max(min, Math.min(0, prev.end - segment.start));
+    if (next && !moving(index + 1)) max = Math.min(max, Math.max(0, next.start - segment.end));
+  }
+  if (min === -Infinity) return { min: 0, max: 0 };
+  return { min: Math.min(0, min), max: Math.max(0, max) };
+}
+
 /** Zoom never goes below "whole job fits" nor above MAX_PX_PER_SEC. */
 export function clampPxPerSec(pxPerSec: number, fit: number) {
   return Math.min(Math.max(fit, MAX_PX_PER_SEC), Math.max(fit, pxPerSec));

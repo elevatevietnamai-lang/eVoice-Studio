@@ -425,6 +425,15 @@ playhead, ←/→ select, Enter nudge mode, Delete remove, S / Shift+S snap the
 start / end to speech. Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo anywhere on the
 Dub page. Each edit is one undo step.
 
+To work on several lines at once, Shift+drag across empty space on the
+Subtitles track (every line the box touches is selected), Ctrl/⌘+click lines to
+add or remove them, or Shift+click to select every line between the selected
+one and the clicked one; from the keyboard, Shift+←/→ adds the next line. Dragging any selected line moves the whole group by the
+same amount; it stops at the first line that is not moving, unless you hold Alt.
+Delete removes the selected lines, the lock button locks or unlocks them all,
+and Esc or a click on empty space clears the selection. Locked lines stay where
+they are. A group move keeps each line's length, so rendered audio stays usable.
+
 Once a job exists, more tracks join as their data does. **Video** shows a
 filmstrip of the source (video jobs only). **Dubbed voice** shows each rendered
 line of the language selected in the preview (the first dubbed language while

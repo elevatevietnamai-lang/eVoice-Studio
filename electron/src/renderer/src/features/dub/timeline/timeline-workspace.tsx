@@ -142,6 +142,7 @@ function WorkspaceBody({
   const pendingFocus = useRef<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(selectedId || segments[0]?.id || null);
   const [editMode, setEditMode] = useState(false);
+  const [groupIds, setGroupIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const duration = Math.max(
     0.3,
@@ -310,6 +311,17 @@ function WorkspaceBody({
     if (id) selectAndFocus(id);
   };
   const selected = segments.find((segment) => segment.id === selectedId);
+  // Lines deleted or replaced since they were picked drop out of the group.
+  const group = useMemo(() => {
+    if (!groupIds.size) return groupIds;
+    const present = new Set(
+      segments.filter((segment) => groupIds.has(segment.id)).map((segment) => segment.id),
+    );
+    return present.size === groupIds.size ? groupIds : present;
+  }, [groupIds, segments]);
+  const grouped = group.size > 1 ? segments.filter((segment) => group.has(segment.id)) : [];
+  const lockTargets = grouped.length ? grouped : selected ? [selected] : [];
+  const allLocked = lockTargets.length > 0 && lockTargets.every((segment) => segment.locked);
 
   const onShortcut = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.defaultPrevented || event.altKey || typingTarget(event.target)) return;
@@ -372,6 +384,7 @@ function WorkspaceBody({
         playbackSource={playbackSource}
         previewingId={previewingId}
         selectedId={selectedId}
+        group={group}
         focusId={focusId}
         editMode={editMode}
         resizeMode={view.resizeMode}
@@ -381,6 +394,7 @@ function WorkspaceBody({
         onFocusChange={setFocusId}
         onSelectAndFocus={selectAndFocus}
         onSelect={onSelect}
+        onGroupChange={setGroupIds}
         onSeek={seek}
         onCreate={createAt}
         onPreviewSegment={onPreviewSegment}
@@ -451,8 +465,13 @@ function WorkspaceBody({
       onKeyDown={onShortcut}
     >
       <div className="mb-2 flex flex-wrap items-center justify-end gap-1">
-        <span className="mr-auto font-mono text-[11px] text-muted-foreground tabular-nums">
+        <span className="mr-auto flex items-center gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
           {formatTime(Math.min(playback.time, duration))} / {formatTime(duration)}
+          {grouped.length > 0 && (
+            <span role="status" data-group-count={grouped.length} className="font-sans">
+              {t('segmentEditing.group_count', { count: grouped.length })}
+            </span>
+          )}
         </span>
         <Button
           size="icon-sm"
@@ -479,13 +498,15 @@ function WorkspaceBody({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={t(selected?.locked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
-          title={t(selected?.locked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
-          aria-pressed={Boolean(selected?.locked)}
-          disabled={disabled || !selected}
-          onClick={() => selected && setDubSegmentsLocked(new Set([selected.id]), !selected.locked)}
+          aria-label={t(allLocked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
+          title={t(allLocked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
+          aria-pressed={allLocked}
+          disabled={disabled || !lockTargets.length}
+          onClick={() =>
+            setDubSegmentsLocked(new Set(lockTargets.map((segment) => segment.id)), !allLocked)
+          }
         >
-          {selected?.locked ? <LockIcon /> : <LockOpenIcon />}
+          {allLocked ? <LockIcon /> : <LockOpenIcon />}
         </Button>
         <Button
           size="icon-sm"
@@ -503,8 +524,9 @@ function WorkspaceBody({
         </Button>
         <span
           role="img"
-          aria-label={t('segmentEditing.shortcuts')}
-          title={t('segmentEditing.shortcuts')}
+          aria-label={`${t('segmentEditing.shortcuts')} ${t('segmentEditing.group_hint')}`}
+          title={`${t('segmentEditing.shortcuts')}
+${t('segmentEditing.group_hint')}`}
           className="flex size-7 items-center justify-center text-muted-foreground"
         >
           <KeyboardIcon className="size-4" />
