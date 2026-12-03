@@ -9,18 +9,17 @@ import type {
 } from 'electron';
 import {
   APP_MENU_ACTION_CHANNEL,
-  APP_MENU_HOME,
   APP_MENU_HOME_ACCELERATOR,
   APP_MENU_LABEL_IDS,
   APP_MENU_LABELS_CHANNEL,
   APP_MENU_PAGES,
   APP_MENU_POPUP_CHANNEL,
-  APP_MENU_SETTINGS,
-  APP_MENU_SETTINGS_ACCELERATOR,
-  APP_MENU_SUPPORT,
   APP_NAVIGATE_CHANNEL,
   RENDERER_OWNED_ACCELERATORS,
+  appCommand,
+  commandAccelerator,
   englishAppMenuLabels,
+  type AppCommandId,
   type AppMenuAction,
   type AppMenuLabels,
 } from '../shared/app-menu';
@@ -28,7 +27,7 @@ import { DESKTOP_APP_NAME } from './app-identity';
 import { activateLiveWindow, sendToLiveWindow } from './window-safety';
 
 export const HOME_ACCELERATOR = APP_MENU_HOME_ACCELERATOR;
-export const SUPPORT_ACCELERATOR = 'F1';
+export const SUPPORT_ACCELERATOR = appCommand('support').accelerator!;
 
 export interface AppMenuCommands {
   navigate(path: string): void;
@@ -73,15 +72,30 @@ export function createApplicationMenuTemplate({
     ...(accelerator ? shortcut(accelerator) : {}),
     click: () => commands.navigate(path),
   });
-  const settings: MenuItemConstructorOptions = {
-    ...page(APP_MENU_SETTINGS, labels.settings!, APP_MENU_SETTINGS_ACCELERATOR),
+  /** An app command from the shared registry, under its shared label and shortcut. */
+  const command = (id: AppCommandId): MenuItemConstructorOptions => {
+    const entry = appCommand(id);
+    const accelerator = commandAccelerator(entry, mac);
+    if (entry.path) return page(entry.path, labels[entry.label]!, accelerator);
+    return {
+      id: `action:${id}`,
+      label: labels[entry.label],
+      ...(accelerator ? shortcut(accelerator) : {}),
+      click: () =>
+        id === 'toggle-full-screen'
+          ? commands.toggleFullScreen()
+          : commands.action(id as AppMenuAction),
+    };
   };
+  const settings = command('settings');
   const separator: MenuItemConstructorOptions = { type: 'separator' };
 
   const goItems: MenuItemConstructorOptions[] = [];
   APP_MENU_PAGES.forEach((entry, index) => {
-    if (index > 0 && APP_MENU_PAGES[index - 1]!.section !== entry.section) goItems.push(separator);
-    goItems.push(page(entry.path, labels[entry.path]!, entry.accelerator));
+    if (index > 0 && APP_MENU_PAGES[index - 1]!.group !== entry.group) goItems.push(separator);
+    goItems.push(
+      page(entry.path, labels[entry.path]!, 'accelerator' in entry ? entry.accelerator : undefined),
+    );
   });
 
   const template: MenuItemConstructorOptions[] = [];
@@ -108,7 +122,7 @@ export function createApplicationMenuTemplate({
       id: 'file',
       label: labels.file,
       submenu: [
-        page(APP_MENU_HOME, labels.home!, HOME_ACCELERATOR),
+        command('home'),
         separator,
         ...(mac
           ? [role('close', labels.closeWindow!)]
@@ -133,19 +147,10 @@ export function createApplicationMenuTemplate({
       id: 'view',
       label: labels.view,
       submenu: [
-        {
-          id: 'action:command-palette',
-          label: labels.commandPalette,
-          ...shortcut('CmdOrCtrl+K'),
-          click: () => commands.action('command-palette'),
-        },
+        command('command-palette'),
+        command('keyboard-shortcuts'),
         separator,
-        {
-          id: 'action:toggle-full-screen',
-          label: labels.toggleFullScreen,
-          ...shortcut(mac ? 'Ctrl+Command+F' : 'F11'),
-          click: () => commands.toggleFullScreen(),
-        },
+        command('toggle-full-screen'),
       ],
     },
     { id: 'go', label: labels.go, submenu: goItems },
@@ -165,10 +170,7 @@ export function createApplicationMenuTemplate({
     {
       id: 'help',
       label: labels.help,
-      submenu: [
-        page(APP_MENU_SUPPORT, labels.support!, SUPPORT_ACCELERATOR),
-        ...(mac ? [] : [separator, role('about', labels.about!)]),
-      ],
+      submenu: [command('support'), ...(mac ? [] : [separator, role('about', labels.about!)])],
     },
   );
   return template;

@@ -82,8 +82,10 @@ is blocked until those clips are deleted or the file is imported again.
 
 ## Projects
 
-**Projects** (top bar) lists every editor project, most recently opened first.
-Open one, start a **New project**, or rename, duplicate or delete one. Each
+The editor's top bar starts a **New project** or saves a copy of the open one
+(**Save copy**). Every editor project is listed on the **Projects** page (rail, or
+`/projects?kind=editor`) under **Video editor**, most recently edited first: open
+one there to load it in the editor, or rename or delete it. Each
 project keeps its own timeline, undo history (for the session) and settings,
 and is saved on disk as you edit (a moment after the last change, one write at
 a time): each project is a JSON file in the data folder under

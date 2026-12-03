@@ -164,12 +164,16 @@ function WaveformControls({
     resetPlaybackClock(source);
     return () => resetPlaybackClock(source);
   }, [source, src]);
-  useEffect(() => publishPlaybackClock(source, time, duration), [duration, source, time]);
+  useEffect(
+    () => publishPlaybackClock(source, time, duration, paused),
+    [duration, paused, source, time],
+  );
   useEffect(() => {
     if (!seek || !player.current) return;
     player.current.currentTime = seek.time;
     rangeEnd.current = seek.end ?? null;
-    if (seek.play) void player.current.play().catch(() => {});
+    if (seek.pause) void player.current.pause().catch(() => {});
+    else if (seek.play) void player.current.play().catch(() => {});
   }, [player, seek]);
   useEffect(() => {
     if (rangeEnd.current == null || time < rangeEnd.current) return;

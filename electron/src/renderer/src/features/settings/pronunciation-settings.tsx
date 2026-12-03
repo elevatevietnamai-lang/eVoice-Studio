@@ -201,7 +201,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-overview"
         title={t('pronunciation.title')}
-        description={t('pronunciation.help')}
+        help={t('pronunciation.help')}
       >
         <Badge variant="secondary">{rows.length}</Badge>
       </SettingsRow>
@@ -265,14 +265,15 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-add"
         title={t('pronunciation.add')}
-        description={t('pronunciation.lang_label')}
+        help={t('pronunciation.lang_label')}
+        layout="stacked"
       >
         <Input
           value={term}
           disabled={busy}
           placeholder={t('pronunciation.term_placeholder')}
           aria-label={t('pronunciation.term')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setTerm(event.target.value)}
         />
         <Input
@@ -280,7 +281,7 @@ export function PronunciationSettings() {
           disabled={busy}
           placeholder={t('pronunciation.replacement_placeholder')}
           aria-label={t('pronunciation.replacement')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setReplacement(event.target.value)}
         />
         <Select
@@ -307,7 +308,7 @@ export function PronunciationSettings() {
           disabled={busy}
           placeholder={t('pronunciation.lang_placeholder')}
           aria-label={t('pronunciation.lang_label')}
-          className="w-40"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setLanguage(event.target.value)}
           onKeyDown={(event) => {
             if (isImeComposing(event)) return;
@@ -325,6 +326,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-test"
         title={t('pronunciation.test_label')}
+        layout="stacked"
         description={globalPreviewHidesScoped ? t('pronunciation.test_global_hint') : undefined}
       >
         <Select
@@ -380,7 +382,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-backup"
         title={t('pronunciation.backup_title')}
-        description={t('pronunciation.backup_hint')}
+        help={t('pronunciation.backup_hint')}
       >
         <Button variant="outline" disabled={busy} onClick={() => void exportEntries()}>
           <DownloadIcon />

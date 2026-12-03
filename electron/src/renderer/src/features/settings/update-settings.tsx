@@ -1,5 +1,6 @@
 import { splitRoundedMinutes } from '@shared/utils/timeFormat';
 import { Reveal } from '@/components/motion';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -384,14 +385,20 @@ export function UpdateSettings() {
               const open =
                 expandedRelease === undefined ? index === 0 : expandedRelease === release.version;
               return (
-                <details key={release.version} className="group px-4 py-3" open={open}>
-                  <summary
-                    className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      setExpandedRelease(open ? null : release.version);
-                    }}
-                  >
+                <ControlledDetails
+                  key={release.version}
+                  className="group px-4 py-3"
+                  open={open}
+                  onOpenChange={(next) =>
+                    setExpandedRelease((current) => {
+                      const shown =
+                        current === undefined ? index === 0 : current === release.version;
+                      if (next) return release.version;
+                      return shown ? null : current;
+                    })
+                  }
+                >
+                  <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
                     <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0" />
                     <span>v{release.version}</span>
                     {release.date && (
@@ -419,7 +426,7 @@ export function UpdateSettings() {
                       </section>
                     ))}
                   </div>
-                </details>
+                </ControlledDetails>
               );
             })}
           </div>

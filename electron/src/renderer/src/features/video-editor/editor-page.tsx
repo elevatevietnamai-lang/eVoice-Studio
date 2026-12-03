@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause as PauseShape, Play as PlayShape } from 'lucide';
 import {
+  CopyIcon,
   DownloadIcon,
   LoaderCircleIcon,
+  PlusIcon,
   Redo2Icon,
   ScissorsIcon,
   SquarePlayIcon,
@@ -41,7 +43,6 @@ import {
   openOnDisk,
   trackSaver,
 } from './disk-library';
-import { ProjectLibrary } from './project-library';
 import { AgentPanel, type AgentTurnHooks } from './agent-panel';
 import { createAgentServices } from './agent/services';
 import type { ImagePreview } from './agent/kit';
@@ -165,7 +166,6 @@ export function VideoEditorPage() {
 
 function EditorWorkspace({ initial }: { initial: { library: Library; opened: OpenProject } }) {
   const { t, i18n } = useTranslation();
-  const [library, setLibrary] = useState<Library>(initial.library);
   // The open project carries its id, so a save always lands on the project it came from.
   const [doc, setDoc] = useState<OpenProject>(initial.opened);
   const project = doc.project;
@@ -203,7 +203,6 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
   const [saveFailed, setSaveFailed] = useState(false);
   const saver = useRef<ReturnType<typeof createSaver> | null>(null);
   saver.current ??= createSaver(diskStore, (saved) => {
-    if (saved) setLibrary(saved);
     setSaveFailed(!saved);
   });
   // A project just read from disk needs no save.
@@ -265,14 +264,13 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
   };
 
   /** Shows another project: a fresh undo history, nothing selected, back to the start. */
-  const switchTo = (opened: OpenProject, next: Library) => {
+  const switchTo = (opened: OpenProject) => {
     player.current?.pause();
     merge.current = null;
     latest.current = opened.project;
     unchanged.current = opened;
     revision.current += 1;
     setDoc(opened);
-    setLibrary(next);
     setHistory({ past: [], future: [] });
     setSelection(null);
     setError(null);
@@ -292,38 +290,18 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     })();
   };
   const libraryActions = {
-    open: (id: string) => {
-      if (id === doc.id) return;
-      libraryTask(async () => {
-        const result = await openOnDisk(diskStore, id);
-        switchTo(result.opened, result.library);
-      });
-    },
     create: () =>
       libraryTask(async () => {
         const result = await createOnDisk(diskStore);
-        switchTo(result.opened, result.library);
+        switchTo(result.opened);
       }),
-    rename: (id: string, name: string) => {
-      if (id === doc.id) return apply((current) => ({ ...current, name }));
-      libraryTask(async () => {
-        const source = await diskStore.get(id);
-        if (source) setLibrary(await diskStore.save(id, { ...source, name }));
-      });
-    },
     duplicate: (id: string) =>
       libraryTask(async () => {
         const source = id === doc.id ? latest.current : await diskStore.get(id);
         if (!source) return;
         const name = t('editor.project_copy_name', { name: source.name.trim() || t('editor.untitled') });
-        setLibrary((await duplicateOnDisk(diskStore, source, name)).library);
-      }),
-    remove: (id: string) =>
-      libraryTask(async () => {
-        const next = await diskStore.remove(id);
-        if (id !== doc.id) return setLibrary(next);
-        const result = await openOnDisk(diskStore, next.current);
-        switchTo(result.opened, result.library);
+        await duplicateOnDisk(diskStore, source, name);
+        setNotice(t('app.toast_project_saved'));
       }),
   };
 
@@ -590,7 +568,15 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('editor.title')}</h1>
         <span className="min-w-0 truncate text-sm text-muted-foreground">{project.name.trim() || t('editor.untitled')}</span>
-        <ProjectLibrary library={library} currentId={doc.id} actions={libraryActions} />
+        {/* Opening, renaming and deleting projects happens on the Projects page. */}
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={libraryActions.create}>
+          <PlusIcon />
+          {t('editor.project_new')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => libraryActions.duplicate(doc.id)}>
+          <CopyIcon />
+          {t('projectActions.save_copy')}
+        </Button>
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1">
         <SecondarySidebar title={t('editor.media')} icon={SquarePlayIcon} size="wide" variant="controls">

@@ -1,4 +1,5 @@
 import { readTextFile } from '@shared/utils/readTextFile';
+import { HelpHint } from '@/components/help-hint';
 import { Reveal } from '@/components/motion';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import {
@@ -22,7 +23,7 @@ import { ConfirmDialog } from '../clone/confirm-dialog';
 import { AudiobookMarkupToolbar } from './audiobook-markup-toolbar';
 import { storyVoicesReady } from './story-inputs';
 import { StorySpeed } from './story-speed';
-import { ProjectSettings } from './project-settings';
+import { ProjectSave } from './project-settings';
 import { ProductionSettings } from './production-settings';
 import { ChapterPreviews } from './chapter-previews';
 import { castVoice } from './cast-map';
@@ -231,19 +232,6 @@ export function LongformPage({ mode }: { mode: Mode }) {
           size="wide"
           variant="controls"
           footer={generatePanel}
-          library={
-            <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5 text-[13px]">
-              <ProjectSettings
-                bare
-                mode={mode}
-                draft={draft}
-                disabled={locked}
-                onChange={set}
-                onBusy={setImporting}
-              />
-            </div>
-          }
-          libraryLabel={t('projects.title')}
           className="space-y-3 [&>details]:rounded-(--card-radius) [&>details]:border [&>details]:border-border/60 [&>details]:bg-muted/20 [&>details]:p-3 [&>section]:rounded-(--card-radius) [&>section]:border [&>section]:border-border/60 [&>section]:bg-muted/20 [&>section]:p-3"
         >
           <div className="space-y-4 rounded-(--card-radius) border border-border/60 bg-muted/20 p-3">
@@ -345,6 +333,13 @@ export function LongformPage({ mode }: { mode: Mode }) {
             onChange={set}
             onBusy={setImporting}
           />
+          <ProjectSave
+            mode={mode}
+            draft={draft}
+            disabled={locked}
+            onChange={set}
+            onBusy={setImporting}
+          />
           {(query.data?.jobs || [])
             .filter((job) => job.type === (mode === 'stories' ? 'longform' : 'audiobook'))
             .map((job) => (
@@ -407,16 +402,20 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   {t('audiobook.import')}
                 </Button>
                 {mode === 'audiobook' && !draft.script.trim() && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    title={t('audiobook.load_sample_hint')}
-                    disabled={locked}
-                    onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
-                  >
-                    <SparklesIcon />
-                    {t('audiobook.load_sample')}
-                  </Button>
+                  <span className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={locked}
+                      onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
+                    >
+                      <SparklesIcon />
+                      {t('audiobook.load_sample')}
+                    </Button>
+                    <HelpHint label={t('audiobook.load_sample')} className="size-7">
+                      {t('audiobook.load_sample_hint')}
+                    </HelpHint>
+                  </span>
                 )}
                 <Button
                   variant="outline"
