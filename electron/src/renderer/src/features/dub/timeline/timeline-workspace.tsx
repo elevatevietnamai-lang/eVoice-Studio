@@ -10,8 +10,6 @@ import {
   PlusIcon,
   ScissorsIcon,
   TriangleAlertIcon,
-  Volume2Icon,
-  VolumeXIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react';
@@ -20,7 +18,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detectOverlaps, estimateTimingDrift, lintSegments } from '@shared/utils/timeline';
 import type { TimingIssue } from '@shared/utils/timeline';
+import { Volume2 as Volume2Shape, VolumeX as VolumeXShape } from 'lucide';
 import { Button } from '@/components/ui/button';
+import { MorphIcon } from '@/components/ui/morph-icon';
 import {
   requestPlaybackPause,
   requestPlaybackSeek,
@@ -424,7 +424,7 @@ function WorkspaceBody({
             className="flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
             onClick={() => setBgmMuted(!mix.muted)}
           >
-            {mix.muted ? <VolumeXIcon className="size-3" /> : <Volume2Icon className="size-3" />}
+            <MorphIcon icon={mix.muted ? VolumeXShape : Volume2Shape} className="size-3" />
           </button>
           <input
             type="range"
