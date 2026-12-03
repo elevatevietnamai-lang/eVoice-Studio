@@ -10,10 +10,13 @@ import {
   PlusIcon,
   ScissorsIcon,
   TriangleAlertIcon,
+  Volume2Icon,
+  VolumeXIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detectOverlaps, estimateTimingDrift, lintSegments } from '@shared/utils/timeline';
 import type { TimingIssue } from '@shared/utils/timeline';
@@ -31,6 +34,7 @@ import {
   shiftScaleDubSegments,
   splitDubSegmentAtTime,
 } from '../dub-session';
+import { setBgmGain, setBgmMuted, useBgmMix } from '../bgm-mix';
 import { TimelineRuler } from './timeline-ruler';
 import {
   FALLBACK_VIEWPORT_PX,
@@ -43,8 +47,11 @@ import {
   zoomAround,
 } from './timeline-view';
 import type { TimelineTrackId } from './timeline-view';
+import { FILMSTRIP_HEIGHT, TrackBgm, TrackDubAudio, TrackVideo } from './track-media';
 import { TrackSourceAudio } from './track-source-audio';
 import { TrackSubtitles } from './track-subtitles';
+import { useBgmTrack, useDubPeaks, useFilmstrip } from './use-timeline-media';
+import type { ClipPeaks, Filmstrip, TimelineMedia } from './use-timeline-media';
 
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 /** Zoom used when jumping to a timing problem, so the box is big enough to grab. */
@@ -58,12 +65,41 @@ const typingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+type WorkspaceProps = Parameters<typeof WorkspaceBody>[0];
+type MediaData = {
+  filmstrip?: Filmstrip;
+  dubClips?: Map<string, ClipPeaks>;
+  bgm?: ClipPeaks;
+};
+
 /**
  * Dub timeline workspace: toolbar, time ruler (drag to scrub), one shared
  * horizontal scroll for every track, a playhead across all of them, and
  * zoom in pixels per second (Ctrl/⌘ + wheel zooms around the pointer).
+ * With `media`, the Video, Dubbed audio and Music tracks load their data.
  */
 export function TimelineWorkspace({
+  media,
+  ...props
+}: Omit<WorkspaceProps, 'mediaData'> & { media?: TimelineMedia }) {
+  return media ? (
+    <WorkspaceWithMedia media={media} {...props} />
+  ) : (
+    <WorkspaceBody {...props} mediaData={{}} />
+  );
+}
+
+function WorkspaceWithMedia({
+  media,
+  ...props
+}: Omit<WorkspaceProps, 'mediaData'> & { media: TimelineMedia }) {
+  const filmstrip = useFilmstrip(media, FILMSTRIP_HEIGHT);
+  const dubClips = useDubPeaks(media);
+  const bgm = useBgmTrack(media.jobId);
+  return <WorkspaceBody {...props} mediaData={{ filmstrip, dubClips, bgm }} />;
+}
+
+function WorkspaceBody({
   segments,
   disabled,
   mediaDuration,
@@ -76,7 +112,9 @@ export function TimelineWorkspace({
   onSelect,
   onEditText,
   onPreviewSegment,
+  mediaData,
 }: {
+  mediaData: MediaData;
   segments: DubSegment[];
   disabled: boolean;
   mediaDuration?: number;
@@ -95,6 +133,7 @@ export function TimelineWorkspace({
   const { t } = useTranslation();
   const playback = usePlaybackClock(playbackSource);
   const view = useTimelineView();
+  const mix = useBgmMix();
   const viewport = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(FALLBACK_VIEWPORT_PX);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -300,10 +339,109 @@ export function TimelineWorkspace({
     }
   };
 
-  const tracks: Array<{ id: TimelineTrackId; label: string; height: string }> = [
-    { id: 'subtitles', label: t('segmentEditing.track_subtitles'), height: 'h-14' },
-    { id: 'source', label: t('segmentEditing.track_source'), height: 'h-12' },
-  ];
+  const lane = { duration, pxPerSec, viewStart, viewEnd };
+  const tracks: Array<{
+    id: TimelineTrackId;
+    label: string;
+    height: string;
+    controls?: ReactNode;
+    content: ReactNode;
+  }> = [];
+  if (mediaData.filmstrip)
+    tracks.push({
+      id: 'video',
+      label: t('segmentEditing.track_video'),
+      height: 'h-11',
+      content: <TrackVideo filmstrip={mediaData.filmstrip} {...lane} />,
+    });
+  tracks.push({
+    id: 'subtitles',
+    label: t('segmentEditing.track_subtitles'),
+    height: 'h-14',
+    content: (
+      <TrackSubtitles
+        segments={segments}
+        issues={issues}
+        overlaps={overlaps}
+        issueText={issueText}
+        disabled={disabled}
+        mediaEnd={mediaEnd}
+        onsets={onsets}
+        {...lane}
+        playheadTime={playback.time}
+        playbackSource={playbackSource}
+        previewingId={previewingId}
+        selectedId={selectedId}
+        focusId={focusId}
+        editMode={editMode}
+        resizeMode={view.resizeMode}
+        segmentRefs={segmentRefs}
+        pendingFocus={pendingFocus}
+        onEditModeChange={setEditMode}
+        onFocusChange={setFocusId}
+        onSelectAndFocus={selectAndFocus}
+        onSelect={onSelect}
+        onSeek={seek}
+        onCreate={createAt}
+        onPreviewSegment={onPreviewSegment}
+      />
+    ),
+  });
+  if (mediaData.dubClips?.size)
+    tracks.push({
+      id: 'dub',
+      label: t('segmentEditing.track_dub'),
+      height: 'h-10',
+      content: <TrackDubAudio segments={segments} clips={mediaData.dubClips} {...lane} />,
+    });
+  tracks.push({
+    id: 'source',
+    label: t('segmentEditing.track_source'),
+    height: 'h-12',
+    content: (
+      <TrackSourceAudio
+        peaks={peaks}
+        onsets={onsets}
+        duration={duration}
+        pxPerSec={pxPerSec}
+        viewStart={viewStart}
+        viewWidth={viewportWidth}
+      />
+    ),
+  });
+  if (mediaData.bgm)
+    tracks.push({
+      id: 'bgm',
+      label: t('segmentEditing.track_music'),
+      height: 'h-12',
+      controls: (
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={mix.muted}
+            aria-label={t(mix.muted ? 'segmentEditing.music_unmute' : 'segmentEditing.music_mute')}
+            title={t(mix.muted ? 'segmentEditing.music_unmute' : 'segmentEditing.music_mute')}
+            className="flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
+            onClick={() => setBgmMuted(!mix.muted)}
+          >
+            {mix.muted ? <VolumeXIcon className="size-3" /> : <Volume2Icon className="size-3" />}
+          </button>
+          <input
+            type="range"
+            aria-label={t('segmentEditing.music_gain')}
+            title={`${Math.round(mix.gain * 100)}%`}
+            min={0}
+            max={1}
+            step={0.05}
+            value={mix.gain}
+            disabled={mix.muted}
+            className="h-3 w-12 min-w-0 accent-primary"
+            onChange={(event) => setBgmGain(Number(event.target.value))}
+          />
+        </span>
+      ),
+      content: <TrackBgm bgm={mediaData.bgm} gain={mix.gain} muted={mix.muted} {...lane} />,
+    });
 
   return (
     <section
@@ -436,7 +574,8 @@ export function TimelineWorkspace({
           {tracks.map((track) => (
             <div
               key={track.id}
-              className={`flex items-center gap-1 border-b border-border/40 px-1.5 ${hidden.has(track.id) ? 'h-6' : track.height}`}
+              data-track-label={track.id}
+              className={`flex flex-wrap content-center items-center gap-x-1 border-b border-border/40 px-1.5 ${hidden.has(track.id) ? 'h-6' : track.height}`}
             >
               <button
                 type="button"
@@ -458,7 +597,8 @@ export function TimelineWorkspace({
                   <EyeIcon className="size-3" />
                 )}
               </button>
-              <span className="truncate">{track.label}</span>
+              <span className="min-w-0 flex-1 truncate">{track.label}</span>
+              {track.controls && !hidden.has(track.id) && track.controls}
             </div>
           ))}
         </div>
@@ -477,50 +617,12 @@ export function TimelineWorkspace({
               time={Math.min(playback.time, duration)}
               onSeek={seek}
             />
-            {hidden.has('subtitles') ? (
-              <div className="h-6 border-b border-border/40" />
-            ) : (
-              <TrackSubtitles
-                segments={segments}
-                issues={issues}
-                overlaps={overlaps}
-                issueText={issueText}
-                disabled={disabled}
-                duration={duration}
-                mediaEnd={mediaEnd}
-                onsets={onsets}
-                pxPerSec={pxPerSec}
-                viewStart={viewStart}
-                viewEnd={viewEnd}
-                playheadTime={playback.time}
-                playbackSource={playbackSource}
-                previewingId={previewingId}
-                selectedId={selectedId}
-                focusId={focusId}
-                editMode={editMode}
-                resizeMode={view.resizeMode}
-                segmentRefs={segmentRefs}
-                pendingFocus={pendingFocus}
-                onEditModeChange={setEditMode}
-                onFocusChange={setFocusId}
-                onSelectAndFocus={selectAndFocus}
-                onSelect={onSelect}
-                onSeek={seek}
-                onCreate={createAt}
-                onPreviewSegment={onPreviewSegment}
-              />
-            )}
-            {hidden.has('source') ? (
-              <div className="h-6 border-b border-border/40" />
-            ) : (
-              <TrackSourceAudio
-                peaks={peaks}
-                onsets={onsets}
-                duration={duration}
-                pxPerSec={pxPerSec}
-                viewStart={viewStart}
-                viewWidth={viewportWidth}
-              />
+            {tracks.map((track) =>
+              hidden.has(track.id) ? (
+                <div key={track.id} className="h-6 border-b border-border/40" />
+              ) : (
+                <div key={track.id}>{track.content}</div>
+              ),
             )}
             {playback.duration > 0 && (
               <span

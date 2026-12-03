@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "拖曳邊緣時保持語速",
     "resize_speed_hint": "拖曳邊緣會改變語速以填滿時段。點擊可保持語速，只改變時段。",
     "resize_slot_hint": "拖曳邊緣只改變時段，語速保持不變。點擊可改為改變語速。",
-    "shortcuts": "快速鍵：Space 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放 · B 在播放頭處分割 · N 新增一行 · Delete 刪除 · S 將開頭對齊語音"
+    "shortcuts": "快速鍵：Space 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放 · B 在播放頭處分割 · N 新增一行 · Delete 刪除 · S 將開頭對齊語音",
+    "track_video": "影片",
+    "track_dub": "配音",
+    "track_music": "音樂",
+    "music_mute": "匯出時將音樂靜音",
+    "music_unmute": "取消音樂靜音",
+    "music_muted": "音樂已靜音",
+    "music_gain": "音樂音量",
+    "dub_clip_fits": "配音句子在時段內",
+    "dub_clip_adjusted": "透過拉長影片或放慢語速讓配音符合時段",
+    "dub_clip_overflows": "配音句子超出時段 {{seconds}} 秒",
+    "dub_clip_stale": "配音後已修改；重新產生以更新"
   },
   "sharing": {
     "title": "共享和遠端存取",

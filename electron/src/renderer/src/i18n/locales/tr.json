@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Kenarı sürüklemek ses hızını korur",
     "resize_speed_hint": "Kenarı sürüklemek, aralığı doldurmak için ses hızını değiştirir. Hızı koruyup yalnızca aralığı değiştirmek için tıklayın.",
     "resize_slot_hint": "Kenarı sürüklemek yalnızca aralığı değiştirir; ses hızını korur. Bunun yerine hızı değiştirmek için tıklayın.",
-    "shortcuts": "Kısayollar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat · B oynatma başlığında böl · N satır ekle · Delete sil · S başlangıcı konuşmaya hizala"
+    "shortcuts": "Kısayollar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat · B oynatma başlığında böl · N satır ekle · Delete sil · S başlangıcı konuşmaya hizala",
+    "track_video": "Video",
+    "track_dub": "Dublaj sesi",
+    "track_music": "Müzik",
+    "music_mute": "Dışa aktarımda müziği kapat",
+    "music_unmute": "Müziği aç",
+    "music_muted": "Müzik kapalı",
+    "music_gain": "Müzik ses düzeyi",
+    "dub_clip_fits": "Dublaj satırı aralığına sığıyor",
+    "dub_clip_adjusted": "Dublaj satırı video uzatılarak veya ses yavaşlatılarak sığdırıldı",
+    "dub_clip_overflows": "Dublaj satırı aralığını {{seconds}} sn aşıyor",
+    "dub_clip_stale": "Dublajdan sonra düzenlendi; güncellemek için yeniden oluşturun"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

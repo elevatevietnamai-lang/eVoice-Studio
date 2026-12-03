@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Rand slepen behoudt de spreeksnelheid",
     "resize_speed_hint": "Een rand slepen past de spreeksnelheid aan het tijdvak aan. Klik om de snelheid te houden en alleen het tijdvak te wijzigen.",
     "resize_slot_hint": "Een rand slepen wijzigt alleen het tijdvak; de stem houdt zijn snelheid. Klik om in plaats daarvan de snelheid te wijzigen.",
-    "shortcuts": "Sneltoetsen: Spatie afspelen/pauzeren · J 5 s terug · K pauzeren · L afspelen · B splitsen bij afspeelkop · N regel toevoegen · Delete verwijderen · S begin uitlijnen op spraak"
+    "shortcuts": "Sneltoetsen: Spatie afspelen/pauzeren · J 5 s terug · K pauzeren · L afspelen · B splitsen bij afspeelkop · N regel toevoegen · Delete verwijderen · S begin uitlijnen op spraak",
+    "track_video": "Video",
+    "track_dub": "Nagesynchroniseerde stem",
+    "track_music": "Muziek",
+    "music_mute": "Muziek dempen bij export",
+    "music_unmute": "Muziek weer aanzetten",
+    "music_muted": "Muziek gedempt",
+    "music_gain": "Muziekvolume",
+    "dub_clip_fits": "Nagesynchroniseerde regel past in zijn tijdvak",
+    "dub_clip_adjusted": "Regel passend gemaakt door de video te rekken of de stem te vertragen",
+    "dub_clip_overflows": "Nagesynchroniseerde regel loopt {{seconds}} s over zijn tijdvak",
+    "dub_clip_stale": "Bewerkt na het nasynchroniseren; genereer opnieuw om bij te werken"
   },
   "sharing": {
     "title": "Delen en externe toegang",

@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Dra i en kant behåller rösttempot",
     "resize_speed_hint": "Dra i en kant ändrar rösttempot så att luckan fylls. Klicka för att behålla tempot och bara ändra luckan.",
     "resize_slot_hint": "Dra i en kant ändrar bara luckan; rösten behåller sitt tempo. Klicka för att ändra tempot i stället.",
-    "shortcuts": "Kortkommandon: Blanksteg spela/pausa · J 5 s bakåt · K pausa · L spela · B dela vid spelhuvudet · N lägg till rad · Delete ta bort · S fäst början vid tal"
+    "shortcuts": "Kortkommandon: Blanksteg spela/pausa · J 5 s bakåt · K pausa · L spela · B dela vid spelhuvudet · N lägg till rad · Delete ta bort · S fäst början vid tal",
+    "track_video": "Video",
+    "track_dub": "Dubbad röst",
+    "track_music": "Musik",
+    "music_mute": "Stäng av musiken vid export",
+    "music_unmute": "Slå på musiken",
+    "music_muted": "Musiken avstängd",
+    "music_gain": "Musikvolym",
+    "dub_clip_fits": "Den dubbade repliken ryms i sin lucka",
+    "dub_clip_adjusted": "Repliken anpassad genom att sträcka videon eller sakta ner rösten",
+    "dub_clip_overflows": "Den dubbade repliken går {{seconds}} s utanför sin lucka",
+    "dub_clip_stale": "Ändrad efter dubbningen; generera igen för att uppdatera"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

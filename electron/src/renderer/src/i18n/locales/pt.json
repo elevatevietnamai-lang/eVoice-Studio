@@ -2639,7 +2639,18 @@
     "resize_keep_speed": "Arrastar uma borda mantém a velocidade da voz",
     "resize_speed_hint": "Arrastar uma borda muda a velocidade da voz para preencher o intervalo. Clique para manter a velocidade e mudar só o intervalo.",
     "resize_slot_hint": "Arrastar uma borda muda só o intervalo; a voz mantém a velocidade. Clique para mudar a velocidade em vez disso.",
-    "shortcuts": "Atalhos: Espaço reproduzir/pausar · J voltar 5 s · K pausar · L reproduzir · B dividir no cursor · N adicionar linha · Delete remover · S alinhar início à fala"
+    "shortcuts": "Atalhos: Espaço reproduzir/pausar · J voltar 5 s · K pausar · L reproduzir · B dividir no cursor · N adicionar linha · Delete remover · S alinhar início à fala",
+    "track_video": "Vídeo",
+    "track_dub": "Voz dublada",
+    "track_music": "Música",
+    "music_mute": "Silenciar a música na exportação",
+    "music_unmute": "Reativar a música",
+    "music_muted": "Música silenciada",
+    "music_gain": "Volume da música",
+    "dub_clip_fits": "A fala dublada cabe no intervalo",
+    "dub_clip_adjusted": "Fala dublada ajustada esticando o vídeo ou desacelerando a voz",
+    "dub_clip_overflows": "A fala dublada passa {{seconds}} s do intervalo",
+    "dub_clip_stale": "Editada após a dublagem; gere novamente para atualizar"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

@@ -6,7 +6,7 @@ import { useStore } from '@tanstack/react-store';
  * Kept apart from `dubSession` so zooming or hiding a track never lands in
  * undo history, the draft, or a saved project.
  */
-export type TimelineTrackId = 'subtitles' | 'source';
+export type TimelineTrackId = 'video' | 'subtitles' | 'dub' | 'source' | 'bgm';
 
 export type TimelineView = {
   /** Pixels per second; `null` fits the whole job into the viewport. */

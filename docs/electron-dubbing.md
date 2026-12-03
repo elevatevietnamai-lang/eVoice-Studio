@@ -423,7 +423,29 @@ field, the same on macOS, Windows and Linux: Space play/pause, J back 5 s,
 K pause, L play, B or Ctrl/⌘+B split at the playhead, N add a line at the
 playhead, ←/→ select, Enter nudge mode, Delete remove, S / Shift+S snap the
 start / end to speech. Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo anywhere on the
-Dub page. Each edit is one undo step. Nested overlaps are
+Dub page. Each edit is one undo step.
+
+Once a job exists, more tracks join as their data does. **Video** shows a
+filmstrip of the source (video jobs only). **Dubbed voice** shows each rendered
+line of the language selected in the preview (the first dubbed language while
+Original is selected), drawn from its start for as long as the audio actually
+runs: blue when it fits its slot, amber when the fit step stretched the video or
+slowed the voice, red with the overflow in seconds when it runs past the slot,
+and grey once the line was edited after rendering. **Music** shows the AI
+background track; its header mutes it (an export then carries no music) and sets
+its volume, the same setting as the music panel's volume slider.
+
+The data comes from two cached backend routes, both refused for cross-site
+requests:
+
+- `GET /dub/peaks/{job_id}?track=dub&lang=` returns `{id, duration, peaks}` for
+  every rendered line WAV of that language (lines not rendered yet are left out),
+  and `?track=bgm` the music's peaks and revision. Results are cached per file
+  stamp in the job folder (`peaks_dub_{lang}.json`, `peaks_bgm.json`).
+- `GET /dub/filmstrip/{job_id}?h=48` returns the layout of a JPEG sprite (frame
+  `k` covers `k·interval` to `(k+1)·interval` seconds, at most 240 frames, 20
+  per row) and builds it once with ffmpeg; the sprite itself is
+  `GET /dub/filmstrip/{job_id}/sprite.jpg?h=48&v={version}`. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
 The timeline also checks subtitle timing as you edit. Lines that are too short

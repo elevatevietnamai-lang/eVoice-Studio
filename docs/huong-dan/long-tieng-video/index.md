@@ -82,6 +82,8 @@ Xem các khối thoại trên timeline nằm phía trên danh sách đoạn. Tim
 - Nút kéo trên thanh công cụ tách đoạn đang nằm dưới vạch phát. Chữ được chia theo tỉ lệ thời gian, tại ranh giới từ gần nhất.
 - Nút khóa khóa đoạn đang chọn: đoạn bị khóa không kéo, tách, xóa trên timeline được, và **Sửa thời gian** cũng bỏ qua nó.
 - Nút đồng hồ chọn kiểu kéo mép. Mặc định, kéo mép đổi tốc độ giọng cho vừa khe; khi bật, chỉ khe thay đổi còn giọng giữ nguyên tốc độ.
+- Khi đã có job, timeline có thêm các làn: **Video** (dải khung hình của video gốc), **Lồng tiếng** và **Nhạc nền**. Làn **Lồng tiếng** vẽ từng câu đã tạo theo đúng độ dài âm thanh. Màu xanh là vừa khe, màu cam là đã giãn video hoặc đọc chậm lại cho vừa, màu đỏ là tràn khe (rê chuột để xem số giây), màu xám là câu đã sửa sau khi tạo. Câu xám sẽ được cập nhật khi bạn bấm tạo lại.
+- Trên đầu làn **Nhạc nền**, nút loa tắt nhạc nền khi xuất video, thanh trượt chỉnh âm lượng nhạc nền. Thanh trượt này dùng chung với thanh âm lượng trong bảng nhạc nền.
 - Phím tắt (khi đang ở trong timeline, không gõ chữ): Space phát/dừng, J lùi 5 giây, K dừng, L phát, B hoặc Ctrl/⌘+B tách tại vạch phát, N thêm đoạn tại vạch phát, Delete xóa, S khớp đầu đoạn với giọng nói. Ctrl/⌘+Z hoàn tác.
 
 - Kéo khối thoại để đổi vị trí bắt đầu, hoặc kéo hai cạnh đầu/cuối để thay đổi thời lượng của đoạn. Các đoạn bị chồng lấn thời gian sẽ được đánh dấu cảnh báo ngay trên timeline.

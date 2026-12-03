@@ -2639,7 +2639,18 @@
     "resize_keep_speed": "Tirer un bord conserve la vitesse de la voix",
     "resize_speed_hint": "Tirer un bord change la vitesse de la voix pour remplir le créneau. Cliquez pour garder la vitesse et ne changer que le créneau.",
     "resize_slot_hint": "Tirer un bord ne change que le créneau ; la voix garde sa vitesse. Cliquez pour changer plutôt la vitesse.",
-    "shortcuts": "Raccourcis : Espace lecture/pause · J recul 5 s · K pause · L lecture · B couper à la tête de lecture · N ajouter une ligne · Suppr supprimer · S caler le début sur la voix"
+    "shortcuts": "Raccourcis : Espace lecture/pause · J recul 5 s · K pause · L lecture · B couper à la tête de lecture · N ajouter une ligne · Suppr supprimer · S caler le début sur la voix",
+    "track_video": "Vidéo",
+    "track_dub": "Voix doublée",
+    "track_music": "Musique",
+    "music_mute": "Couper la musique à l'export",
+    "music_unmute": "Réactiver la musique",
+    "music_muted": "Musique coupée",
+    "music_gain": "Volume de la musique",
+    "dub_clip_fits": "La réplique doublée tient dans son créneau",
+    "dub_clip_adjusted": "Réplique doublée ajustée en étirant la vidéo ou en ralentissant la voix",
+    "dub_clip_overflows": "La réplique doublée dépasse son créneau de {{seconds}} s",
+    "dub_clip_stale": "Modifiée après le doublage ; relancez la génération pour mettre à jour"
   },
   "sharing": {
     "title": "Partage et accès à distance",

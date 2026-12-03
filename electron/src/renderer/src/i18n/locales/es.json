@@ -2639,7 +2639,18 @@
     "resize_keep_speed": "Arrastrar un borde mantiene la velocidad de la voz",
     "resize_speed_hint": "Arrastrar un borde cambia la velocidad de la voz para llenar el hueco. Haz clic para mantener la velocidad y cambiar solo el hueco.",
     "resize_slot_hint": "Arrastrar un borde cambia solo el hueco; la voz mantiene su velocidad. Haz clic para cambiar la velocidad.",
-    "shortcuts": "Atajos: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir · B dividir en el cabezal · N añadir línea · Supr eliminar · S ajustar inicio a la voz"
+    "shortcuts": "Atajos: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir · B dividir en el cabezal · N añadir línea · Supr eliminar · S ajustar inicio a la voz",
+    "track_video": "Vídeo",
+    "track_dub": "Voz doblada",
+    "track_music": "Música",
+    "music_mute": "Silenciar la música al exportar",
+    "music_unmute": "Activar la música",
+    "music_muted": "Música silenciada",
+    "music_gain": "Volumen de la música",
+    "dub_clip_fits": "La línea doblada cabe en su hueco",
+    "dub_clip_adjusted": "La línea doblada se ajustó estirando el vídeo o ralentizando la voz",
+    "dub_clip_overflows": "La línea doblada se pasa {{seconds}} s de su hueco",
+    "dub_clip_stale": "Editada después del doblaje; genera de nuevo para actualizar"
   },
   "sharing": {
     "title": "Compartir y acceso remoto",
