@@ -8,6 +8,7 @@ import {
   type HTMLMotionProps,
   type Variants,
 } from 'motion/react';
+import { cn } from '@/lib/utils';
 
 /**
  * Motion tokens from the Elevate brand (DESIGN.md): quiet, short, never blocking.
@@ -252,7 +253,9 @@ function RevealBody({ children, className }: { children: ReactNode; className?: 
   const reduced = useReducedMotion();
   return (
     <motion.div
-      className={className}
+      // min-w-0: as a flex or grid item the block may shrink below its content's one-line width,
+      // so a truncated summary inside it never pushes past its card (DESIGN.md §8).
+      className={cn('min-w-0', className)}
       aria-hidden={present ? undefined : true}
       inert={present ? undefined : true}
       {...(reduced ? revealFade : revealMotion)}

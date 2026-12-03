@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { DisclosureHelp, HelpHint, TitleWithHelp } from '@/components/help-hint';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -188,10 +189,10 @@ export function HardsubPanel({ busy }: { busy: boolean }) {
 
   return (
     <DisclosureHelp label={t('dub_hardsub.title')} help={t('dub_hardsub.help')}>
-      <details
+      <ControlledDetails
         className="group rounded-lg border border-border/60 bg-background/35 p-2.5"
         open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
+        onOpenChange={setOpen}
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium">
           <ScanTextIcon className="size-3.5 text-primary" />
@@ -457,7 +458,7 @@ export function HardsubPanel({ busy }: { busy: boolean }) {
             </>
           )}
         </div>
-      </details>
+      </ControlledDetails>
     </DisclosureHelp>
   );
 }
