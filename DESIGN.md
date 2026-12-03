@@ -369,6 +369,16 @@ Desktop first. The Electron window opens at least 960 × 640 px (`electron/src/m
 | `xl` | 1280 px | Wider editors and timelines |
 | `2xl` | 1536 px | Extra columns on large screens only; never required to use a feature |
 
+**Rules that keep text from collapsing or overflowing** (every new layout follows them; `components/ui/responsive-rules.test.ts` and `features/settings/settings-layout.test.tsx` guard them):
+
+1. **A label beside controls keeps a floor.** In a side-by-side row the label column is `flex-[1_1_16rem] min-w-48` and the control group is `flex-[0_1_auto] min-w-0 flex-wrap`, so a wide control group wraps onto more lines instead of squeezing the title to one word per line. `SettingsRow` does this; a hand-built row copies it. Never pair a `flex-1` label (basis 0) with an unshrinkable control group.
+2. **A form row with several fields stacks.** Three or more inputs, or any input with a long placeholder, use `SettingsRow layout="stacked"`: the fields sit under the label at every width and each grows from a basis wide enough for its placeholder (`min-w-40 flex-[1_1_14rem]`), so the row wraps before a placeholder is cut.
+3. **No fixed width on a text field.** `Input`, `SelectTrigger` and `Textarea` that take words grow from a `min-w-*` floor with `flex-1`; a fixed width (`w-*`) is allowed only for short values (numbers, ports, timecodes) up to `w-28`.
+4. **Every flex or grid child that can hold long text gets `min-w-0`**, so `truncate` and wrapping work and the child shrinks to its track. `<Reveal>` adds it itself; wrappers you write (a `motion.div`, a `details`) need it too.
+5. **Warnings wrap, they are never truncated.** Truncate names and paths with a tooltip or title; a warning or error a person must read wraps with `[overflow-wrap:anywhere]`.
+6. **Container queries follow the nearest container.** `SettingsContent` is the page container and each `SettingsRow variant="card"` is its own, so `@2xl:` inside a card means the card is 42 rem wide, not the page. Mark any other card or panel that uses `@` classes with `@container`.
+7. **Check at 960 px** with the panel column at its default width, and with a long locale (Vietnamese, German) before calling a layout done.
+
 Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and primary icon buttons 40 px; anything used during recording or playback at least 32 px. The browser build on touch screens follows the 44 px minimum for primary actions. Widths to check by eye: 960, 1280, 1440 and 1920.
 
 ## 9. Agent Prompt Guide
@@ -389,7 +399,7 @@ Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and
 4. Check light and dark, the compact sidebar, and `prefers-reduced-motion`.
 5. Update this file in the same change.
 
-**Sample prompt**: "Add a settings row with a switch and a help tooltip. Use `components/ui`, semantic tokens only, 32 px controls, no new colours, and follow DESIGN.md."
+**Sample prompt**: "Add a settings row with a switch; put its explanation in `help=` (the HelpHint \"?\"), not `description=`. Use `components/ui`, semantic tokens only, 32 px controls, no new colours, and follow DESIGN.md §8 for widths."
 
 ## 10. Known Gaps
 
@@ -397,7 +407,7 @@ Target sizes: pointer controls are 24 to 36 px high (default 32); rail items and
 - Error, warning and update colours are tested at 4.5:1 on canvas and surface for every palette (`brand-contrast.test.ts`). Success is monochrome (graphite / white). Info still comes from Tailwind blue steps, computed by hand, with no automated test.
 - In dark mode `--update-foreground` is blue (`#51a2ff`) while light mode uses graphite; the update banner is therefore the one non-functional hue left. Decide whether to make it monochrome.
 - Home is flat and monochrome (a test blocks hue classes). Setup, Music Studio and the Voice, Dub and Design screens keep their earlier layouts and were not checked visually in this pass.
-- Breakpoints and target sizes are documented (section 8) but no test enforces them.
+- Breakpoints and target sizes are documented (section 8); the layout rules there are guarded by source tests (`responsive-rules.test.ts`, `settings-layout.test.tsx`), but jsdom cannot measure layout, so widths are still checked by eye.
 - Headings outside the hierarchy table (a few `text-lg` titles in Clone, Dub, Tools and Transcriptions) predate it; move them to the table's levels when those screens are next touched.
 - Mobile apps receive the new default through generated tokens but their screens were not reviewed.
 - `electron/src/shared/` legacy components may still carry older colours and were not checked.

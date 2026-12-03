@@ -14,6 +14,9 @@ metadata and the backend fallback mirror it.
 ### Changed
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
 
+### Fixed
+- Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
+
 ## [0.5.7-beta.12] — 2026-11-22
 
 The app looks calmer: hover labels on the menu, title bar and buttons are frosted glass in every
