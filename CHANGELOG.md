@@ -240,6 +240,7 @@ Windows install silently.
 - Toggles, toggle groups and tabs fade their keyboard focus ring in like buttons and fields, and the switch thumb changes colour with its track in dark mode (#68)
 - Navigation rows in the Projects, Gallery and Tools panels brighten their text on hover again, and outline buttons in a page header keep their own hover (#67)
 - Gemini translation through Antigravity now also blocks file downloads, so every tool permission the CLI checks is denied (#65)
+- Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - Open cards in the control panels (Starting points and others) no longer draw a line under their title (#64)
 - The language picker in the Clone and Voice Design toolbars is a borderless button with a hover, like the quality and voice buttons beside it (#63)
 - Windows: **Install & Restart** installs silently and reopens the app instead of stopping at a Setup window that waits for clicks (#62)

@@ -1,5 +1,6 @@
 import { Textarea } from '@/components/ui/textarea';
 import { DisclosureHelp, HelpHint } from '@/components/help-hint';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { StoryStems } from './story-stems';
 import { Reveal } from '@/components/motion';
 import { WaveformPlayer } from '@/components/waveform-player';
@@ -320,10 +321,10 @@ export function StoryEditor({
         )}
       </Reveal>
       <DisclosureHelp label={t('stories.autocast')} help={t('stories.autocastHint')}>
-        <details
+        <ControlledDetails
           className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3"
           open={inputOpen}
-          onToggle={(event) => setInputOpen(event.currentTarget.open)}
+          onOpenChange={setInputOpen}
         >
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
             <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
@@ -421,7 +422,7 @@ export function StoryEditor({
               )}
             </Reveal>
           </div>
-        </details>
+        </ControlledDetails>
       </DisclosureHelp>
 
       {draft.lines.length === 0 && (
