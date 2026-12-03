@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { getFrontendLogs } from '@shared/utils/consoleBuffer';
 import { agentFeatures, type AgentFeature } from '@shared/agent-workspace';
 import { useBackendStatus } from '@/hooks/use-backend-status';
+import { savedAgentModel } from '@/lib/saved-agent-model';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import {
   DEFAULT_REPAIR_AGENT_KEY,
@@ -43,6 +44,9 @@ import {
 import { translationActivity } from '@/features/dub/translation-activity';
 import { TranslationAgentDock } from './translation-agent-dock';
 import { AgentDockFrame } from './agent-dock-frame';
+import { AgentLauncher } from './agent-launcher';
+import { AgentModelPicker } from './agent-model-picker';
+import { AnimatePresence } from 'motion/react';
 import './voice-studio-agent.css';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -98,6 +102,9 @@ export function VoiceStudioAgent() {
   const active = conversation.messages.find((message) => message.id === conversation.activeId);
   const running = active?.status === 'running';
   const selectedAgent = agents.find((agent) => agent.id === selected);
+  // Antigravity never edits a source checkout: with source attached it plans only.
+  const planOnly = Boolean(source && selectedAgent?.sourceDiagnoseOnly);
+  const shownMode = planOnly ? 'diagnose' : mode;
   const canSend = Boolean(
     selectedAgent?.available &&
     conversation.draft.trim() &&
@@ -111,8 +118,7 @@ export function VoiceStudioAgent() {
   const showAgents = (scan: number, scanned: RepairAgentInfo[]) => {
     if (scan < scans.current.applied) return;
     scans.current.applied = scan;
-    // Translation-only CLIs (Antigravity) have no repair or app-operation mode.
-    const found = scanned.filter((agent) => !agent.translationOnly);
+    const found = scanned;
     setAgents(found);
     setSelected((current) =>
       found.some((agent) => agent.id === current && agent.available)
@@ -210,15 +216,18 @@ export function VoiceStudioAgent() {
       setDetails(true);
       return;
     }
+    const runMode = useSource && selectedAgent.sourceDiagnoseOnly ? 'diagnose' : nextMode;
     submitting.current = true;
     setError('');
     const history = conversationHistory();
     const turn = beginAgentTurn(text.trim());
     follow.current = true;
     try {
+      const model = await savedAgentModel(selected);
       const result = await bridge.repair.start({
         agent: selected,
-        mode: nextMode,
+        mode: runMode,
+        ...(model ? { model } : {}),
         workspace: useSource ? 'source' : 'app',
         features,
         report: text.trim(),
@@ -256,24 +265,8 @@ export function VoiceStudioAgent() {
     }
   }
   if (!bridge) return null;
-  if (!open && !running && translation.runs.length) return <TranslationAgentDock />;
-  if (!open)
-    return createPortal(
-      <Button
-        size="icon"
-        variant="secondary"
-        aria-label={t('repairAgent.title')}
-        title={t('repairAgent.title')}
-        onClick={() => setOpen(true)}
-        className="fixed right-3 top-1/2 z-40 size-11 -translate-y-1/2 rounded-full border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg"
-      >
-        <BotIcon />
-        {running && <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />}
-      </Button>,
-      document.body,
-    );
 
-  return (
+  const dock = (
     <AgentDockFrame
       label={t('repairAgent.title')}
       className="agent-workspace"
@@ -336,8 +329,8 @@ export function VoiceStudioAgent() {
         <div className="agent-workspace-modes" role="group" aria-label={t('agentWorkspace.mode')}>
           <Button
             size="xs"
-            variant={mode === 'diagnose' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'diagnose'}
+            variant={shownMode === 'diagnose' ? 'secondary' : 'ghost'}
+            aria-pressed={shownMode === 'diagnose'}
             disabled={running}
             onClick={() => setMode('diagnose')}
           >
@@ -345,9 +338,10 @@ export function VoiceStudioAgent() {
           </Button>
           <Button
             size="xs"
-            variant={mode === 'fix' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'fix'}
-            disabled={running}
+            variant={shownMode === 'fix' ? 'secondary' : 'ghost'}
+            aria-pressed={shownMode === 'fix'}
+            disabled={running || planOnly}
+            title={planOnly ? t('agentWorkspace.plan_only_source') : undefined}
             onClick={() => setMode('fix')}
           >
             {t('agentWorkspace.autopilot')}
@@ -361,7 +355,10 @@ export function VoiceStudioAgent() {
         >
           {t('agentWorkspace.features')}
           <ChevronDownIcon
-            className={cn('transition-[rotate] duration-200 motion-reduce:transition-none', details && 'rotate-180')}
+            className={cn(
+              'transition-[rotate] duration-200 motion-reduce:transition-none',
+              details && 'rotate-180',
+            )}
           />
         </Button>
       </div>
@@ -549,10 +546,38 @@ export function VoiceStudioAgent() {
             </Button>
           )}
         </div>
-        <p className="agent-workspace-hint">
-          {t(mode === 'fix' ? 'agentWorkspace.autopilot_hint' : 'agentWorkspace.plan_hint')}
-        </p>
+        <div className="agent-workspace-footer">
+          <AgentModelPicker agent={selected} disabled={running} />
+          <p className="agent-workspace-hint">
+            {t(
+              planOnly
+                ? 'agentWorkspace.plan_only_source'
+                : shownMode === 'fix'
+                  ? 'agentWorkspace.autopilot_hint'
+                  : 'agentWorkspace.plan_hint',
+            )}
+          </p>
+        </div>
       </form>
     </AgentDockFrame>
+  );
+
+  // The dock opens by height under the page and the launcher scales in, instead of one
+  // replacing the other in a single frame (DESIGN.md, motion by function).
+  const view = open ? 'agent' : !running && translation.runs.length ? 'translation' : 'launcher';
+  return (
+    <>
+      <Reveal className="shrink-0">
+        {view === 'agent' ? dock : view === 'translation' ? <TranslationAgentDock /> : null}
+      </Reveal>
+      {createPortal(
+        <AnimatePresence>
+          {view === 'launcher' && (
+            <AgentLauncher key="agent-launcher" running={running} onOpen={() => setOpen(true)} />
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </>
   );
 }

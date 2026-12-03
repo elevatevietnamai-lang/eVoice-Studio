@@ -39,6 +39,7 @@
     "invalid": "無効な音声サンプル"
   },
   "agentWorkspace": {
+    "model": "モデル",
     "repair": "問題を修復",
     "setup": "スタジオを設定",
     "new_chat": "新しいチャット",
@@ -56,7 +57,8 @@
     "send": "送信",
     "autopilot_hint": "自動実行は依頼した操作を行います。Enterで送信、Shift+Enterで改行します。",
     "plan_hint": "計画はアプリの状態を変更せずに確認します。",
-    "no_harness": "Codex、Claude Code、OpenCode、Piのいずれかをインストールしてログインしてください。"
+    "plan_only_source": "Gemini はソースを読んで修正を計画しますが、編集はしません。自動操縦を使うにはソースをオフにしてください。",
+    "no_harness": "Codex、Claude Code、OpenCode、Gemini (Antigravity)、Piのいずれかをインストールしてログインしてください。"
   },
   "siteBrowser": {
     "return_studio": "スタジオに戻る",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "とても高いピッチ",
     "opt_whisper": "ささやき声",
     "style_placeholder": "例:ささやき声",
+    "emotion": "感情",
+    "emotion_help": "セリフの雰囲気を説明するか、候補から選んでください。適用されるのは IndexTTS2 のみで、強さで声への反映度を調整します。",
+    "emotion_clear": "感情をクリア",
+    "emotion_presets_label": "感情のプリセット",
+    "emotion_presets": {
+      "warm": "温かい",
+      "cheerful": "明るい",
+      "excited": "わくわく",
+      "calm": "落ち着いた",
+      "proud": "誇らしげ",
+      "sad": "悲しい"
+    },
     "stop_playback": "再生を停止",
     "describe_label": "声を言葉で説明",
     "describe_placeholder": "例: a warm elderly British storyteller, slightly raspy",
@@ -867,7 +881,7 @@
     "agent_rerendering": "修正された線をレンダリングしています...",
     "agent_cli_desc": "{{agent}} は各セグメントを文脈に沿って翻訳し、音声の実測後に時間のずれを修正します。",
     "choose_translation_agent": "翻訳エージェントを選択",
-    "no_local_agents": "ローカルエージェントで翻訳するには Codex、Claude Code、OpenCode、Pi のいずれかをインストールしてください。",
+    "no_local_agents": "ローカルエージェントで翻訳するには Codex、Claude Code、OpenCode、Gemini (Antigravity)、Pi のいずれかをインストールしてください。",
     "agent_translation_complete": "{{agent}} がセグメントの翻訳を完了しました。",
     "loading_speech_model": "音声モデルをダウンロードしています（初回のみ）…"
   },
@@ -972,7 +986,9 @@
     "retry": "もう一度試してください",
     "confirm": "確認",
     "details": "詳細",
-    "unknown": "未知"
+    "unknown": "未知",
+    "time_left": "残り約 {{time}}",
+    "help_for": "説明: {{name}}"
   },
   "dubWorkspace": {
     "title": "ダビング",
@@ -2016,6 +2032,8 @@
     "languages": "言語",
     "current_target": "現在の目標 ({{code}})",
     "all_selected_dubs": "選択されたすべてのダブ ({{count}})",
+    "subtitled_video": "動画 + 字幕",
+    "subtitled_note": "元の音声を残し、翻訳した字幕を動画に焼き込みます。吹き替えは不要です。字幕は削除した元の字幕の位置に表示されます。",
     "subs_note": "字幕はセグメント テキストからそのまま生成されます。タイプミスを見つけた場合は、エクスポートする前にセグメント テーブルを編集してください。",
     "retime_note": "セグメント単位の動画リタイミングでは、エクスポート時に動画全体を再エンコードします。CPU では動画の長さの約 0.5～2 倍の時間がかかります。",
     "pkg_clips_title": "セグメントごとのクリップ (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "サインアウトされました。同期を続けるにはサインインしてください。",
     "sign_in_failed": "サインインがキャンセルされたか、失敗しました",
     "offline": "オフライン：変更は後で同期されます",
-    "not_remembered": "システムのキーリングを利用できないため、VoiceStudio の再起動後にもう一度サインインする必要があります。",
+    "not_remembered": "システムのキーリングを利用できないため、eVoice Studio の再起動後にもう一度サインインする必要があります。",
     "menu_settings": "アカウント設定",
     "plan": "プラン",
     "storage": "クラウドストレージ",
@@ -2555,7 +2573,7 @@
     "details_intro_unclean": "前回実行の終了マーカーが {{ago}}前にクリアされないまま残っていました。eVoice Studio にはクラッシュか単なる中断かを判別できません — スリープ、強制終了、VM/コンテナの停止はいずれも同じ痕跡を残します。現在問題なく動作しているなら対応は不要です。",
     "report_needs_log": "このイベントのエラー出力は記録されていないため、ワンクリック報告は空になります。実際に問題がある場合は、設定 → ログ → バックエンド の最後の行を新しい issue に添付してください。",
     "dismiss": "閉じる",
-    "uptime_value": "{{count}} s",
+    "uptime_value": "{{count}}秒",
     "notice": "音声バックエンドは {{ago}} 前に ({{exit}}) クラッシュし、自動的に再起動されています。",
     "view": "クラッシュの詳細を表示する",
     "details_title": "バックエンドクラッシュの詳細",
@@ -2973,14 +2991,15 @@
     "copy_link": "リンクをコピー",
     "open_in_browser": "ブラウザで開く",
     "qr_alt": "{{ip}} の QR",
-    "pin": "PIN:",
+    "pin": "PINコード:",
     "connect": "接続"
   },
   "repairAgent": {
+    "launcherHint": "ドラッグで移動、または Alt + 矢印キー",
     "title": "eVoice Studio Agent に相談",
     "notInstalled": "未インストール",
-    "noSource": "エージェントが修復できるよう、書き込み可能な VoiceStudio のソースチェックアウトを開いてください。",
-    "noneFound": "ローカル修復を使うには Codex、Claude Code、OpenCode、または Pi をインストールしてください。",
+    "noSource": "エージェントが修復できるよう、書き込み可能な eVoice Studio のソースチェックアウトを開いてください。",
+    "noneFound": "ローカル修復を使うには Codex、Claude Code、OpenCode、Gemini (Antigravity)、または Pi をインストールしてください。",
     "ready": "準備完了",
     "placeholder": "何が起きましたか？手順、表示されたエラー、期待する動作を入力してください。",
     "prReady": "修復が完了しました。変更を確認し、対象テストが通ったら PR を提案してください。",
@@ -3001,6 +3020,15 @@
   "dubStyle": {
     "label": "翻訳スタイルの指示",
     "help": "口調、対象者、翻案方針を指定します。例：冗談を残し、慣用句を自然に訳す。プロジェクトに保存され、翻訳と尺調整の書き直しに使われます。空欄なら既定のスタイルを使います。"
+  },
+  "dubResearch": {
+    "button": "{{agent}} で動画をリサーチ",
+    "stop": "リサーチを停止",
+    "running": "リサーチ中: 文字起こしとフレームを読み、ウェブを検索しています…",
+    "consent": "文字起こし、ファイル名、動画の {{frames}} 枚のフレームを {{agent}} のクラウドモデルに送信します。モデルはウェブ検索やページの閲覧も行います。作成された概要は上のテキストを置き換えます（まだ有効なメモは残ります）。翻訳前に確認してください。",
+    "consent_audio": "文字起こしとファイル名を {{agent}} のクラウドモデルに送信します。モデルはウェブ検索やページの閲覧も行います。作成された概要は上のテキストを置き換えます（まだ有効なメモは残ります）。翻訳前に確認してください。",
+    "done": "リサーチ概要ができました。翻訳前に確認してください。",
+    "failed": "リサーチに失敗しました: {{error}}"
   },
   "dubActivity": {
     "output": "翻訳結果",
@@ -3056,7 +3084,7 @@
     "capabilitiesTitle": "機能",
     "websiteTitle": "ウェブサイト",
     "mcpHttpHint": "Streamable HTTP 対応の MCP クライアントをこの URL に向けてください。{{header}} ヘッダーを送ると、クライアントごとに声を割り当てられます。",
-    "mcpStdioHint": "stdio のみのクライアントでは、VoiceStudio のソースチェックアウトから同梱の shim を実行します。cwd をチェックアウトのパスに置き換えてください。",
+    "mcpStdioHint": "stdio のみのクライアントでは、eVoice Studio のソースチェックアウトから同梱の shim を実行します。cwd をチェックアウトのパスに置き換えてください。",
     "apiHint": "このバックエンドの OpenAI 互換エンドポイントです。ローカルからのリクエストにキーは不要で、リモートからはバックエンドの API キーが必要です。",
     "dockerHint": "リリース版には :stable を使います。:latest は main の継続的なプレビューです。生成した API キーは保管してください。Docker がループバックアドレスを隠すため、アプリから入力を求められます。",
     "capability": {
@@ -3965,8 +3993,8 @@
     "top_edge": "上端",
     "bottom_edge": "下端",
     "scan_rate": "1秒あたりのスキャンフレーム数",
-    "scan_rate_value_one": "{{count}} per second",
-    "scan_rate_value_other": "{{count}} per second",
+    "scan_rate_value_one": "{{count}}回/秒",
+    "scan_rate_value_other": "{{count}}回/秒",
     "read": "焼き込み字幕を読み取る",
     "read_again": "字幕を再読み取り",
     "read_help": "文字起こしを画面上の字幕（フレーム単位のタイミング）で置き換えます。非常に短いセリフがある場合はスキャンレートを上げてください。",
@@ -3984,8 +4012,8 @@
     "remove_needs_read": "正確な位置を特定するため、先に焼き込み字幕を読み取ってください。",
     "remove_done": "字幕を消去しました。プレビューと書き出しには消去済みの動画が使われます。",
     "restore": "元の動画を使用",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}}行",
+    "badge_read_other": "{{count}}行",
     "badge_cleaned": "消去済み",
     "engine_line": "エンジン準備完了 · {{accel}}",
     "gpu_fallback": "GPU アクセラレーションを開始できなかったため、読み取りは CPU で実行され、大幅に遅くなります。字幕エンジンを再インストールして修復してください。",
@@ -4010,7 +4038,7 @@
     "lyrics": "歌詞",
     "lyrics_placeholder": "[Verse]\nここに歌詞を入力",
     "duration": "長さ",
-    "duration_value": "{{seconds}} s",
+    "duration_value": "{{seconds}}秒",
     "bpm": "テンポ (BPM、任意)",
     "bpm_hint": "自動",
     "generate": "音楽を生成",
@@ -4542,7 +4570,7 @@
     "timeline_preview_note": "プレビューは近似です。書き出した動画が正確です。",
     "scene_title": "カスタム HTML シーン",
     "scene_intro": "タイトルやショット全体の HTML・CSS・JavaScript を書けます。シーンはサンドボックス内でオフライン実行され、ネットワークにもファイルにもアクセスできません。",
-    "scene_desktop_only": "カスタムシーンは VoiceStudio デスクトップアプリで動作します。",
+    "scene_desktop_only": "カスタムシーンは eVoice Studio デスクトップアプリで動作します。",
     "scene_pick": "シーン",
     "scene_group_builtin": "組み込み",
     "scene_group_saved": "保存済み",
