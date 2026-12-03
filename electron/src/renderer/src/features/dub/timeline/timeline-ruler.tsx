@@ -51,7 +51,7 @@ export function TimelineRuler({
         onSeek(Math.min(duration, Math.max(0, time + step)));
       }}
       data-timeline-ruler=""
-      className="relative h-6 cursor-col-resize touch-none select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 border-b border-border/50 text-[10px] text-muted-foreground tabular-nums"
+      className="relative h-6 cursor-col-resize touch-none select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 border-b border-border/50 text-[11px] text-muted-foreground tabular-nums"
       style={{ width: duration * pxPerSec }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
