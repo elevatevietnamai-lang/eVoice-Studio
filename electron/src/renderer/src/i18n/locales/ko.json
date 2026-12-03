@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} 건너뜀(잘못된 형식)",
     "dropped_overlap": "{{count}} 삭제됨(겹침)",
     "clamped_to_duration": "{{count}} 미디어 길이에 고정됨",
+    "timing_issues": "타이밍 문제가 있는 줄 {{count}}개 (타임라인에 표시됨)",
     "srt_import_failed": "SRT 가져오기 실패",
     "cleaned_one": "{{count}} 조각을 정리했습니다.",
     "cleaned_other": "{{count}} 조각을 정리했습니다.",

@@ -909,6 +909,7 @@
     "skipped_malformed": "{{count}} pominięty (zniekształcony)",
     "dropped_overlap": "{{count}} upuszczony (nakładanie się)",
     "clamped_to_duration": "{{count}} mocowany do długości nośnika",
+    "timing_issues": "{{count}} z problemami synchronizacji (zaznaczone na osi czasu)",
     "srt_import_failed": "Import SRT nie powiódł się",
     "cleaned_one": "Oczyszczony fragment {{count}}",
     "cleaned_other": "Oczyszczone {{count}} fragmenty",

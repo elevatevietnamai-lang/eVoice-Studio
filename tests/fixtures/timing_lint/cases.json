@@ -1,0 +1,53 @@
+[
+  {
+    "name": "clean track",
+    "duration": 10,
+    "segments": [
+      { "id": "1", "start": 0, "end": 2, "text": "hello there" },
+      { "id": "2", "start": 2.5, "end": 5, "text": "general kenobi" }
+    ],
+    "expected": {}
+  },
+  {
+    "name": "overlap, too short, too long, past the end",
+    "duration": 20,
+    "segments": [
+      { "id": "1", "start": 0, "end": 2, "text": "hello there" },
+      { "id": "2", "start": 1.5, "end": 2.1, "text": "hi" },
+      { "id": "3", "start": 3, "end": 13, "text": "a long line" },
+      { "id": "4", "start": 19, "end": 21, "text": "the end" }
+    ],
+    "expected": { "1": ["overlap"], "2": ["overlap", "too_short"], "3": ["too_long"], "4": ["out_of_range"] }
+  },
+  {
+    "name": "touching edges are not an overlap",
+    "duration": 10,
+    "segments": [
+      { "id": "a", "start": 1, "end": 2, "text": "one" },
+      { "id": "b", "start": 2, "end": 3, "text": "two" }
+    ],
+    "expected": {}
+  },
+  {
+    "name": "reading speed, spaced and no-space scripts",
+    "duration": 30,
+    "segments": [
+      { "id": "fast", "start": 0, "end": 2, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
+      { "id": "ok", "start": 3, "end": 6, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
+      { "id": "punct", "start": 7, "end": 8, "text": "... !!! ??? ,,, --- ... !!! ???" },
+      { "id": "cjk_fast", "start": 9, "end": 10, "text": "\u4f60\u597d\u4e16\u754c\u4f60\u597d\u4e16\u754c\u4f60\u597d\u4e16\u754c" },
+      { "id": "cjk_ok", "start": 11, "end": 12, "text": "\u4f60\u597d\u4e16\u754c\u4f60\u597d\u4e16\u754c\u4f60\u597d" },
+      { "id": "vi", "start": 13, "end": 15, "text": "Xin ch\u00e0o c\u00e1c b\u1ea1n, h\u00f4m nay tr\u1eddi \u0111\u1eb9p" }
+    ],
+    "expected": { "fast": ["cps_high"], "cjk_fast": ["cps_high"] }
+  },
+  {
+    "name": "dubbed speech measured off the cue",
+    "duration": 10,
+    "segments": [
+      { "id": "1", "start": 2, "end": 4, "text": "one", "qc_measured_start": 2.9 },
+      { "id": "2", "start": 5, "end": 7, "text": "two", "qc_measured_start": 5.2 }
+    ],
+    "expected": { "1": ["qc_offset"] }
+  }
+]

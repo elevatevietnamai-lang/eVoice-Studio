@@ -309,3 +309,27 @@ def test_edited_srt_text_exports_as_edited():
     segments[0]["text"] = "Goodbye"
     exported = _export("srt", segments)
     assert "Goodbye" in exported and "an8" not in exported
+
+
+def test_subtitle_import_counts_lines_with_timing_issues(monkeypatch):
+    """`/dub/import-srt` stats say how many lines the editor will outline."""
+    import asyncio
+    import io
+
+    from api.routers import dub_core
+    from fastapi import UploadFile
+    from services.dub_pipeline import _dub_jobs
+
+    job_id = "caption-timing"
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    _dub_jobs[job_id] = {"duration": 10.0, "filename": "clip.mp4", "segments": []}
+    body = (
+        b"1\n00:00:01,000 --> 00:00:01,300\nToo quick\n\n"
+        b"2\n00:00:02,000 --> 00:00:04,000\nFine line\n"
+    )
+    try:
+        upload = UploadFile(filename="captions.srt", file=io.BytesIO(body))
+        result = asyncio.run(dub_core.dub_import_srt(job_id, upload))
+    finally:
+        _dub_jobs.pop(job_id, None)
+    assert result["stats"]["timing_issues"] == 1

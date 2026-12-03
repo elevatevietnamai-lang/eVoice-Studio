@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} atlandı (hatalı biçimlendirilmiş)",
     "dropped_overlap": "{{count}} düştü (örtüşme)",
     "clamped_to_duration": "{{count}} medya uzunluğuna sabitlendi",
+    "timing_issues": "{{count}} zamanlama sorunlu (zaman çizelgesinde işaretli)",
     "srt_import_failed": "SRT içe aktarma işlemi başarısız oldu",
     "cleaned_one": "{{count}} parçası temizlendi",
     "cleaned_other": "{{count}} parça temizlendi",

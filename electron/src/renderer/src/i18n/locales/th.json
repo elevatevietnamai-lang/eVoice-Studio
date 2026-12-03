@@ -905,6 +905,7 @@
     "skipped_malformed": "{{count}} ข้ามไป (มีรูปแบบไม่ถูกต้อง)",
     "dropped_overlap": "{{count}} ลดลง (ทับซ้อนกัน)",
     "clamped_to_duration": "{{count}} ถูกหนีบเข้ากับความยาวของสื่อ",
+    "timing_issues": "{{count}} รายการมีปัญหาเรื่องเวลา (ไฮไลต์บนไทม์ไลน์)",
     "srt_import_failed": "การนำเข้า SRT ล้มเหลว",
     "cleaned_one": "ทำความสะอาดส่วน {{count}} แล้ว",
     "cleaned_other": "ทำความสะอาด {{count}} แฟรกเมนต์",

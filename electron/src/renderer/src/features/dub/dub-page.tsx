@@ -1317,7 +1317,14 @@ export function DubPage() {
                     count: session.subtitleImport.stats.imported,
                     file: session.subtitleImport.file,
                   })}
-                  {(['skipped_malformed', 'dropped_overlap', 'clamped_to_duration'] as const).map(
+                  {(
+                    [
+                      'skipped_malformed',
+                      'dropped_overlap',
+                      'clamped_to_duration',
+                      'timing_issues',
+                    ] as const
+                  ).map(
                     (key) =>
                       session.subtitleImport!.stats[key] ? (
                         <span key={key} className="block">

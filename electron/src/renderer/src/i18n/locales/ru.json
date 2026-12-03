@@ -909,6 +909,7 @@
     "skipped_malformed": "{{count}} пропущен (неверный формат)",
     "dropped_overlap": "{{count}} удалено (перекрытие)",
     "clamped_to_duration": "{{count}} зафиксирован по длине носителя",
+    "timing_issues": "{{count}} с проблемами тайминга (выделены на таймлайне)",
     "srt_import_failed": "Импорт SRT не удался",
     "cleaned_one": "Очищен фрагмент {{count}}.",
     "cleaned_other": "Очищены фрагменты {{count}}.",

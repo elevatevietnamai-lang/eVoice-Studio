@@ -913,6 +913,7 @@
     "skipped_malformed": "تم تخطي {{count}} (مشوه)",
     "dropped_overlap": "تم إسقاط {{count}} (تداخل)",
     "clamped_to_duration": "{{count}} مثبت بطول الوسائط",
+    "timing_issues": "{{count}} بمشكلات توقيت (محددة على الخط الزمني)",
     "srt_import_failed": "فشل استيراد SRT",
     "cleaned_one": "تم تنظيف جزء {{count}}",
     "cleaned_other": "تنظيف {{count}} شظايا",

@@ -1105,6 +1105,7 @@
     "skipped_malformed": "{{count}} skipped (malformed)",
     "dropped_overlap": "{{count}} dropped (overlap)",
     "clamped_to_duration": "{{count}} clamped to media length",
+    "timing_issues": "{{count}} with timing problems (outlined on the timeline)",
     "srt_import_failed": "SRT import failed",
     "cleaned_one": "Cleaned {{count}} fragment",
     "cleaned_other": "Cleaned {{count}} fragments",

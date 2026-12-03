@@ -414,6 +414,13 @@ drifts over time (a frame-rate mismatch such as a 25 fps `.srt` on a
 line in one undoable step. These checks only advise; nothing moves until you
 click. Thresholds live in `backend/services/timing_rules.py`.
 
+Importing a `.srt`/`.vtt` file also reports how many lines have timing problems
+in the import summary. `POST /dub/import-srt/{job_id}` returns that count as
+`stats.timing_issues`, and `POST /dub/use-downloaded-captions/{job_id}` returns
+`timing: {lines, by_code}`. Both come from `backend/services/timing_lint.py`,
+which shares its test cases (`tests/fixtures/timing_lint/cases.json`) with the
+editor's lint.
+
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same
 speaker. New words beyond that context remain. Stale segment boundaries are aligned
