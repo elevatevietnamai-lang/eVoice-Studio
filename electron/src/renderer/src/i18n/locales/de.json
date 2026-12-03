@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Kante ziehen behält das Sprechtempo",
     "resize_speed_hint": "Kante ziehen ändert das Sprechtempo passend zum Zeitfenster. Klicken, um das Tempo zu behalten und nur das Zeitfenster zu ändern.",
     "resize_slot_hint": "Kante ziehen ändert nur das Zeitfenster; die Stimme behält ihr Tempo. Klicken, um stattdessen das Tempo zu ändern.",
-    "shortcuts": "Tastenkürzel: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe · B an der Abspielposition teilen · N Zeile hinzufügen · Entf löschen · S Anfang an Sprache ausrichten"
+    "shortcuts": "Tastenkürzel: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe · B an der Abspielposition teilen · N Zeile hinzufügen · Entf löschen · S Anfang an Sprache ausrichten",
+    "track_video": "Video",
+    "track_dub": "Synchronstimme",
+    "track_music": "Musik",
+    "music_mute": "Musik im Export stummschalten",
+    "music_unmute": "Musik wieder einschalten",
+    "music_muted": "Musik stumm",
+    "music_gain": "Musiklautstärke",
+    "dub_clip_fits": "Synchronzeile passt in ihr Zeitfenster",
+    "dub_clip_adjusted": "Synchronzeile durch Dehnen des Videos oder langsamere Stimme angepasst",
+    "dub_clip_overflows": "Synchronzeile ragt {{seconds}} s über ihr Zeitfenster hinaus",
+    "dub_clip_stale": "Nach der Synchronisation bearbeitet; zum Aktualisieren neu erzeugen"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

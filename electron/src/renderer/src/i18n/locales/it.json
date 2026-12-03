@@ -2639,7 +2639,18 @@
     "resize_keep_speed": "Trascinare un bordo mantiene la velocità della voce",
     "resize_speed_hint": "Trascinare un bordo cambia la velocità della voce per riempire lo spazio. Fai clic per mantenere la velocità e cambiare solo lo spazio.",
     "resize_slot_hint": "Trascinare un bordo cambia solo lo spazio; la voce mantiene la sua velocità. Fai clic per cambiare invece la velocità.",
-    "shortcuts": "Scorciatoie: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci · B dividi alla testina · N aggiungi riga · Canc elimina · S allinea l'inizio al parlato"
+    "shortcuts": "Scorciatoie: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci · B dividi alla testina · N aggiungi riga · Canc elimina · S allinea l'inizio al parlato",
+    "track_video": "Video",
+    "track_dub": "Voce doppiata",
+    "track_music": "Musica",
+    "music_mute": "Disattiva la musica nell'esportazione",
+    "music_unmute": "Riattiva la musica",
+    "music_muted": "Musica disattivata",
+    "music_gain": "Volume della musica",
+    "dub_clip_fits": "La battuta doppiata sta nel suo spazio",
+    "dub_clip_adjusted": "Battuta doppiata adattata allungando il video o rallentando la voce",
+    "dub_clip_overflows": "La battuta doppiata supera il suo spazio di {{seconds}} s",
+    "dub_clip_stale": "Modificata dopo il doppiaggio; genera di nuovo per aggiornare"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

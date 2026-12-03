@@ -12483,6 +12483,105 @@
     "summary": "Dub Export Stems"
    }
   },
+  "/dub/filmstrip/{job_id}": {
+   "get": {
+    "description": "Layout of the video track's filmstrip, building the sprite on first use.\n\nFrame ``k`` sits at column ``k % columns``, row ``k // columns`` of the\nsprite and covers ``[k\u00b7interval, (k+1)\u00b7interval)`` seconds. ``version``\nchanges whenever the sprite is rebuilt; put it in the sprite URL.",
+    "operationId": "dub_get_filmstrip_dub_filmstrip__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "h",
+      "required": false,
+      "schema": {
+       "default": 48,
+       "maximum": 120,
+       "minimum": 24,
+       "title": "H",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Filmstrip"
+   }
+  },
+  "/dub/filmstrip/{job_id}/sprite.jpg": {
+   "get": {
+    "operationId": "dub_get_filmstrip_sprite_dub_filmstrip__job_id__sprite_jpg_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "h",
+      "required": false,
+      "schema": {
+       "default": 48,
+       "maximum": 120,
+       "minimum": 24,
+       "title": "H",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Filmstrip Sprite"
+   }
+  },
   "/dub/generate/{job_id}": {
    "post": {
     "description": "Adds a dub generation job to the async batch task pool.",
@@ -13130,6 +13229,64 @@
      }
     },
     "summary": "Dub Parse Subtitle Text"
+   }
+  },
+  "/dub/peaks/{job_id}": {
+   "get": {
+    "description": "Waveform peaks for the timeline's Dubbed audio or Music track.\n\n``track=dub`` returns one entry per rendered line WAV of ``lang`` (the\nlast generated language by default): ``{id, duration, peaks}``. Lines\nnot rendered yet are left out. ``track=bgm`` returns the AI background\nmusic. Cached in the job dir and recomputed when a file is rewritten.",
+    "operationId": "dub_get_peaks_dub_peaks__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "track",
+      "required": false,
+      "schema": {
+       "default": "dub",
+       "pattern": "^(dub|bgm)$",
+       "title": "Track",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lang",
+      "required": false,
+      "schema": {
+       "title": "Lang",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Get Peaks"
    }
   },
   "/dub/preview-segment/{job_id}": {

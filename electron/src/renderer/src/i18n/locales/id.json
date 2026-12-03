@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Menyeret tepi mempertahankan kecepatan suara",
     "resize_speed_hint": "Menyeret tepi mengubah kecepatan suara agar mengisi slot. Klik untuk mempertahankan kecepatan dan hanya mengubah slot.",
     "resize_slot_hint": "Menyeret tepi hanya mengubah slot; suara mempertahankan kecepatannya. Klik untuk mengubah kecepatan.",
-    "shortcuts": "Pintasan: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar · B pisah di playhead · N tambah baris · Delete hapus · S paskan awal ke ucapan"
+    "shortcuts": "Pintasan: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar · B pisah di playhead · N tambah baris · Delete hapus · S paskan awal ke ucapan",
+    "track_video": "Video",
+    "track_dub": "Suara sulih",
+    "track_music": "Musik",
+    "music_mute": "Bisukan musik saat ekspor",
+    "music_unmute": "Bunyikan musik",
+    "music_muted": "Musik dibisukan",
+    "music_gain": "Volume musik",
+    "dub_clip_fits": "Baris sulih pas di slotnya",
+    "dub_clip_adjusted": "Baris sulih dipaskan dengan meregangkan video atau memperlambat suara",
+    "dub_clip_overflows": "Baris sulih melewati slotnya {{seconds}} dtk",
+    "dub_clip_stale": "Diubah setelah disulih; buat ulang untuk memperbarui"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

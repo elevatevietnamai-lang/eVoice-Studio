@@ -2641,7 +2641,18 @@
     "resize_keep_speed": "Przeciąganie krawędzi zachowuje tempo głosu",
     "resize_speed_hint": "Przeciąganie krawędzi zmienia tempo głosu, by wypełnić okno czasowe. Kliknij, by zachować tempo i zmieniać tylko okno.",
     "resize_slot_hint": "Przeciąganie krawędzi zmienia tylko okno czasowe; głos zachowuje tempo. Kliknij, by zamiast tego zmieniać tempo.",
-    "shortcuts": "Skróty: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz · B podziel w miejscu głowicy · N dodaj wiersz · Delete usuń · S dopasuj początek do mowy"
+    "shortcuts": "Skróty: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz · B podziel w miejscu głowicy · N dodaj wiersz · Delete usuń · S dopasuj początek do mowy",
+    "track_video": "Wideo",
+    "track_dub": "Głos dubbingu",
+    "track_music": "Muzyka",
+    "music_mute": "Wycisz muzykę w eksporcie",
+    "music_unmute": "Włącz muzykę",
+    "music_muted": "Muzyka wyciszona",
+    "music_gain": "Głośność muzyki",
+    "dub_clip_fits": "Wiersz dubbingu mieści się w oknie",
+    "dub_clip_adjusted": "Wiersz dopasowano przez rozciągnięcie wideo lub spowolnienie głosu",
+    "dub_clip_overflows": "Wiersz dubbingu wychodzi {{seconds}} s poza okno",
+    "dub_clip_stale": "Zmieniony po dubbingu; wygeneruj ponownie, aby odświeżyć"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

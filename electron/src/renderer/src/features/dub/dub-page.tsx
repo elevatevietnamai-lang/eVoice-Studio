@@ -2578,6 +2578,20 @@ export function DubPage() {
               </Reveal>
               {session.segments.length > 0 && (
                 <DubTimeline
+                  media={
+                    session.jobId
+                      ? {
+                          jobId: session.jobId,
+                          video: session.inputType === 'video',
+                          lang: preview === 'original' ? session.tracks[0] : preview,
+                          revision: fingerprintRevision(
+                            session.fingerprintsByLang?.[
+                              preview === 'original' ? session.tracks[0] : preview
+                            ],
+                          ),
+                        }
+                      : undefined
+                  }
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
                   mediaDuration={session.duration}

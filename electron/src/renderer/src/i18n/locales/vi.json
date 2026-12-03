@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "Kéo mép giữ nguyên tốc độ giọng",
     "resize_speed_hint": "Kéo mép sẽ đổi tốc độ giọng cho vừa khe. Bấm để giữ tốc độ, chỉ đổi khe.",
     "resize_slot_hint": "Kéo mép chỉ đổi khe thời gian, giọng giữ nguyên tốc độ. Bấm để đổi tốc độ thay vì khe.",
-    "shortcuts": "Phím tắt: Space phát/dừng · J lùi 5 giây · K dừng · L phát · B tách tại vạch phát · N thêm đoạn · Delete xóa · S khớp đầu đoạn với giọng nói"
+    "shortcuts": "Phím tắt: Space phát/dừng · J lùi 5 giây · K dừng · L phát · B tách tại vạch phát · N thêm đoạn · Delete xóa · S khớp đầu đoạn với giọng nói",
+    "track_video": "Video",
+    "track_dub": "Lồng tiếng",
+    "track_music": "Nhạc nền",
+    "music_mute": "Tắt nhạc nền khi xuất",
+    "music_unmute": "Bật lại nhạc nền",
+    "music_muted": "Nhạc nền đang tắt",
+    "music_gain": "Âm lượng nhạc nền",
+    "dub_clip_fits": "Câu lồng tiếng vừa khe",
+    "dub_clip_adjusted": "Câu lồng tiếng được làm vừa bằng cách giãn video hoặc đọc chậm lại",
+    "dub_clip_overflows": "Câu lồng tiếng tràn khe {{seconds}} giây",
+    "dub_clip_stale": "Đã sửa sau khi lồng tiếng; tạo lại để cập nhật"
   },
   "sharing": {
     "title": "Chia sẻ & truy cập từ xa",

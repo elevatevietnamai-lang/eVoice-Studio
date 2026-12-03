@@ -2637,7 +2637,18 @@
     "resize_keep_speed": "端のドラッグで声の速さを保つ",
     "resize_speed_hint": "端をドラッグすると、枠に合わせて声の速さが変わります。クリックすると速さを保ち、枠だけを変えます。",
     "resize_slot_hint": "端をドラッグすると枠だけが変わり、声の速さは保たれます。クリックすると速さを変える方式に戻ります。",
-    "shortcuts": "ショートカット: Space 再生/一時停止 · J 5 秒戻る · K 一時停止 · L 再生 · B 再生ヘッドで分割 · N 行を追加 · Delete 削除 · S 先頭を発話に合わせる"
+    "shortcuts": "ショートカット: Space 再生/一時停止 · J 5 秒戻る · K 一時停止 · L 再生 · B 再生ヘッドで分割 · N 行を追加 · Delete 削除 · S 先頭を発話に合わせる",
+    "track_video": "動画",
+    "track_dub": "吹き替え音声",
+    "track_music": "音楽",
+    "music_mute": "書き出し時に音楽をミュート",
+    "music_unmute": "音楽のミュートを解除",
+    "music_muted": "音楽はミュート中",
+    "music_gain": "音楽の音量",
+    "dub_clip_fits": "吹き替えの行は枠に収まっています",
+    "dub_clip_adjusted": "動画を伸ばすか声を遅くして枠に合わせました",
+    "dub_clip_overflows": "吹き替えの行が枠を {{seconds}} 秒はみ出しています",
+    "dub_clip_stale": "吹き替え後に編集されました。更新するには再生成してください"
   },
   "sharing": {
     "title": "共有とリモートアクセス",

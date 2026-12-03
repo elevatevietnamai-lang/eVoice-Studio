@@ -2711,7 +2711,18 @@
     "resize_keep_speed": "Dragging an edge keeps the voice speed",
     "resize_speed_hint": "Dragging an edge changes the voice speed to fill the slot. Click to keep the speed and change only the slot.",
     "resize_slot_hint": "Dragging an edge changes only the slot; the voice keeps its speed. Click to change the speed instead.",
-    "shortcuts": "Shortcuts: Space play/pause · J back 5 s · K pause · L play · B split at playhead · N add line · Delete remove · S snap start to speech"
+    "shortcuts": "Shortcuts: Space play/pause · J back 5 s · K pause · L play · B split at playhead · N add line · Delete remove · S snap start to speech",
+    "track_video": "Video",
+    "track_dub": "Dubbed voice",
+    "track_music": "Music",
+    "music_mute": "Mute the music in exports",
+    "music_unmute": "Unmute the music",
+    "music_muted": "Music muted",
+    "music_gain": "Music volume",
+    "dub_clip_fits": "Dubbed line fits its slot",
+    "dub_clip_adjusted": "Dubbed line fitted by stretching the video or slowing the voice",
+    "dub_clip_overflows": "Dubbed line runs {{seconds}} s past its slot",
+    "dub_clip_stale": "Edited since it was dubbed; generate again to refresh"
   },
   "sharing": {
     "title": "Sharing & Remote Access",
