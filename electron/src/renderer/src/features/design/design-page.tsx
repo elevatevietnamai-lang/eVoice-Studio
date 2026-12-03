@@ -473,10 +473,11 @@ export function DesignPage() {
                 const control = savedProfilesRef.current;
                 if (!control) return;
                 setDetailsOpen(control, true);
-                control.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'nearest',
-                });
+                // Scroll once the card has its full height, so the saved list is in view.
+                const reveal = () => control.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const opening = control.getAnimations?.()[0];
+                if (opening) void opening.finished.then(reveal, reveal);
+                else reveal();
                 control.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
               }}
             >
