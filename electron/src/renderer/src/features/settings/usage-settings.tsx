@@ -97,7 +97,7 @@ export function UsageSettings() {
         <SettingsRow
           id="usage-local-backend"
           title={t('settings.remote_backend_title')}
-          description={t('settings.remote_backend_desc')}
+          help={t('settings.remote_backend_desc')}
         >
           <Button
             size="sm"
