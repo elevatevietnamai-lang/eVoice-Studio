@@ -97,15 +97,35 @@ it('selects the lines a Shift+drag box covers, and a plain click clears them', (
   expect(requestPlaybackSeek).toHaveBeenCalledWith('dub-preview', 7.5);
 });
 
-it('builds a group with Ctrl/Cmd+click and Shift+click', () => {
+const press = (id: string, modifiers: Record<string, boolean>) => {
+  fireEvent.pointerDown(box(id), { button: 0, pointerId: 1, ...modifiers });
+  fireEvent.pointerUp(box(id), { pointerId: 1, ...modifiers });
+  fireEvent.click(box(id), modifiers);
+};
+
+it('builds a group with Ctrl/Cmd+click, Shift+click and Shift+arrows', () => {
   setup();
   fireEvent.click(box('a'));
-  fireEvent.pointerDown(box('c'), { button: 0, pointerId: 1, ctrlKey: true });
+  press('c', { ctrlKey: true });
   expect(grouped()).toEqual(['a', 'c']);
-  fireEvent.pointerDown(box('a'), { button: 0, pointerId: 2, metaKey: true });
+  // Removing the selected line moves the selection to one still picked.
+  press('a', { metaKey: true });
   expect(grouped()).toEqual(['c']);
-  fireEvent.pointerDown(box('d'), { button: 0, pointerId: 3, shiftKey: true });
-  expect(grouped()).toEqual(['a', 'b', 'c', 'd']);
+  expect(box('a').getAttribute('aria-selected')).toBe('false');
+  expect(box('c').getAttribute('aria-selected')).toBe('true');
+  // Shift+click spans from the selected line; a click with Shift keeps it.
+  press('a', { shiftKey: true });
+  expect(grouped()).toEqual(['a', 'b', 'c']);
+  // The anchor stays on c, so the next span replaces the last one.
+  press('d', { shiftKey: true });
+  expect(grouped()).toEqual(['c', 'd']);
+  fireEvent.keyDown(box('d'), { key: 'Escape' });
+  expect(grouped()).toEqual([]);
+  fireEvent.keyDown(box('b'), { key: 'ArrowRight', shiftKey: true });
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight', shiftKey: true });
+  expect(grouped()).toEqual(['b', 'c', 'd']);
+  expect(document.activeElement).toBe(box('d'));
+  fireEvent.keyDown(box('d'), { key: 'Escape' });
   fireEvent.keyDown(box('d'), { key: 'Escape' });
   expect(grouped()).toEqual([]);
 });
@@ -113,7 +133,7 @@ it('builds a group with Ctrl/Cmd+click and Shift+click', () => {
 it('drags the whole group, stopping at the first line that does not move', () => {
   setup();
   fireEvent.click(box('a'));
-  fireEvent.pointerDown(box('b'), { button: 0, pointerId: 1, shiftKey: true });
+  press('b', { shiftKey: true });
   // Drag b (and a) 5 s right: c at 5 s stops the group after 1 s.
   fireEvent.pointerDown(box('b'), { button: 0, pointerId: 2, clientX: 350 });
   fireEvent.pointerMove(box('b'), { pointerId: 2, clientX: 850 });
@@ -126,7 +146,7 @@ it('drags the whole group, stopping at the first line that does not move', () =>
 it('deletes and locks the group as a whole', () => {
   setup([...segments.slice(0, 3), line('d', 9, 10, true)]);
   fireEvent.click(box('b'));
-  fireEvent.pointerDown(box('d'), { button: 0, pointerId: 1, shiftKey: true });
+  press('d', { shiftKey: true });
   fireEvent.click(screen.getByRole('button', { name: 'segmentEditing.lock' }));
   expect(setDubSegmentsLocked).toHaveBeenCalledWith(new Set(['b', 'c', 'd']), true);
   fireEvent.keyDown(box('c'), { key: 'Delete' });

@@ -197,6 +197,11 @@ export function TrackSubtitles({
       if (next.has(segment.id)) next.delete(segment.id);
       else next.add(segment.id);
       onGroupChange(next);
+      // Removing the selected line hands the selection to one still picked.
+      if (segment.id === selectedId && next.size) {
+        const keep = segments.find((item) => next.has(item.id));
+        if (keep) onSelect(keep.id);
+      }
       return;
     }
     if (event.shiftKey) {
@@ -400,7 +405,17 @@ export function TrackSubtitles({
     const direction = event.key === 'ArrowLeft' ? -1 : 1;
     if (!editMode) {
       const next = segments[index + direction];
-      if (next) onSelectAndFocus(next.id);
+      if (!next) return;
+      if (event.shiftKey) {
+        // Shift+arrow grows the group from the keyboard.
+        const grown = new Set(group.size ? group : [segment.id]);
+        grown.add(next.id);
+        onGroupChange(grown);
+        onFocusChange(next.id);
+        segmentRefs.current.get(next.id)?.focus({ preventScroll: true });
+        return;
+      }
+      onSelectAndFocus(next.id);
       return;
     }
     const amount = (event.ctrlKey || event.metaKey ? 0.1 : 0.01) * direction;
@@ -561,7 +576,11 @@ export function TrackSubtitles({
             }
             aria-selected={selectedId === segment.id || inGroup}
             data-grouped={inGroup ? '' : undefined}
-            onClick={() => onSelectAndFocus(segment.id)}
+            onClick={(event) => {
+              // Modifier clicks only change the group (handled on press).
+              if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+              onSelectAndFocus(segment.id);
+            }}
             onDoubleClick={() => requestPlaybackRange(playbackSource, segment.start, segment.end)}
             onKeyDown={(event) => nudge(event, index)}
             onFocus={() => onFocusChange(segment.id)}

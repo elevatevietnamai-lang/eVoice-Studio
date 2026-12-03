@@ -135,6 +135,7 @@ it('moves a group of lines by one offset as one undo step, skipping locked ones'
       text_original: 'c',
       fit_status: { status: 'fits' },
       qc_drift: 0.4,
+      agent_generated_lang: 'vi',
     },
   ]);
   expect(moveDubSegmentsBy(new Set(['a', 'b', 'c']), 0.5, 20)).toBe(true);
@@ -146,6 +147,7 @@ it('moves a group of lines by one offset as one undo step, skipping locked ones'
   // Same length: the rendered audio still fits; only the QC timing is stale.
   expect(dubSession.state.segments[2]).toMatchObject({ fit_status: { status: 'fits' } });
   expect(dubSession.state.segments[2].qc_drift).toBeUndefined();
+  expect(dubSession.state.segments[2].agent_generated_lang).toBeUndefined();
   undoDubEdit();
   expect(dubSession.state.segments.map((s) => s.start)).toEqual([1, 3, 5]);
   // Moved past a neighbour (Alt-drag), the list stays in time order.

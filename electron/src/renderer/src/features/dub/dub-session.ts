@@ -978,7 +978,13 @@ export function moveDubSegmentsBy(ids: ReadonlySet<string>, delta: number, durat
     const end = +(segment.end + delta).toFixed(3);
     if (start < 0 || end > limit) return segment;
     changed = true;
-    return invalidateQc({ ...segment, start, end });
+    return invalidateQc({
+      ...segment,
+      start,
+      end,
+      agent_generated_lang: undefined,
+      agent_generated_langs: undefined,
+    });
   });
   if (!changed) return false;
   // Alt-drag may move a group past its neighbours; keep the list in time order.
