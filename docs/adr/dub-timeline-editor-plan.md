@@ -165,7 +165,7 @@ Space phát/dừng · J/K/L lùi/dừng/tới · ←/→ chọn đoạn · Enter
 
 ### 3.6 i18n (21 locale)
 
-- Khóa mới dưới `segmentEditing.*` (đã có namespace) và `segmentEditing.lint.*`, `segmentEditing.track.*`, `segmentEditing.shortcut.*`.
+- Khóa mới dưới `segmentEditing.*` (đã có namespace) và khóa phẳng `segmentEditing.lint_*` / `segmentEditing.drift_*` (P1a đã dùng), sau này `segmentEditing.track_*`, `segmentEditing.shortcut_*`.
 - Thêm vào cả 21 file `electron/src/renderer/src/i18n/locales/*.json` (ar, de, en, es, fr, hi, id, it, ja, ko, nl, pl, pt, ru, sv, th, tr, uk, vi, zh-CN, zh-TW) trong cùng PR.
 - Chữ CJK chỉ nằm trong file locale (`tests/test_no_hardcoded_cjk.py`).
 - Chạy `bun run locale:check` (trong `electron/`) và `tests/test_locale_parity.py`.

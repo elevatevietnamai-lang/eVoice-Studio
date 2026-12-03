@@ -27,7 +27,7 @@ def _js_constants() -> dict[str, float]:
     source = TIMELINE_JS.read_text(encoding="utf-8")
     return {
         name: float(value)
-        for name, value in re.findall(r"^export const ([A-Z_]+) = ([0-9.]+);", source, re.M)
+        for name, value in re.findall(r"^export const ([A-Z_]+) = ([0-9.]+);", source, re.MULTILINE)
     }
 
 

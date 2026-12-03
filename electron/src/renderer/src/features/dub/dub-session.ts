@@ -838,6 +838,8 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
  * drift). One undo step. A pure shift keeps each line's length, so it stays
  * a move and keeps rendered audio fresh; a scale changes the slots the
  * source timing was wrong about, without stamping a user speed change.
+ * A line that clamping would collapse (pushed past 0 or the video end)
+ * keeps its old timing and may then overlap; the timing lint flags it.
  */
 export function shiftScaleDubSegments(scale: number, offset: number, duration = Infinity) {
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) return false;
