@@ -24,7 +24,7 @@ export const SHAPE_SIZE: Record<EditorShape, { width: number; height: number }> 
 
 /**
  * Longest video the editor exports. The encoder keeps the whole file in
- * memory; a 10-minute 1080×1920 export was checked to finish (docs/electron-video-editor.md).
+ * memory (about 0.6–0.8 GB for 10 minutes of 1080×1920 plus the mixed sound).
  */
 export const MAX_EXPORT_SECONDS = 600;
 export const MIN_CLIP_SECONDS = 0.1;

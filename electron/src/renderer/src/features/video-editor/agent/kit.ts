@@ -26,6 +26,8 @@ export interface Kit extends KitSummary {
   audio?: { brand_voice_id?: string | null } & Record<string, unknown>;
   characters?: { id: string; name: string; personality?: string; catchphrases?: string[]; voice_id?: string | null }[];
   voice_tone?: Record<string, unknown>;
+  audience?: Record<string, unknown>[];
+  products?: Record<string, unknown>[];
   formats?: Record<string, unknown>[];
   captions?: Record<string, unknown>;
   legal?: Record<string, unknown>;
@@ -202,6 +204,8 @@ export function kitBrief(kit: Kit) {
     brand_voice_id: kit.audio?.brand_voice_id ?? null,
     characters: kit.characters?.map(({ id, name, personality, catchphrases, voice_id }) => ({ id, name, personality, catchphrases, voice_id })),
     voice_tone: kit.voice_tone,
+    audience: kit.audience,
+    products: kit.products,
     formats: kit.formats,
     captions: kit.captions,
     legal: kit.legal,
