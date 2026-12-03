@@ -2628,7 +2628,16 @@
     "track_subtitles": "字幕",
     "track_source": "元の音声",
     "track_hide": "{{track}}トラックを隠す",
-    "track_show": "{{track}}トラックを表示"
+    "track_show": "{{track}}トラックを表示",
+    "split_playhead": "再生ヘッドで分割 (B)",
+    "add_segment": "再生ヘッドに行を追加 (N)",
+    "lock": "行をロック",
+    "unlock": "行のロックを解除",
+    "locked": "ロック中",
+    "resize_keep_speed": "端のドラッグで声の速さを保つ",
+    "resize_speed_hint": "端をドラッグすると、枠に合わせて声の速さが変わります。クリックすると速さを保ち、枠だけを変えます。",
+    "resize_slot_hint": "端をドラッグすると枠だけが変わり、声の速さは保たれます。クリックすると速さを変える方式に戻ります。",
+    "shortcuts": "ショートカット: Space 再生/一時停止 · J 5 秒戻る · K 一時停止 · L 再生 · B 再生ヘッドで分割 · N 行を追加 · Delete 削除 · S 先頭を発話に合わせる"
   },
   "sharing": {
     "title": "共有とリモートアクセス",

@@ -60,7 +60,11 @@ describe('ruler', () => {
 it('keeps view state out of the session: zoom and hidden tracks only', () => {
   setTimelineZoom(55);
   toggleTimelineTrack('source');
-  expect(timelineView.state).toEqual({ pxPerSec: 55, hiddenTracks: ['source'] });
+  expect(timelineView.state).toEqual({
+    pxPerSec: 55,
+    hiddenTracks: ['source'],
+    resizeMode: 'speed',
+  });
   toggleTimelineTrack('source');
   expect(timelineView.state.hiddenTracks).toEqual([]);
 });

@@ -2628,7 +2628,16 @@
     "track_subtitles": "Untertitel",
     "track_source": "Originalstimme",
     "track_hide": "Spur {{track}} ausblenden",
-    "track_show": "Spur {{track}} einblenden"
+    "track_show": "Spur {{track}} einblenden",
+    "split_playhead": "An der Abspielposition teilen (B)",
+    "add_segment": "Zeile an der Abspielposition hinzufügen (N)",
+    "lock": "Zeile sperren",
+    "unlock": "Zeile entsperren",
+    "locked": "Gesperrt",
+    "resize_keep_speed": "Kante ziehen behält das Sprechtempo",
+    "resize_speed_hint": "Kante ziehen ändert das Sprechtempo passend zum Zeitfenster. Klicken, um das Tempo zu behalten und nur das Zeitfenster zu ändern.",
+    "resize_slot_hint": "Kante ziehen ändert nur das Zeitfenster; die Stimme behält ihr Tempo. Klicken, um stattdessen das Tempo zu ändern.",
+    "shortcuts": "Tastenkürzel: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe · B an der Abspielposition teilen · N Zeile hinzufügen · Entf löschen · S Anfang an Sprache ausrichten"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

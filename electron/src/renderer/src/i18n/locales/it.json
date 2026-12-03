@@ -2630,7 +2630,16 @@
     "track_subtitles": "Sottotitoli",
     "track_source": "Voce originale",
     "track_hide": "Nascondi traccia {{track}}",
-    "track_show": "Mostra traccia {{track}}"
+    "track_show": "Mostra traccia {{track}}",
+    "split_playhead": "Dividi alla testina (B)",
+    "add_segment": "Aggiungi riga alla testina (N)",
+    "lock": "Blocca riga",
+    "unlock": "Sblocca riga",
+    "locked": "Bloccata",
+    "resize_keep_speed": "Trascinare un bordo mantiene la velocità della voce",
+    "resize_speed_hint": "Trascinare un bordo cambia la velocità della voce per riempire lo spazio. Fai clic per mantenere la velocità e cambiare solo lo spazio.",
+    "resize_slot_hint": "Trascinare un bordo cambia solo lo spazio; la voce mantiene la sua velocità. Fai clic per cambiare invece la velocità.",
+    "shortcuts": "Scorciatoie: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci · B dividi alla testina · N aggiungi riga · Canc elimina · S allinea l'inizio al parlato"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

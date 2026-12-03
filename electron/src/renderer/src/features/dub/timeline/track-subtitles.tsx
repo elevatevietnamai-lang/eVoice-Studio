@@ -1,8 +1,9 @@
 import { formatTimestamp } from '@shared/utils/timeFormat';
-import { HeadphonesIcon, LoaderCircleIcon, PlayIcon } from 'lucide-react';
+import { HeadphonesIcon, LoaderCircleIcon, LockIcon, PlayIcon } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  MIN_SEG_DUR,
   SNAP_PX,
   clampSegmentEdit,
   detectOverlaps,
@@ -30,6 +31,13 @@ type Gesture = {
 
 type Live = { id: string; index: number; start: number; end: number };
 
+type Draw = { pointerId: number; x: number; time: number; drawing: boolean };
+
+/** Length of a line added by double-clicking empty space. */
+const DEFAULT_NEW_SEGMENT_S = 2;
+/** Pointer travel before a press on empty space draws a new line. */
+const DRAW_THRESHOLD_PX = 4;
+
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 
 /**
@@ -56,6 +64,7 @@ export function TrackSubtitles({
   selectedId,
   focusId,
   editMode,
+  resizeMode,
   segmentRefs,
   pendingFocus,
   onEditModeChange,
@@ -63,6 +72,7 @@ export function TrackSubtitles({
   onSelectAndFocus,
   onSelect,
   onSeek,
+  onCreate,
   onPreviewSegment,
 }: {
   segments: DubSegment[];
@@ -82,6 +92,7 @@ export function TrackSubtitles({
   selectedId: string | null;
   focusId: string | null;
   editMode: boolean;
+  resizeMode: 'speed' | 'slot';
   segmentRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
   pendingFocus: React.MutableRefObject<string | null>;
   onEditModeChange: (value: boolean | ((current: boolean) => boolean)) => void;
@@ -89,12 +100,16 @@ export function TrackSubtitles({
   onSelectAndFocus: (id: string) => void;
   onSelect: (id: string) => void;
   onSeek: (time: number) => void;
+  /** Add a line over [start, end]; the workspace fits it into the gap. */
+  onCreate: (start: number, end: number) => void;
   onPreviewSegment?: (segment: DubSegment) => void;
 }) {
   const { t } = useTranslation();
   const gesture = useRef<Gesture | null>(null);
   const liveRef = useRef<Live | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  const draw = useRef<Draw | null>(null);
+  const [ghost, setGhost] = useState<{ start: number; end: number } | null>(null);
 
   useLayoutEffect(() => {
     const id = pendingFocus.current;
@@ -147,6 +162,10 @@ export function TrackSubtitles({
   const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
     if (disabled || event.button !== 0) return;
     const segment = segments[index];
+    if (segment.locked) {
+      onSelect(segment.id);
+      return;
+    }
     if ((segment.end - segment.start) * pxPerSec < 16) return;
     const edge = (event.target as HTMLElement).dataset.edge;
     gesture.current = {
@@ -209,7 +228,11 @@ export function TrackSubtitles({
     gesture.current = null;
     const current = liveRef.current;
     if (commit && active && current?.id === active.id)
-      moveResizeDubSegment(active.id, { start: current.start, end: current.end });
+      moveResizeDubSegment(
+        active.id,
+        { start: current.start, end: current.end },
+        { keepSpeed: resizeMode === 'slot' && active.mode !== 'move' },
+      );
     liveRef.current = null;
     setLive(null);
     try {
@@ -223,6 +246,17 @@ export function TrackSubtitles({
   const nudge = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
     const segment = segments[index];
     if (disabled) return;
+    // A locked line still takes focus, selection and Enter, but no edits.
+    if (segment.locked && ['Delete', 'Backspace', 's', 'S'].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (segment.locked && editMode && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       event.stopPropagation();
@@ -256,7 +290,7 @@ export function TrackSubtitles({
         adjustEnd ? { start: segment.start, end: onset } : { start: onset, end: segment.end },
         { duration },
       );
-      moveResizeDubSegment(segment.id, next);
+      moveResizeDubSegment(segment.id, next, { keepSpeed: resizeMode === 'slot' });
       return;
     }
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -281,8 +315,15 @@ export function TrackSubtitles({
           : { start: segment.start + amount, end: segment.end },
       { duration },
     );
-    moveResizeDubSegment(segment.id, next);
+    moveResizeDubSegment(segment.id, next, { keepSpeed: resizeMode === 'slot' && mode !== 'move' });
   };
+
+  const timeAt = (event: React.MouseEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return Math.min(duration, Math.max(0, (event.clientX - bounds.left) / pxPerSec));
+  };
+  const onEmpty = (event: React.MouseEvent) =>
+    !(event.target as HTMLElement).closest('[data-timeline-segment]');
 
   return (
     <div
@@ -290,14 +331,70 @@ export function TrackSubtitles({
       aria-label={t('segmentEditing.track_subtitles')}
       aria-orientation="horizontal"
       data-timeline-track="subtitles"
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest('[data-timeline-segment]')) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        onSeek(Math.min(duration, Math.max(0, (event.clientX - bounds.left) / pxPerSec)));
+      // Empty space: click seeks, drag draws a new line, double-click adds one.
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !onEmpty(event)) return;
+        draw.current = {
+          pointerId: event.pointerId,
+          x: event.clientX,
+          time: timeAt(event),
+          drawing: false,
+        };
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          /* Pointer capture is absent in some embedded/test DOMs. */
+        }
+      }}
+      onPointerMove={(event) => {
+        const active = draw.current;
+        if (!active || active.pointerId !== event.pointerId) return;
+        if (!active.drawing && Math.abs(event.clientX - active.x) < DRAW_THRESHOLD_PX) return;
+        if (disabled) return;
+        active.drawing = true;
+        const time = timeAt(event);
+        setGhost({ start: Math.min(active.time, time), end: Math.max(active.time, time) });
+      }}
+      onPointerUp={(event) => {
+        const active = draw.current;
+        if (!active || active.pointerId !== event.pointerId) return;
+        draw.current = null;
+        setGhost(null);
+        try {
+          if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          /* Pointer capture is absent in some embedded/test DOMs. */
+        }
+        if (!active.drawing) {
+          onSeek(active.time);
+          return;
+        }
+        const time = timeAt(event);
+        const start = Math.min(active.time, time);
+        const end = Math.max(active.time, time);
+        if (end - start >= MIN_SEG_DUR) onCreate(start, end);
+      }}
+      onPointerCancel={() => {
+        draw.current = null;
+        setGhost(null);
+      }}
+      onDoubleClick={(event) => {
+        if (disabled || !onEmpty(event)) return;
+        const time = timeAt(event);
+        onCreate(time, time + DEFAULT_NEW_SEGMENT_S);
       }}
       className="relative h-14 touch-none border-b border-border/40"
       style={{ width: duration * pxPerSec }}
     >
+      {ghost && (
+        <span
+          aria-hidden="true"
+          data-timeline-ghost=""
+          className="pointer-events-none absolute top-2 h-10 rounded-sm border border-dashed border-primary bg-primary/15"
+          style={{ left: ghost.start * pxPerSec, width: (ghost.end - ghost.start) * pxPerSec }}
+        />
+      )}
       {indices.map((index) => {
         const committed = segments[index];
         const segment =
@@ -317,8 +414,10 @@ export function TrackSubtitles({
             role="option"
             tabIndex={index === rovingIndex ? 0 : -1}
             data-timeline-segment={segment.id}
+            data-locked={segment.locked ? '' : undefined}
             aria-label={[
               `${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`,
+              ...(segment.locked ? [t('segmentEditing.locked')] : []),
               ...list.map(issueText),
             ].join('. ')}
             title={list.map(issueText).join('\n') || undefined}
@@ -350,15 +449,19 @@ export function TrackSubtitles({
                 'ring-2 ring-primary ring-offset-1 ring-offset-background',
               list.length > 0 && !overlap && 'border border-warning bg-warning/25',
               overlap && 'border-destructive bg-destructive/20',
+              segment.locked && 'cursor-default active:cursor-default',
             )}
             style={{ left: segment.start * pxPerSec, width: px }}
           >
-            {px >= 24 && (
+            {px >= 24 && !segment.locked && (
               <span
                 data-edge="start"
                 aria-hidden="true"
                 className="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-foreground/15"
               />
+            )}
+            {segment.locked && px >= 30 && (
+              <LockIcon aria-hidden="true" className="pointer-events-none ml-1 size-3 shrink-0" />
             )}
             {px >= 18 && <span className="pointer-events-none truncate px-1">{index + 1}</span>}
             {selectedId === segment.id && px > 60 && (
@@ -398,7 +501,7 @@ export function TrackSubtitles({
                 )}
               </span>
             )}
-            {px >= 24 && (
+            {px >= 24 && !segment.locked && (
               <span
                 data-edge="end"
                 aria-hidden="true"

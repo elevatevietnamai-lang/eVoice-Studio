@@ -2628,7 +2628,16 @@
     "track_subtitles": "Ondertitels",
     "track_source": "Originele stem",
     "track_hide": "Spoor {{track}} verbergen",
-    "track_show": "Spoor {{track}} tonen"
+    "track_show": "Spoor {{track}} tonen",
+    "split_playhead": "Splitsen bij afspeelkop (B)",
+    "add_segment": "Regel toevoegen bij afspeelkop (N)",
+    "lock": "Regel vergrendelen",
+    "unlock": "Regel ontgrendelen",
+    "locked": "Vergrendeld",
+    "resize_keep_speed": "Rand slepen behoudt de spreeksnelheid",
+    "resize_speed_hint": "Een rand slepen past de spreeksnelheid aan het tijdvak aan. Klik om de snelheid te houden en alleen het tijdvak te wijzigen.",
+    "resize_slot_hint": "Een rand slepen wijzigt alleen het tijdvak; de stem houdt zijn snelheid. Klik om in plaats daarvan de snelheid te wijzigen.",
+    "shortcuts": "Sneltoetsen: Spatie afspelen/pauzeren · J 5 s terug · K pauzeren · L afspelen · B splitsen bij afspeelkop · N regel toevoegen · Delete verwijderen · S begin uitlijnen op spraak"
   },
   "sharing": {
     "title": "Delen en externe toegang",

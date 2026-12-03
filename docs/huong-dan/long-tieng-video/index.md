@@ -78,6 +78,11 @@ Xem các khối thoại trên timeline nằm phía trên danh sách đoạn. Tim
 - Bấm hoặc kéo trên thước thời gian để tua. Khi thước đang được chọn, phím ←/→ tua 1 giây (giữ Shift để tua 5 giây).
 - Phóng to, thu nhỏ bằng các nút phía trên timeline, hoặc giữ Ctrl (⌘ trên macOS) rồi lăn chuột để phóng to quanh vị trí con trỏ. **Vừa khung** đưa cả video về một màn hình.
 - Bấm biểu tượng con mắt cạnh tên làn để ẩn hoặc hiện làn đó. Mức phóng to và làn bị ẩn không nằm trong lịch sử hoàn tác.
+- Thêm đoạn: bấm đúp vào chỗ trống trên làn **Phụ đề** (đoạn dài 2 giây), hoặc kéo trên chỗ trống để vẽ đoạn mới. Đoạn mới tự co vào khoảng trống, dùng người nói và giọng của đoạn đứng trước, và mở ngay ô nhập chữ.
+- Nút kéo trên thanh công cụ tách đoạn đang nằm dưới vạch phát. Chữ được chia theo tỉ lệ thời gian, tại ranh giới từ gần nhất.
+- Nút khóa khóa đoạn đang chọn: đoạn bị khóa không kéo, tách, xóa trên timeline được, và **Sửa thời gian** cũng bỏ qua nó.
+- Nút đồng hồ chọn kiểu kéo mép. Mặc định, kéo mép đổi tốc độ giọng cho vừa khe; khi bật, chỉ khe thay đổi còn giọng giữ nguyên tốc độ.
+- Phím tắt (khi đang ở trong timeline, không gõ chữ): Space phát/dừng, J lùi 5 giây, K dừng, L phát, B hoặc Ctrl/⌘+B tách tại vạch phát, N thêm đoạn tại vạch phát, Delete xóa, S khớp đầu đoạn với giọng nói. Ctrl/⌘+Z hoàn tác.
 
 - Kéo khối thoại để đổi vị trí bắt đầu, hoặc kéo hai cạnh đầu/cuối để thay đổi thời lượng của đoạn. Các đoạn bị chồng lấn thời gian sẽ được đánh dấu cảnh báo ngay trên timeline.
 - Timeline tự kiểm tra thời gian phụ đề khi bạn sửa. Đoạn quá ngắn, quá dài, đọc quá nhanh, kéo dài quá cuối video, hoặc có giọng lồng tiếng lệch xa phụ đề sẽ có viền màu cam. Rê chuột lên đoạn để xem lý do, bấm **Lỗi thời gian** dưới timeline để nhảy lần lượt tới từng đoạn.

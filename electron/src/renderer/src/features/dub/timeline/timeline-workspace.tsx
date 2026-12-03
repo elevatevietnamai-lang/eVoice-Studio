@@ -2,7 +2,13 @@ import { formatTimestamp } from '@shared/utils/timeFormat';
 import {
   EyeIcon,
   EyeOffIcon,
+  GaugeIcon,
+  KeyboardIcon,
+  LockIcon,
+  LockOpenIcon,
   MaximizeIcon,
+  PlusIcon,
+  ScissorsIcon,
   TriangleAlertIcon,
   ZoomInIcon,
   ZoomOutIcon,
@@ -12,14 +18,25 @@ import { useTranslation } from 'react-i18next';
 import { detectOverlaps, estimateTimingDrift, lintSegments } from '@shared/utils/timeline';
 import type { TimingIssue } from '@shared/utils/timeline';
 import { Button } from '@/components/ui/button';
-import { requestPlaybackSeek, usePlaybackClock } from '@/lib/audio/playback-clock';
+import {
+  requestPlaybackPause,
+  requestPlaybackSeek,
+  requestPlaybackToggle,
+  usePlaybackClock,
+} from '@/lib/audio/playback-clock';
 import type { DubSegment } from '../dub-session';
-import { shiftScaleDubSegments } from '../dub-session';
+import {
+  addDubSegmentAt,
+  setDubSegmentsLocked,
+  shiftScaleDubSegments,
+  splitDubSegmentAtTime,
+} from '../dub-session';
 import { TimelineRuler } from './timeline-ruler';
 import {
   FALLBACK_VIEWPORT_PX,
   MAX_PX_PER_SEC,
   clampPxPerSec,
+  setTimelineResizeMode,
   setTimelineZoom,
   toggleTimelineTrack,
   useTimelineView,
@@ -32,6 +49,14 @@ import { TrackSubtitles } from './track-subtitles';
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 /** Zoom used when jumping to a timing problem, so the box is big enough to grab. */
 const JUMP_PX_PER_SEC = 80;
+/** Length of a line added at the playhead with N or the + button. */
+const NEW_SEGMENT_S = 2;
+/** How far J steps back. */
+const REWIND_S = 5;
+
+const typingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
  * Dub timeline workspace: toolbar, time ruler (drag to scrub), one shared
@@ -49,6 +74,7 @@ export function TimelineWorkspace({
   previewingId,
   selectedId,
   onSelect,
+  onEditText,
   onPreviewSegment,
 }: {
   segments: DubSegment[];
@@ -62,6 +88,8 @@ export function TimelineWorkspace({
   previewingId?: string | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Open the text editor of a line the timeline just added. */
+  onEditText?: (id: string) => void;
   onPreviewSegment?: (segment: DubSegment) => void;
 }) {
   const { t } = useTranslation();
@@ -208,10 +236,10 @@ export function TimelineWorkspace({
   );
 
   const selectAndFocus = useCallback(
-    (id: string, zoomTo?: number) => {
+    (id: string, zoomTo?: number, focus = true) => {
       setFocusId(id);
       onSelect(id);
-      pendingFocus.current = id;
+      if (focus) pendingFocus.current = id;
       reveal(id, zoomTo);
     },
     [onSelect, reveal],
@@ -222,6 +250,56 @@ export function TimelineWorkspace({
     [playbackSource],
   );
 
+  const createAt = (start: number, end: number) => {
+    if (disabled) return;
+    const id = addDubSegmentAt(start, end, mediaEnd);
+    if (!id) return;
+    // With a text editor to open, it takes focus instead of the box.
+    selectAndFocus(id, undefined, !onEditText);
+    onEditText?.(id);
+  };
+  const playheadSegment = () => {
+    const time = playback.time;
+    const selected = segments.find((segment) => segment.id === selectedId);
+    if (selected && selected.start < time && time < selected.end) return selected;
+    return segments.find((segment) => segment.start < time && time < segment.end);
+  };
+  const splitTarget = playheadSegment();
+  const splitAtPlayhead = () => {
+    if (disabled || !splitTarget) return;
+    const id = splitDubSegmentAtTime(splitTarget.id, playback.time);
+    if (id) selectAndFocus(id);
+  };
+  const selected = segments.find((segment) => segment.id === selectedId);
+
+  const onShortcut = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.altKey || typingTarget(event.target)) return;
+    const key = event.key.toLowerCase();
+    const command = event.ctrlKey || event.metaKey;
+    if (key === 'b' && !event.shiftKey) {
+      event.preventDefault();
+      splitAtPlayhead();
+      return;
+    }
+    if (command || event.shiftKey) return;
+    if (key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+      event.preventDefault();
+      requestPlaybackToggle(playbackSource);
+    } else if (key === 'j') {
+      event.preventDefault();
+      seek(Math.max(0, playback.time - REWIND_S));
+    } else if (key === 'k') {
+      event.preventDefault();
+      requestPlaybackPause(playbackSource);
+    } else if (key === 'l') {
+      event.preventDefault();
+      if (playback.paused !== false) requestPlaybackToggle(playbackSource);
+    } else if (key === 'n') {
+      event.preventDefault();
+      createAt(playback.time, playback.time + NEW_SEGMENT_S);
+    }
+  };
+
   const tracks: Array<{ id: TimelineTrackId; label: string; height: string }> = [
     { id: 'subtitles', label: t('segmentEditing.track_subtitles'), height: 'h-14' },
     { id: 'source', label: t('segmentEditing.track_source'), height: 'h-12' },
@@ -230,12 +308,70 @@ export function TimelineWorkspace({
   return (
     <section
       aria-label={t('segmentEditing.timeline')}
+      aria-keyshortcuts="Space J K L B N"
       className="rounded-(--card-radius) border border-border/60 bg-card/35 p-3"
+      onKeyDown={onShortcut}
     >
-      <div className="mb-2 flex items-center justify-end gap-1">
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-1">
         <span className="mr-auto font-mono text-[11px] text-muted-foreground tabular-nums">
           {formatTime(Math.min(playback.time, duration))} / {formatTime(duration)}
         </span>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t('segmentEditing.split_playhead')}
+          title={t('segmentEditing.split_playhead')}
+          aria-keyshortcuts="B Control+B Meta+B"
+          disabled={disabled || !splitTarget || Boolean(splitTarget.locked)}
+          onClick={splitAtPlayhead}
+        >
+          <ScissorsIcon />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t('segmentEditing.add_segment')}
+          title={t('segmentEditing.add_segment')}
+          aria-keyshortcuts="N"
+          disabled={disabled}
+          onClick={() => createAt(playback.time, playback.time + NEW_SEGMENT_S)}
+        >
+          <PlusIcon />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t(selected?.locked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
+          title={t(selected?.locked ? 'segmentEditing.unlock' : 'segmentEditing.lock')}
+          aria-pressed={Boolean(selected?.locked)}
+          disabled={disabled || !selected}
+          onClick={() => selected && setDubSegmentsLocked(new Set([selected.id]), !selected.locked)}
+        >
+          {selected?.locked ? <LockIcon /> : <LockOpenIcon />}
+        </Button>
+        <Button
+          size="icon-sm"
+          variant={view.resizeMode === 'slot' ? 'secondary' : 'ghost'}
+          aria-label={t('segmentEditing.resize_keep_speed')}
+          title={t(
+            view.resizeMode === 'slot'
+              ? 'segmentEditing.resize_slot_hint'
+              : 'segmentEditing.resize_speed_hint',
+          )}
+          aria-pressed={view.resizeMode === 'slot'}
+          onClick={() => setTimelineResizeMode(view.resizeMode === 'slot' ? 'speed' : 'slot')}
+        >
+          <GaugeIcon />
+        </Button>
+        <span
+          role="img"
+          aria-label={t('segmentEditing.shortcuts')}
+          title={t('segmentEditing.shortcuts')}
+          className="flex size-7 items-center justify-center text-muted-foreground"
+        >
+          <KeyboardIcon className="size-4" />
+        </span>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         <Button
           size="icon-sm"
           variant="ghost"
@@ -362,6 +498,7 @@ export function TimelineWorkspace({
                 selectedId={selectedId}
                 focusId={focusId}
                 editMode={editMode}
+                resizeMode={view.resizeMode}
                 segmentRefs={segmentRefs}
                 pendingFocus={pendingFocus}
                 onEditModeChange={setEditMode}
@@ -369,6 +506,7 @@ export function TimelineWorkspace({
                 onSelectAndFocus={selectAndFocus}
                 onSelect={onSelect}
                 onSeek={seek}
+                onCreate={createAt}
                 onPreviewSegment={onPreviewSegment}
               />
             )}

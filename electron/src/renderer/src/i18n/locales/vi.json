@@ -2628,7 +2628,16 @@
     "track_subtitles": "Phụ đề",
     "track_source": "Giọng gốc",
     "track_hide": "Ẩn làn {{track}}",
-    "track_show": "Hiện làn {{track}}"
+    "track_show": "Hiện làn {{track}}",
+    "split_playhead": "Tách tại vạch phát (B)",
+    "add_segment": "Thêm đoạn tại vạch phát (N)",
+    "lock": "Khóa đoạn",
+    "unlock": "Mở khóa đoạn",
+    "locked": "Đã khóa",
+    "resize_keep_speed": "Kéo mép giữ nguyên tốc độ giọng",
+    "resize_speed_hint": "Kéo mép sẽ đổi tốc độ giọng cho vừa khe. Bấm để giữ tốc độ, chỉ đổi khe.",
+    "resize_slot_hint": "Kéo mép chỉ đổi khe thời gian, giọng giữ nguyên tốc độ. Bấm để đổi tốc độ thay vì khe.",
+    "shortcuts": "Phím tắt: Space phát/dừng · J lùi 5 giây · K dừng · L phát · B tách tại vạch phát · N thêm đoạn · Delete xóa · S khớp đầu đoạn với giọng nói"
   },
   "sharing": {
     "title": "Chia sẻ & truy cập từ xa",

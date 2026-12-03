@@ -145,7 +145,11 @@ it('drags a segment in seconds at the current zoom', () => {
   // 25 px at 100 px/s = 0.25 s, held with Alt so no snap kicks in.
   fireEvent.pointerMove(box, { pointerId: 2, clientX: 325, altKey: true });
   fireEvent.pointerUp(box, { pointerId: 2, clientX: 325 });
-  expect(moveResizeDubSegment).toHaveBeenCalledWith('s1', { start: 2.25, end: 3.75 });
+  expect(moveResizeDubSegment).toHaveBeenCalledWith(
+    's1',
+    { start: 2.25, end: 3.75 },
+    { keepSpeed: false },
+  );
 });
 
 it('hides and shows a track without touching the segments', () => {

@@ -44,7 +44,12 @@ import {
   partsFor,
   type SegmentPart,
 } from '@shared/utils/segmentParts';
-import { MIN_SEG_DUR, commitMoveResize } from '@shared/utils/timeline';
+import {
+  LINT_MAX_CPS_NO_SPACE,
+  MIN_SEG_DUR,
+  commitMoveResize,
+  readingSpeed,
+} from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
 import type {
   DubAgentTranslationRequest,
@@ -104,6 +109,8 @@ export interface DubSegment {
     stretch_ratio?: number;
     audio_rate?: number;
   };
+  /** Locked on the timeline: not dragged, nudged, split or re-timed by mistake. */
+  locked?: boolean;
   /** Set only on untouched Agent translations; direct edits clear it. */
   agent_generated_lang?: string;
   /** Every stored translation that still contains untouched Agent output. */
@@ -731,18 +738,68 @@ const trimmedTextRange = (text: string, from: number, to: number) => {
 };
 
 export function splitDubSegment(id: string, cursorPosition: number) {
+  const segment = dubSession.state.segments.find((item) => item.id === id);
+  const text = segment?.text || '';
+  if (!segment || text.length < 2) return;
+  const position = Math.max(1, Math.min(cursorPosition, text.length - 1));
+  splitDubSegmentAt(
+    id,
+    position,
+    segment.start + (segment.end - segment.start) * (position / text.length),
+  );
+}
+
+/**
+ * Nearest word boundary to `position`. Scripts written without spaces cut
+ * anywhere; a single word in any other script stays whole on the left.
+ */
+const wordBoundary = (text: string, position: number) => {
+  if (readingSpeed(text, 1).limit === LINT_MAX_CPS_NO_SPACE) return position;
+  let best = -1;
+  for (let index = 1; index < text.length; index += 1) {
+    if (/\s/.test(text[index]) && !/\s/.test(text[index - 1])) {
+      if (best < 0 || Math.abs(index - position) < Math.abs(best - position)) best = index;
+    }
+  }
+  return best < 0 ? text.length : best;
+};
+
+/**
+ * Split a line at a time (the playhead). The words divide in proportion to
+ * the time on each side, moved to the nearest word boundary. Returns the id
+ * of the second half, or null when `time` is too close to either edge.
+ */
+export function splitDubSegmentAtTime(id: string, time: number): string | null {
+  const segment = dubSession.state.segments.find((item) => item.id === id);
+  if (
+    !segment ||
+    segment.locked ||
+    !Number.isFinite(time) ||
+    time - segment.start < MIN_SEG_DUR ||
+    segment.end - time < MIN_SEG_DUR
+  )
+    return null;
+  const text = segment.text || '';
+  const ratio = (time - segment.start) / (segment.end - segment.start);
+  const position =
+    text.length < 2
+      ? text.length
+      : wordBoundary(text, Math.max(1, Math.min(text.length - 1, Math.round(text.length * ratio))));
+  return splitDubSegmentAt(id, position, +time.toFixed(3), true) ? `${id}_b` : null;
+}
+
+function splitDubSegmentAt(id: string, position: number, midpoint: number, allowEmpty = false) {
   const segments = dubSession.state.segments;
   const index = segments.findIndex((segment) => segment.id === id);
-  if (index < 0) return;
+  if (index < 0) return false;
   const segment = segments[index];
   const text = segment.text || '';
-  if (text.length < 2) return;
-  const position = Math.max(1, Math.min(cursorPosition, text.length - 1));
-  const midpoint = segment.start + (segment.end - segment.start) * (position / text.length);
   const parts = partsFor(segment);
   const leftRange = trimmedTextRange(text, 0, position);
   const rightRange = trimmedTextRange(text, position, text.length);
-  if (!leftRange.text || !rightRange.text) return;
+  if (!allowEmpty && (!leftRange.text || !rightRange.text)) return false;
+  const taken = new Set(segments.map((item) => item.id));
+  if (taken.has(`${segment.id}_a`) || taken.has(`${segment.id}_b`)) return false;
   const left = invalidateQc(
     applyAttribution(
       {
@@ -777,7 +834,66 @@ export function splitDubSegment(id: string, cursorPosition: number) {
       attributionAt(parts, rightRange.from),
     ) as DubSegment,
   );
-  commitSegmentEdit([...segments.slice(0, index), left, right, ...segments.slice(index + 1)]);
+  return commitSegmentEdit([
+    ...segments.slice(0, index),
+    left,
+    right,
+    ...segments.slice(index + 1),
+  ]);
+}
+
+/**
+ * Add an empty line covering [start, end] wherever it falls in time, shrunk
+ * to the gap between its neighbours. It inherits the speaker, voice and
+ * language of the line before it (or after, at the very start). Returns the
+ * new id, or null when the gap is shorter than the minimum slot.
+ */
+export function addDubSegmentAt(start: number, end: number, duration = Infinity): string | null {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  const segments = dubSession.state.segments;
+  const from = Math.max(0, Math.min(start, end));
+  const index = segments.findIndex((segment) => segment.start > from);
+  const at = index < 0 ? segments.length : index;
+  const previous = segments[at - 1];
+  const next = segments[at];
+  if (previous && previous.end > from + MIN_SEG_DUR) return null;
+  const slotStart = Math.max(from, previous?.end ?? 0);
+  const limit = Math.min(next?.start ?? Infinity, Number.isFinite(duration) ? duration : Infinity);
+  const slotEnd = Math.min(Math.max(start, end), limit);
+  if (!(slotEnd - slotStart >= MIN_SEG_DUR)) return null;
+  const source = previous || next;
+  const created: DubSegment = {
+    id: nextSegmentId(
+      segments.map((segment) => segment.id),
+      source?.id,
+    ),
+    start: +slotStart.toFixed(3),
+    end: +slotEnd.toFixed(3),
+    text: '',
+    text_original: '',
+  };
+  for (const field of ['speaker_id', 'profile_id', 'target_lang'] as const) {
+    if (source?.[field] !== undefined) created[field] = source[field];
+  }
+  return commitSegmentEdit([...segments.slice(0, at), created, ...segments.slice(at)])
+    ? created.id
+    : null;
+}
+
+/** Lock or unlock lines against timeline edits. One undo step. */
+export function setDubSegmentsLocked(ids: ReadonlySet<string>, locked: boolean) {
+  const segments = dubSession.state.segments;
+  if (!segments.some((segment) => ids.has(segment.id) && Boolean(segment.locked) !== locked))
+    return false;
+  return commitSegmentEdit(
+    segments.map((segment) => {
+      if (!ids.has(segment.id)) return segment;
+      const next = { ...segment };
+      if (locked) next.locked = true;
+      else delete next.locked;
+      return next;
+    }),
+  );
 }
 
 export function mergeDubSegment(id: string, direction: 'prev' | 'next' = 'next') {
@@ -808,11 +924,21 @@ export function mergeDubSegment(id: string, direction: 'prev' | 'next' = 'next')
   commitSegmentEdit([...segments.slice(0, index), merged, ...segments.slice(index + 2)]);
 }
 
-export function moveResizeDubSegment(id: string, timing: { start: number; end: number }) {
+/**
+ * Move or resize a line. By default a resize changes the speech speed to
+ * fill the new slot (`commitMoveResize`); `keepSpeed` changes only the slot,
+ * so the voice keeps its pace and the fit step pads or trims around it.
+ */
+export function moveResizeDubSegment(
+  id: string,
+  timing: { start: number; end: number },
+  options: { keepSpeed?: boolean } = {},
+) {
   const segments = dubSession.state.segments;
   const segment = segments.find((item) => item.id === id);
   if (
     !segment ||
+    segment.locked ||
     !Number.isFinite(timing.start) ||
     !Number.isFinite(timing.end) ||
     timing.start < 0 ||
@@ -824,7 +950,9 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
     segments.map((item) =>
       item.id === id
         ? invalidateQc({
-            ...(commitMoveResize(item, timing) as DubSegment),
+            ...(options.keepSpeed
+              ? { ...item, start: +timing.start.toFixed(3), end: +timing.end.toFixed(3) }
+              : (commitMoveResize(item, timing) as DubSegment)),
             agent_generated_lang: undefined,
             agent_generated_langs: undefined,
           })
@@ -841,6 +969,7 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
  * source timing was wrong about, without stamping a user speed change.
  * A line that clamping would collapse (pushed past 0 or the video end)
  * keeps its old timing and may then overlap; the timing lint flags it.
+ * Locked lines keep their timing.
  */
 export function shiftScaleDubSegments(scale: number, offset: number, duration = Infinity) {
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) return false;
@@ -848,6 +977,10 @@ export function shiftScaleDubSegments(scale: number, offset: number, duration = 
   const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
   const next: DubSegment[] = [];
   for (const segment of dubSession.state.segments) {
+    if (segment.locked) {
+      next.push(segment);
+      continue;
+    }
     const start = Math.min(Math.max(0, scale * segment.start + offset), limit);
     const end = Math.min(Math.max(0, scale * segment.end + offset), limit);
     if (end - start < MIN_SEG_DUR) {

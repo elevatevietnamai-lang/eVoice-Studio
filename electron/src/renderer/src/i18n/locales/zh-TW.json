@@ -2628,7 +2628,16 @@
     "track_subtitles": "字幕",
     "track_source": "原聲",
     "track_hide": "隱藏{{track}}軌道",
-    "track_show": "顯示{{track}}軌道"
+    "track_show": "顯示{{track}}軌道",
+    "split_playhead": "在播放頭處分割 (B)",
+    "add_segment": "在播放頭處新增一行 (N)",
+    "lock": "鎖定此行",
+    "unlock": "解鎖此行",
+    "locked": "已鎖定",
+    "resize_keep_speed": "拖曳邊緣時保持語速",
+    "resize_speed_hint": "拖曳邊緣會改變語速以填滿時段。點擊可保持語速，只改變時段。",
+    "resize_slot_hint": "拖曳邊緣只改變時段，語速保持不變。點擊可改為改變語速。",
+    "shortcuts": "快速鍵：Space 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放 · B 在播放頭處分割 · N 新增一行 · Delete 刪除 · S 將開頭對齊語音"
   },
   "sharing": {
     "title": "共享和遠端存取",

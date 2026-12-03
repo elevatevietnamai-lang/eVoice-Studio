@@ -2628,7 +2628,16 @@
     "track_subtitles": "자막",
     "track_source": "원본 음성",
     "track_hide": "{{track}} 트랙 숨기기",
-    "track_show": "{{track}} 트랙 표시"
+    "track_show": "{{track}} 트랙 표시",
+    "split_playhead": "재생 헤드에서 나누기 (B)",
+    "add_segment": "재생 헤드에 줄 추가 (N)",
+    "lock": "줄 잠그기",
+    "unlock": "줄 잠금 해제",
+    "locked": "잠김",
+    "resize_keep_speed": "가장자리를 끌어도 음성 속도 유지",
+    "resize_speed_hint": "가장자리를 끌면 구간에 맞춰 음성 속도가 바뀝니다. 클릭하면 속도는 그대로 두고 구간만 바꿉니다.",
+    "resize_slot_hint": "가장자리를 끌면 구간만 바뀌고 음성은 속도를 유지합니다. 클릭하면 대신 속도를 바꿉니다.",
+    "shortcuts": "단축키: Space 재생/일시정지 · J 5초 뒤로 · K 일시정지 · L 재생 · B 재생 헤드에서 나누기 · N 줄 추가 · Delete 삭제 · S 시작을 음성에 맞추기"
   },
   "sharing": {
     "title": "공유 및 원격 액세스",
