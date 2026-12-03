@@ -39,6 +39,7 @@
     "invalid": "Sampel audio tidak valid"
   },
   "agentWorkspace": {
+    "model": "Model",
     "repair": "Perbaiki masalah",
     "setup": "Siapkan studio saya",
     "new_chat": "Chat baru",
@@ -56,7 +57,8 @@
     "send": "Kirim",
     "autopilot_hint": "Autopilot menjalankan tindakan yang diminta. Enter mengirim; Shift+Enter membuat baris baru.",
     "plan_hint": "Rencanakan memeriksa keadaan aplikasi tanpa mengubahnya.",
-    "no_harness": "Instal dan masuk ke Codex, Claude Code, OpenCode, atau Pi untuk menghubungkan agen."
+    "plan_only_source": "Gemini membaca kode sumber untuk merencanakan perbaikan tetapi tidak mengeditnya. Matikan sumber untuk Autopilot.",
+    "no_harness": "Instal dan masuk ke Codex, Claude Code, OpenCode, Gemini (Antigravity), atau Pi untuk menghubungkan agen."
   },
   "siteBrowser": {
     "return_studio": "Kembali ke Studio",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "nada yang sangat tinggi",
     "opt_whisper": "berbisik",
     "style_placeholder": "misalnya berbisik",
+    "emotion": "Emosi",
+    "emotion_help": "Jelaskan nuansa yang diinginkan untuk kalimat, atau pilih titik awal. Hanya IndexTTS2 yang menerapkannya; kekuatan menentukan seberapa jelas suara menampilkannya.",
+    "emotion_clear": "Hapus emosi",
+    "emotion_presets_label": "Preset emosi",
+    "emotion_presets": {
+      "warm": "Hangat",
+      "cheerful": "Ceria",
+      "excited": "Bersemangat",
+      "calm": "Tenang",
+      "proud": "Bangga",
+      "sad": "Sedih"
+    },
     "stop_playback": "Hentikan pemutaran",
     "describe_label": "Deskripsikan suara Anda",
     "describe_placeholder": "mis. a warm elderly British storyteller, slightly raspy",
@@ -867,7 +881,7 @@
     "agent_rerendering": "Merender garis yang dikoreksi...",
     "agent_cli_desc": "{{agent}} menerjemahkan setiap segmen sesuai konteks dan menulis ulang ketidakcocokan waktu setelah durasi ucapan diukur.",
     "choose_translation_agent": "Pilih agen penerjemah",
-    "no_local_agents": "Instal Codex, Claude Code, OpenCode, atau Pi untuk menerjemahkan dengan agen lokal.",
+    "no_local_agents": "Instal Codex, Claude Code, OpenCode, Gemini (Antigravity), atau Pi untuk menerjemahkan dengan agen lokal.",
     "agent_translation_complete": "{{agent}} selesai menerjemahkan segmen.",
     "loading_speech_model": "Mengunduh model suara (hanya saat pertama kali)…"
   },
@@ -972,7 +986,9 @@
     "retry": "Coba lagi",
     "confirm": "Konfirmasi",
     "details": "Detail",
-    "unknown": "tidak dikenal"
+    "unknown": "tidak dikenal",
+    "time_left": "~{{time}} tersisa",
+    "help_for": "Penjelasan: {{name}}"
   },
   "dubWorkspace": {
     "title": "Sulih suara",
@@ -2016,6 +2032,8 @@
     "languages": "Bahasa",
     "current_target": "Target saat ini ({{code}})",
     "all_selected_dubs": "Semua sulih suara yang dipilih ({{count}})",
+    "subtitled_video": "Video + subtitle",
+    "subtitled_note": "Mempertahankan audio asli dan menanamkan subtitle terjemahan ke video — tanpa sulih suara. Baris muncul di tempat subtitle asli yang dihapus.",
     "subs_note": "Subjudul dihasilkan dari teks segmen sebagaimana adanya — edit tabel segmen sebelum mengekspor jika Anda melihat kesalahan ketik.",
     "retime_note": "Pengaturan ulang waktu video per segmen mengodekan ulang seluruh video saat ekspor — perkirakan sekitar 0,5–2× durasi video pada CPU.",
     "pkg_clips_title": "Klip per segmen (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "Anda telah keluar. Masuk untuk terus menyinkronkan.",
     "sign_in_failed": "Proses masuk dibatalkan atau gagal",
     "offline": "Offline: perubahan akan disinkronkan nanti",
-    "not_remembered": "Keyring sistem Anda tidak tersedia, jadi Anda perlu masuk lagi setelah VoiceStudio dimulai ulang.",
+    "not_remembered": "Keyring sistem Anda tidak tersedia, jadi Anda perlu masuk lagi setelah eVoice Studio dimulai ulang.",
     "menu_settings": "Pengaturan akun",
     "plan": "Paket",
     "storage": "Penyimpanan cloud",
@@ -2555,7 +2573,7 @@
     "details_intro_unclean": "Penanda penutupan dari sesi sebelumnya tidak pernah dibersihkan, {{ago}} yang lalu. eVoice Studio tidak dapat mengetahui apakah itu crash atau sekadar interupsi — tidur, penutupan paksa, atau menghentikan VM/kontainer meninggalkan jejak yang sama. Jika sekarang semuanya berfungsi, tidak ada yang perlu dilakukan.",
     "report_needs_log": "Tidak ada keluaran kesalahan yang tertangkap untuk peristiwa ini, jadi laporan sekali klik akan kosong. Jika memang ada masalah, lampirkan baris terakhir dari Pengaturan → Log → Backend ke issue baru.",
     "dismiss": "Singkirkan",
-    "uptime_value": "{{count}} s",
+    "uptime_value": "{{count}} dtk",
     "notice": "Backend suara mogok ({{exit}}) {{ago}} yang lalu dan dimulai ulang secara otomatis.",
     "details_intro": "Proses backend mati secara tidak terduga ({{exit}}) {{ago}} yang lalu. Output kesalahan yang ditinggalkannya ada di bawah — melaporkannya membantu kami memperbaiki kerusakan tersebut.",
     "field_exit": "KELUAR",
@@ -2704,7 +2722,7 @@
     "search_placeholder": "Telusuri teks…",
     "all_speakers": "Semua pembicara",
     "select_all_title": "Pilih semua yang difilter",
-    "sel_count": "{{count}} sel",
+    "sel_count": "{{count}} dipilih",
     "select_title": "Pilih segmen (shift+klik untuk rentang)",
     "sync_title": "Audio yang dihasilkan berdurasi {{pct}}% dari aslinya",
     "sync_label": "Sinkronisasi: {{pct}}%",
@@ -2988,10 +3006,11 @@
     "connect": "Hubungkan"
   },
   "repairAgent": {
+    "launcherHint": "Seret untuk memindahkan, atau Alt + tombol panah",
     "title": "Tanya eVoice Studio Agent",
     "notInstalled": "Belum terpasang",
-    "noSource": "Buka checkout sumber VoiceStudio yang dapat ditulis agar agen dapat memperbaikinya.",
-    "noneFound": "Pasang Codex, Claude Code, OpenCode, atau Pi untuk perbaikan lokal.",
+    "noSource": "Buka checkout sumber eVoice Studio yang dapat ditulis agar agen dapat memperbaikinya.",
+    "noneFound": "Pasang Codex, Claude Code, OpenCode, Gemini (Antigravity), atau Pi untuk perbaikan lokal.",
     "ready": "Siap",
     "placeholder": "Apa yang salah? Tambahkan langkah, galat yang terlihat, atau perilaku yang diharapkan.",
     "prReady": "Perbaikan selesai. Tinjau perubahan dan usulkan PR setelah pengujian terarah lulus.",
@@ -3012,6 +3031,15 @@
   "dubStyle": {
     "label": "Instruksi gaya terjemahan",
     "help": "Jelaskan nada, audiens, dan gaya adaptasi, misalnya pertahankan lelucon dan sesuaikan idiom secara alami. Disimpan dalam proyek untuk terjemahan dan penyesuaian durasi. Kosongkan untuk gaya bawaan."
+  },
+  "dubResearch": {
+    "button": "Riset video dengan {{agent}}",
+    "stop": "Hentikan riset",
+    "running": "Sedang meriset: membaca transkrip dan bingkai, mencari di web…",
+    "consent": "Mengirim transkrip, nama file, dan {{frames}} bingkai dari video ke model cloud {{agent}}, yang juga dapat mencari dan membuka halaman web. Ringkasan yang ditulisnya menggantikan teks di atas (catatan Anda tetap dipakai bila masih relevan); periksa sebelum menerjemahkan.",
+    "consent_audio": "Mengirim transkrip dan nama file ke model cloud {{agent}}, yang juga dapat mencari dan membuka halaman web. Ringkasan yang ditulisnya menggantikan teks di atas (catatan Anda tetap dipakai bila masih relevan); periksa sebelum menerjemahkan.",
+    "done": "Ringkasan riset siap. Periksa sebelum menerjemahkan.",
+    "failed": "Riset gagal: {{error}}"
   },
   "dubActivity": {
     "output": "Terjemahan",
@@ -3067,7 +3095,7 @@
     "capabilitiesTitle": "Kemampuan",
     "websiteTitle": "Situs web",
     "mcpHttpHint": "Arahkan klien MCP Streamable HTTP apa pun ke URL ini. Kirim header {{header}} agar klien memiliki suaranya sendiri.",
-    "mcpStdioHint": "Untuk klien yang hanya mendukung stdio, jalankan shim bawaan dari salinan kode sumber VoiceStudio. Ganti cwd dengan jalur salinan Anda.",
+    "mcpStdioHint": "Untuk klien yang hanya mendukung stdio, jalankan shim bawaan dari salinan kode sumber eVoice Studio. Ganti cwd dengan jalur salinan Anda.",
     "apiHint": "Endpoint kompatibel OpenAI di backend ini. Permintaan lokal tidak memerlukan kunci; permintaan jarak jauh memerlukan kunci API backend.",
     "dockerHint": "Gunakan :stable untuk rilis; :latest adalah pratinjau berjalan dari main. Simpan kunci API yang dibuat: aplikasi memintanya karena Docker menyembunyikan alamat loopback.",
     "capability": {
@@ -3976,8 +4004,8 @@
     "top_edge": "Tepi atas",
     "bottom_edge": "Tepi bawah",
     "scan_rate": "Frame yang dipindai per detik",
-    "scan_rate_value_one": "{{count}} per second",
-    "scan_rate_value_other": "{{count}} per second",
+    "scan_rate_value_one": "{{count}} per detik",
+    "scan_rate_value_other": "{{count}} per detik",
     "read": "Baca subtitle di layar",
     "read_again": "Baca ulang subtitle",
     "read_help": "Mengganti transkrip dengan subtitle yang tampil di layar, dengan waktu akurat hingga per frame. Naikkan laju pemindaian untuk baris yang sangat singkat.",
@@ -3995,8 +4023,8 @@
     "remove_needs_read": "Baca subtitle di layar terlebih dahulu agar posisi tepatnya diketahui.",
     "remove_done": "Subtitle dihapus. Pratinjau dan ekspor kini menggunakan video yang bersih.",
     "restore": "Gunakan video asli",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} baris",
+    "badge_read_other": "{{count}} baris",
     "badge_cleaned": "Dihapus",
     "engine_line": "Engine siap · {{accel}}",
     "gpu_fallback": "Akselerasi GPU tidak berjalan, jadi pembacaan dilakukan di CPU dan jauh lebih lambat. Instal ulang mesin subtitel untuk memperbaikinya.",
@@ -4021,7 +4049,7 @@
     "lyrics": "Lirik",
     "lyrics_placeholder": "[Bait]\nTulis lirik Anda di sini",
     "duration": "Durasi",
-    "duration_value": "{{seconds}} s",
+    "duration_value": "{{seconds}} dtk",
     "bpm": "Tempo (BPM, opsional)",
     "bpm_hint": "Otomatis",
     "generate": "Buat musik",
@@ -4553,7 +4581,7 @@
     "timeline_preview_note": "Pratinjau hanya perkiraan; video hasil render yang akurat.",
     "scene_title": "Adegan HTML kustom",
     "scene_intro": "Tulis HTML, CSS, dan JavaScript untuk judul atau satu shot penuh. Adegan berjalan offline di sandbox, tanpa jaringan dan tanpa akses ke file Anda.",
-    "scene_desktop_only": "Adegan kustom berjalan di aplikasi desktop VoiceStudio.",
+    "scene_desktop_only": "Adegan kustom berjalan di aplikasi desktop eVoice Studio.",
     "scene_pick": "Adegan",
     "scene_group_builtin": "Bawaan",
     "scene_group_saved": "Tersimpan",
@@ -4690,8 +4718,8 @@
   },
   "appMenu": {
     "menu": "Menu",
-    "file": "File",
-    "edit": "Edit",
+    "file": "Berkas",
+    "edit": "Sunting",
     "view": "Tampilan",
     "go": "Buka",
     "window": "Jendela",

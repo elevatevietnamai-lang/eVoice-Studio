@@ -226,7 +226,8 @@ _PYTHON_VERSION = "3.11"
 MIN_SECONDS, MAX_SECONDS = 10, 240
 IDLE_STOP_SECONDS = 300
 START_TIMEOUT_SECONDS = 900  # first start loads several GB of weights
-POLL_TIMEOUT_SECONDS = 1800
+POLL_TIMEOUT_SECONDS = 1800  # a running song whose reported progress has not moved this long
+POLL_MAX_SECONDS = 3 * 3600  # the ceiling for any one song, even one still moving
 
 
 def public_reason(exc: BaseException) -> str:
@@ -738,6 +739,27 @@ def _task_state(value: object) -> str:
     if value in (2, "2", "failed", "error"):
         return "failed"
     return "running"
+
+
+def _reported_progress(item: object) -> Optional[float]:
+    """The share of the task done that `query_result` reports while it runs, or None.
+
+    A running task's `result` is a JSON list whose first entry carries ACE-Step's own
+    `progress` (0..1), the same value its web UI shows.
+    """
+    if not isinstance(item, dict):
+        return None
+    result = item.get("result")
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return None
+    first = result[0] if isinstance(result, list) and result else None
+    value = first.get("progress") if isinstance(first, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return max(0.0, min(1.0, float(value)))
 
 
 def _steps(req: MusicRequest) -> int:
@@ -1264,13 +1286,20 @@ class AceStepEngine:
                     raise RuntimeError("The music server did not return a task id.")
                 yield {"type": "progress", "progress": 0.1, "message": "Generating"}
                 waited = 0.0
+                stalled = 0.0  # seconds since the server's own progress last moved
+                best_reported = -1.0
+                shown = 0.1
                 missing = 0
                 transient = 0
                 while True:
-                    if waited > POLL_TIMEOUT_SECONDS:
+                    # A long song (or a large batch on slow hardware) may legitimately run
+                    # past half an hour: only a job whose progress has stopped moving for
+                    # POLL_TIMEOUT_SECONDS is given up on, under a POLL_MAX_SECONDS ceiling.
+                    if stalled > POLL_TIMEOUT_SECONDS or waited > POLL_MAX_SECONDS:
                         raise RuntimeError("Music generation took too long and was stopped.")
                     await asyncio.sleep(2.0)
                     waited += 2.0
+                    stalled += 2.0
                     srv.last_used = time.monotonic()
                     try:
                         q = await client.post(f"{base}/query_result", json={"task_id_list": [task_id]})
@@ -1307,7 +1336,15 @@ class AceStepEngine:
                         first = {k: v for k, v in tracks[0].items() if k != "path"}
                         yield {"type": "done", "seconds": request.seconds(), **first, "tracks": tracks}
                         return
-                    yield {"type": "progress", "progress": min(0.1 + waited / 240.0, 0.95), "message": "Generating"}
+                    # The server's own share of the work when it reports one; else a guess from the
+                    # time waited. Never backwards, never 100 % before the files are saved.
+                    reported = _reported_progress(item)
+                    if reported is not None and reported > best_reported + 1e-6:
+                        best_reported = reported
+                        stalled = 0.0
+                    estimate =0.1 + 0.85 * reported if reported is not None else 0.1 + waited / 240.0
+                    shown = max(shown, min(estimate, 0.95))
+                    yield {"type": "progress", "progress": shown, "message": "Generating"}
         finally:
             srv.busy -= 1
             srv.last_used = time.monotonic()

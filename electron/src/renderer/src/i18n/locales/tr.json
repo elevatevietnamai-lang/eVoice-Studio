@@ -39,6 +39,7 @@
     "invalid": "Geçersiz ses örnekleri"
   },
   "agentWorkspace": {
+    "model": "Model",
     "repair": "Bir sorunu gider",
     "setup": "Stüdyomu kur",
     "new_chat": "Yeni sohbet",
@@ -56,7 +57,8 @@
     "send": "Gönder",
     "autopilot_hint": "Otomatik pilot istenen işlemleri yapar. Enter gönderir; Shift+Enter yeni satır ekler.",
     "plan_hint": "Planla, uygulama durumunu değiştirmeden inceler.",
-    "no_harness": "Bir ajan bağlamak için Codex, Claude Code, OpenCode veya Pi kurup oturum açın."
+    "plan_only_source": "Gemini bir düzeltme planlamak için kaynak kodu okur ancak düzenlemez. Otomatik pilot için kaynağı kapatın.",
+    "no_harness": "Bir ajan bağlamak için Codex, Claude Code, OpenCode, Gemini (Antigravity) veya Pi kurup oturum açın."
   },
   "siteBrowser": {
     "return_studio": "Stüdyoya dön",
@@ -540,6 +542,18 @@
     "opt_very_high_pitch": "çok yüksek perde",
     "opt_whisper": "fısıltı",
     "style_placeholder": "örneğin fısıltı",
+    "emotion": "Duygu",
+    "emotion_help": "Cümlenin nasıl hissettirmesi gerektiğini anlatın ya da bir başlangıç seçin. Yalnızca IndexTTS2 uygular; yoğunluk, sesin bunu ne kadar yansıtacağını belirler.",
+    "emotion_clear": "Duyguyu temizle",
+    "emotion_presets_label": "Hazır duygular",
+    "emotion_presets": {
+      "warm": "Sıcak",
+      "cheerful": "Neşeli",
+      "excited": "Heyecanlı",
+      "calm": "Sakin",
+      "proud": "Gururlu",
+      "sad": "Hüzünlü"
+    },
     "stop_playback": "Oynatmayı durdur",
     "describe_label": "Sesinizi tarif edin",
     "describe_placeholder": "örn. a warm elderly British storyteller, slightly raspy",
@@ -867,7 +881,7 @@
     "agent_rerendering": "Düzeltilmiş çizgiler oluşturuluyor...",
     "agent_cli_desc": "{{agent}} her bölümü bağlam içinde çevirir ve ölçülen konuşmadan sonra zamanlama sapmalarını yeniden düzenler.",
     "choose_translation_agent": "Çeviri ajanını seç",
-    "no_local_agents": "Yerel bir aracıyla çevirmek için Codex, Claude Code, OpenCode veya Pi kurun.",
+    "no_local_agents": "Yerel bir aracıyla çevirmek için Codex, Claude Code, OpenCode, Gemini (Antigravity) veya Pi kurun.",
     "agent_translation_complete": "{{agent}} bölümlerin çevirisini tamamladı.",
     "loading_speech_model": "Konuşma modelleri indiriliyor (yalnızca ilk çalıştırmada)…"
   },
@@ -972,7 +986,9 @@
     "retry": "Tekrar dene",
     "confirm": "Onayla",
     "details": "Ayrıntılar",
-    "unknown": "bilinmiyor"
+    "unknown": "bilinmiyor",
+    "time_left": "~{{time}} kaldı",
+    "help_for": "Açıklama: {{name}}"
   },
   "dubWorkspace": {
     "title": "Dublaj",
@@ -2016,6 +2032,8 @@
     "languages": "Diller",
     "current_target": "Mevcut hedef ({{code}})",
     "all_selected_dubs": "Seçilen tüm dublajlar ({{count}})",
+    "subtitled_video": "Video + altyazı",
+    "subtitled_note": "Orijinal sesi korur ve çevrilmiş altyazıları videoya gömer — dublaj gerekmez. Satırlar, kaldırılan altyazıların yerinde görünür.",
     "subs_note": "Alt başlıklar olduğu gibi bölüm metninden oluşturulur; yazım hataları fark ederseniz, dışa aktarmadan önce bölüm tablosunu düzenleyin.",
     "retime_note": "Segment bazlı video yeniden zamanlama, dışa aktarmada videonun tamamını yeniden kodlar — CPU'da yaklaşık video süresinin 0,5–2 katını bekleyin.",
     "pkg_clips_title": "Segment başına klipler (.zip)",
@@ -2346,7 +2364,7 @@
     "signed_out_expired": "Oturumun kapatıldı. Eşitlemeye devam etmek için oturum aç.",
     "sign_in_failed": "Oturum açma iptal edildi veya başarısız oldu",
     "offline": "Çevrimdışı: değişiklikler daha sonra eşitlenecek",
-    "not_remembered": "Sistem anahtarlığın kullanılamıyor; bu nedenle VoiceStudio yeniden başladıktan sonra tekrar oturum açman gerekecek.",
+    "not_remembered": "Sistem anahtarlığın kullanılamıyor; bu nedenle eVoice Studio yeniden başladıktan sonra tekrar oturum açman gerekecek.",
     "menu_settings": "Hesap ayarları",
     "plan": "Plan",
     "storage": "Bulut depolama",
@@ -2555,7 +2573,7 @@
     "details_intro_unclean": "Önceki çalıştırmanın kapanış işareti {{ago}} önce hiç temizlenmedi. eVoice Studio bunun bir çökme mi yoksa yalnızca bir kesinti mi olduğunu bilemez — uyku, zorla kapatma veya bir VM/kapsayıcıyı durdurma aynı izi bırakır. Şu anda her şey çalışıyorsa yapılacak bir şey yok.",
     "report_needs_log": "Bu olay için hata çıktısı yakalanmadı; tek tıkla rapor boş olurdu. Gerçekten bir sorun varsa lütfen Ayarlar → Günlükler → Arka uç'in son satırlarını yeni bir issue'ya ekleyin.",
     "dismiss": "Reddet",
-    "uptime_value": "{{count}} s",
+    "uptime_value": "{{count}} sn",
     "notice": "Ses arka ucu {{exit}}) {{ago}} önce kilitlendi ve otomatik olarak yeniden başlatılıyor.",
     "details_title": "Arka uç kilitlenme ayrıntıları",
     "details_intro": "Arka uç işlemi beklenmedik bir şekilde ({{exit}}) {{ago}} önce sona erdi. Geride bıraktığı hata çıktısı aşağıdadır; bunun raporlanması, çökmeyi düzeltmemize yardımcı olur.",
@@ -2988,10 +3006,11 @@
     "connect": "Bağlan"
   },
   "repairAgent": {
+    "launcherHint": "Taşımak için sürükleyin veya Alt + ok tuşları",
     "title": "eVoice Studio Agent’a sor",
     "notInstalled": "Yüklü değil",
-    "noSource": "Bir ajanın onarabilmesi için yazılabilir bir VoiceStudio kaynak çalışma kopyası açın.",
-    "noneFound": "Yerel onarım için Codex, Claude Code, OpenCode veya Pi yükleyin.",
+    "noSource": "Bir ajanın onarabilmesi için yazılabilir bir eVoice Studio kaynak çalışma kopyası açın.",
+    "noneFound": "Yerel onarım için Codex, Claude Code, OpenCode, Gemini (Antigravity) veya Pi yükleyin.",
     "ready": "Hazır",
     "placeholder": "Ne yanlış gitti? Adımları, görünen hataları veya beklenen davranışı ekleyin.",
     "prReady": "Düzeltme tamamlandı. Değişiklikleri inceleyin ve hedefli testler geçince bir PR önerin.",
@@ -3012,6 +3031,15 @@
   "dubStyle": {
     "label": "Çeviri üslubu talimatları",
     "help": "Tonu, hedef kitleyi ve uyarlamayı açıklayın; örneğin şakaları koruyun ve deyimleri doğal biçimde aktarın. Projeye kaydedilir, çeviri ve süre düzenlemelerinde kullanılır. Varsayılan üslup için boş bırakın."
+  },
+  "dubResearch": {
+    "button": "Videoyu {{agent}} ile araştır",
+    "stop": "Araştırmayı durdur",
+    "running": "Araştırılıyor: transkript ve kareler okunuyor, web'de aranıyor…",
+    "consent": "Transkripti, dosya adını ve videodan {{frames}} kareyi {{agent}} bulut modeline gönderir; model web'de arama yapıp sayfa da açabilir. Yazdığı özet yukarıdaki metnin yerini alır (notlarınız hâlâ geçerliyse korunur); çeviriden önce kontrol edin.",
+    "consent_audio": "Transkripti ve dosya adını {{agent}} bulut modeline gönderir; model web'de arama yapıp sayfa da açabilir. Yazdığı özet yukarıdaki metnin yerini alır (notlarınız hâlâ geçerliyse korunur); çeviriden önce kontrol edin.",
+    "done": "Araştırma özeti hazır. Çeviriden önce kontrol edin.",
+    "failed": "Araştırma başarısız: {{error}}"
   },
   "dubActivity": {
     "output": "Çeviriler",
@@ -3067,7 +3095,7 @@
     "capabilitiesTitle": "Yetenekler",
     "websiteTitle": "Web sitesi",
     "mcpHttpHint": "Herhangi bir Streamable HTTP MCP istemcisini bu URL'ye yönlendirin. İstemciye kendi sesini vermek için {{header}} başlığını gönderin.",
-    "mcpStdioHint": "Yalnızca stdio destekleyen istemciler için, paketlenmiş shim'i VoiceStudio kaynak kodu kopyasından çalıştırın. cwd değerini kopyanızın yoluyla değiştirin.",
+    "mcpStdioHint": "Yalnızca stdio destekleyen istemciler için, paketlenmiş shim'i eVoice Studio kaynak kodu kopyasından çalıştırın. cwd değerini kopyanızın yoluyla değiştirin.",
     "apiHint": "Bu arka uçtaki OpenAI uyumlu uç noktalar. Yerel istekler anahtar gerektirmez; uzak istekler arka ucun API anahtarını gerektirir.",
     "dockerHint": "Sürümler için :stable kullanın; :latest main'den sürekli önizlemedir. Oluşturulan API anahtarını saklayın: Docker loopback adresini gizlediği için uygulama bunu ister.",
     "capability": {
@@ -3995,8 +4023,8 @@
     "remove_needs_read": "Tam konumlarının bilinmesi için önce gömülü altyazıları okuyun.",
     "remove_done": "Altyazılar kaldırıldı. Önizleme ve dışa aktarımlar artık temiz videoyu kullanıyor.",
     "restore": "Orijinal videoyu kullan",
-    "badge_read_one": "{{count}} line",
-    "badge_read_other": "{{count}} lines",
+    "badge_read_one": "{{count}} satır",
+    "badge_read_other": "{{count}} satır",
     "badge_cleaned": "Kaldırıldı",
     "engine_line": "Motor hazır · {{accel}}",
     "gpu_fallback": "GPU hızlandırması başlamadı, bu yüzden okuma CPU üzerinde çalışıyor ve çok daha yavaş. Düzeltmek için altyazı motorunu yeniden yükleyin.",
@@ -4021,7 +4049,7 @@
     "lyrics": "Şarkı sözleri",
     "lyrics_placeholder": "[Verse]\nŞarkı sözlerinizi buraya yazın",
     "duration": "Süre",
-    "duration_value": "{{seconds}} s",
+    "duration_value": "{{seconds}} sn",
     "bpm": "Tempo (BPM, isteğe bağlı)",
     "bpm_hint": "Otomatik",
     "generate": "Müzik oluştur",
@@ -4553,7 +4581,7 @@
     "timeline_preview_note": "Önizleme yaklaşıktır; oluşturulan video kesindir.",
     "scene_title": "Özel HTML sahneleri",
     "scene_intro": "Bir başlık ya da tüm bir çekim için HTML, CSS ve JavaScript yazın. Sahneler korumalı alanda çevrimdışı çalışır; ağa ve dosyalarınıza erişemez.",
-    "scene_desktop_only": "Özel sahneler VoiceStudio masaüstü uygulamasında çalışır.",
+    "scene_desktop_only": "Özel sahneler eVoice Studio masaüstü uygulamasında çalışır.",
     "scene_pick": "Sahne",
     "scene_group_builtin": "Yerleşik",
     "scene_group_saved": "Kaydedilenler",

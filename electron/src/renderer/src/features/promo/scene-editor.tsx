@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HelpHint } from '@/components/help-hint';
+import { Reveal } from '@/components/motion';
 import { useTranslation } from 'react-i18next';
 import {
   CodeIcon,
@@ -340,10 +342,13 @@ export function SceneEditor({
 
   const shell = (children: React.ReactNode) => (
     <section className="space-y-3 rounded-(--card-radius) border border-border/60 bg-background/35 p-3">
-      <h2 className="flex items-center gap-1.5 text-sm font-medium">
-        <CodeIcon className="size-4" />
-        {t('promo.scene_title')}
-      </h2>
+      <div className="flex items-center gap-1">
+        <h2 className="flex items-center gap-1.5 text-sm font-medium">
+          <CodeIcon className="size-4" />
+          {t('promo.scene_title')}
+        </h2>
+        <HelpHint label={t('promo.scene_title')}>{t('promo.scene_intro')}</HelpHint>
+      </div>
       {children}
     </section>
   );
@@ -481,7 +486,6 @@ export function SceneEditor({
 
   return shell(
     <>
-      <p className="text-xs text-muted-foreground">{t('promo.scene_intro')}</p>
       {aiSlot?.((next) => load(next, 'draft'))}
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-56">
@@ -630,6 +634,9 @@ export function SceneEditor({
                 {t(`promo.scene_tab_${part}`)}
               </Button>
             ))}
+            <HelpHint label={t('promo.scene_code')} className="size-6">
+              {t('promo.scene_help')}
+            </HelpHint>
           </div>
           <CodeEditor
             key={tab}
@@ -639,7 +646,6 @@ export function SceneEditor({
             disabled={locked}
             onChange={(value) => edit({ [tab]: value } as Partial<PromoScene>)}
           />
-          <p className="text-xs text-muted-foreground">{t('promo.scene_help')}</p>
           {tooLarge && (
             <p className="text-xs text-destructive">
               {t('promo.scene_too_large', { max: SCENE_LIMITS.codeBytes / 1024 })}
@@ -702,29 +708,33 @@ export function SceneEditor({
       </div>
 
       <div className="space-y-1.5">
-        <h3 className="text-xs font-medium">{t('promo.scene_assets')}</h3>
-        <p className="text-xs text-muted-foreground">{t('promo.scene_asset_hint')}</p>
-        {scene.assets.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5 text-xs">
-            {scene.assets.map((asset) => (
-              <li
-                key={asset.name}
-                className="flex items-center gap-1 rounded-sm border border-border/60 px-1.5 py-0.5"
-              >
-                <span className="font-mono">assets/{asset.name}</span>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={t('promo.remove')}
-                  disabled={locked}
-                  onClick={() => edit({ assets: scene.assets.filter((item) => item !== asset) })}
+        <div className="flex items-center gap-1">
+          <h3 className="text-xs font-medium">{t('promo.scene_assets')}</h3>
+          <HelpHint label={t('promo.scene_assets')}>{t('promo.scene_asset_hint')}</HelpHint>
+        </div>
+        <Reveal>
+          {scene.assets.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5 text-xs">
+              {scene.assets.map((asset) => (
+                <li
+                  key={asset.name}
+                  className="flex items-center gap-1 rounded-sm border border-border/60 px-1.5 py-0.5"
                 >
-                  <XIcon />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+                  <span className="font-mono">assets/{asset.name}</span>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={t('promo.remove')}
+                    disabled={locked}
+                    onClick={() => edit({ assets: scene.assets.filter((item) => item !== asset) })}
+                  >
+                    <XIcon />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Reveal>
         <input
           ref={fileInput}
           type="file"

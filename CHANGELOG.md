@@ -9,25 +9,237 @@ metadata and the backend fallback mirror it.
 ## [Unreleased]
 
 **Highlights**
+- Explanations across the app open from a "?" beside each title
+
+### Changed
+- Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
+
+## [0.5.7-beta.12] — 2026-11-22
+
+The app looks calmer: hover labels on the menu, title bar and buttons are frosted glass in every
+theme, Music Studio's explanations open from a "?" beside each title instead of filling the panel,
+and buttons that sit side by side are the same height again. Voice cloning with IndexTTS2 also
+gains an Emotion button.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.12-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.11 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Frosted-glass hover labels across the app
+- Music Studio explanations open from a "?" beside each title
+- Buttons that sit side by side are the same height again
+- Voice cloning with IndexTTS2 can sound warm, cheerful, calm or any emotion you describe
+- Strings left in English are translated in 19 languages
+
+### Added
+
+- Voice cloning with IndexTTS2 has an Emotion button: describe how the line should feel or pick a preset, then set the strength (#95)
+
+### Fixed
+
+- Strings still shown in English in 19 languages are translated, and the dialog close and loading labels follow the app language (#99)
+- Retry and Fix on the backend screen, the player's speed button, the voice editor's Delete and six more rows now share one height (#97)
+
+### Changed
+
+- Hover labels on the menu, title bar and buttons are now frosted glass in every theme, instead of a dark chip (#96)
+- Music Studio is tidier: each setting's explanation and the ACE-Step credit now open from a "?" beside its title instead of filling the panel (#98)
+
+### CI
+
+- The renderer typecheck passes again after the job-progress guard test (#95)
+
+## [0.5.7-beta.11] — 2026-11-22
+
+Long jobs now show how far along they are and how long is left right in the button you pressed:
+"Generating… 42% · ~1:20 left", with no progress bar underneath. Long songs, recordings and videos
+also get the time they need instead of stopping at a fixed 5 or 30 minutes.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.11-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.10 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Long jobs show their percent and time left in the button that started them, with no bar underneath
+- Long songs, long recordings and long videos get the time they need instead of a fixed 5 or 30 minutes
+
+### Changed
+
+- Voice cloning, Voice Design, Music Studio, removing on-screen subtitles, dub background music, stories and audiobooks, video export and animated titles show the percent and an estimated time left in the job's own button instead of a progress bar below it (#92)
+- Music Studio stops a song only when its progress has not moved for 30 minutes (at most 3 hours in all), instead of at 30 minutes regardless (#93)
+- Transcribing a whole long file for dubbing, batch or the dub check is allowed twice the audio's length plus a minute, instead of a flat 5 minutes (#93)
+- Separating voices and exporting or burning subtitles into a long video is allowed three times the video's length, instead of a flat 30 minutes (#93)
+- The GGUF engine gives long text the same time as the generate budget, instead of a flat 10 minutes (#93)
+
+### Docs
+
+- The ASR and GGUF engine guides and Troubleshooting describe the new length-based time limits (#93)
+
+## [0.5.7-beta.10] — 2026-11-21
+
+Dubbing a Chinese video is cut into short, natural segments again: a 20-second stretch of fast
+speech no longer arrives as one block. Long jobs also show their percent right on the button you
+started them with, and Music Studio's percent now comes from the music engine itself.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.10-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.9 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Chinese, Japanese and Thai transcripts split into dub-sized segments
+- Generate buttons show the running job's percent
+- Music Studio's progress follows the music engine's own progress
+
+### Changed
+
+- Music Studio's progress comes from the ACE-Step server's own report of how far the song is, instead of a guess from the time waited, and never moves backwards (#87)
+- Long jobs show their percent on the button you started them with: Music Studio's Generate, Read and Remove on-screen subtitles, and the Stop or Cancel button that replaces Generate in stories, audiobooks and dubbing (#86)
+
+### Fixed
+
+- The Play button beside Reuse script and Delete in Projects, and on Gallery, imported and community voice cards, is the same height as the buttons next to it (#88)
+- Dubbing a Chinese, Japanese or Thai video no longer turns 20 seconds of speech into one segment when the speech engine returns no word timings: the transcript is cut into 4-9 second segments, and its words join without stray spaces (#89)
+- A translation request from the API, MCP or CLI that names no engine uses the engine chosen in Settings (local Argos by default) instead of Google, which failed when its optional package was missing (#90)
+
+## [0.5.7-beta.9] — 2026-11-18
+
+Removing burned-in subtitles with LaMa is about six times faster: a five-minute screen recording
+that took 84 minutes on an RTX 3060 now takes under 13. Dubbing can also research the video before
+translating, and a new export keeps the original audio and only swaps in the translated subtitles.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.9-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.8 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Removing on-screen subtitles with LaMa is about 6x faster
+- Dubbing can research the video before translating: your agent writes an editable brief that translation follows
+- Export a translated-subtitle video without dubbing
+- The recovery page and window background use the eVoice look
+
+### Added
+
+- **Research the video** beside the translation brief: the chosen agent reads the transcript, five frames and the web, then writes the topic, tone, terminology, likely OCR errors and rules into the brief, only when you click it (#81)
+- **Video + subtitles** export keeps the original audio and burns the translated subtitles where the removed on-screen ones were, with no dub needed (#79)
+
+### Changed
+
+- Removing on-screen subtitles with LaMa is about 6x faster on screen recordings and slides: a still shot reuses its fill instead of running LaMa on every frame, and LaMa works on native-resolution tiles (#84)
+- Translation follows a brief's terminology and OCR corrections as well as its tone, for local agents and the configured LLM (#81)
+- The rail gives the logo room at the top and lists its icons straight under it instead of centring them in the window's height (#82)
+- The "Something went wrong" recovery page uses the near-black eVoice look and the real eVoice mark instead of the old magenta styling (#83)
+- The window opens on the app's own near-black canvas, and messages that called the app "VoiceStudio" now say eVoice Studio (#83)
+
+### Docs
+
+- The Getting started and Troubleshooting guides point to the download page and describe bug reports without naming a code host (#80)
+
+## [0.5.7-beta.8] — 2026-11-18
+
+Removing burned-in subtitles works again: on current ffmpeg the cleanup failed with "Invalid
+argument" before the first frame. Translated subtitles burned in their place now sit exactly where
+each original line was, even in videos whose subtitles move between shots.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.8-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 or beta.7 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Removing on-screen subtitles works again on current ffmpeg
+- Translated subtitles go back exactly where the original ones were
+
+### Fixed
+
+- Removing on-screen subtitles no longer fails with "Invalid argument" on ffmpeg 7 and later: video frames reach the encoder through the allowed pipe input (#75)
+- Translated subtitles burned over removed on-screen subtitles sit on the original text line, at its size, instead of the bottom of the scanned area (#76)
+- Each burned translation follows its own original line when on-screen subtitles move within a video, such as a talking head followed by a screen recording (#77)
+
+## [0.5.7-beta.7] — 2026-11-17
+
+Ask VoiceStudio Agent now waits for long jobs: a music, dubbing or speech job that runs past two
+minutes finishes instead of being cut off. The Agent also gets a model picker under its message
+box, a button you can drag to any edge of the window, and panels that slide open and closed.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.7-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 update silently in **Settings → Updates**; copies on 0.5.7-beta.4 or beta.5 update there too, showing the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
+
+- Ask VoiceStudio Agent can run music, dubbing and speech jobs that take longer than two minutes
+- Pick the agent's model under its message box, and drag the Agent button to any edge of the window
+
+### Added
+
+- A model picker under the Agent's message box: Gemini lists its models from your Google account (the same setting as Settings), Claude Code offers Opus, Sonnet and Haiku (#73)
+- The Agent button can be dragged and snaps to the nearest edge of the window, or moves with Alt+arrow keys; it remembers where you left it (#73)
+
+### Fixed
+
+- The Agent panel slides open and closed, its button scales in and out, and the message box's focus ring fades in, instead of each appearing at once (#73)
+- Agent chat messages round every corner alike, like the app's other cards (#73)
+- Ask VoiceStudio Agent no longer cuts off a music, dubbing or speech job after two minutes: it waits for the job to finish, returns the result without the progress lines, and reports a job that ends in an error as failed (#72)
+
+### Docs
+
+- The LLM provider guide explains how the agent's API bridge waits for long jobs, and that an empty Gemini model uses the one set in Antigravity (#72)
+- The LLM provider guide and DESIGN.md cover the Agent's model picker and its movable button (#73)
+
+## [0.5.7-beta.6] — 2026-11-17
+
+Gemini now runs on your Google account: sign in from Settings, pick the model, and use it for
+translation and in Ask VoiceStudio Agent, with no API key. This beta also finishes a pass over the
+app's motion, so dropdowns, menus and panels open and close smoothly, and from now on updates on
+Windows install silently.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.6-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.4 or beta.5 update in **Settings → Updates**; this one update still shows the Setup window once |
+| macOS, Linux | Not built for this beta yet |
+
+**Highlights**
 
 - Gemini runs on your Google account, with sign-in and model choice in Settings
+- Gemini can operate the app and diagnose source in Ask VoiceStudio Agent
 - Dropdowns, menus and panels open with their full motion again
 - Buttons line up with the button groups beside them
+- Panels that follow a choice slide open, and reduced motion keeps everything in place
 
 ### Added
 
 - Gemini with your Google account: the Antigravity provider is now **Gemini · Google account**, shows whether you are signed in, signs in with Google from Settings and lets you pick the Gemini model (#61)
 - **Translate with Agent** uses the Gemini model picked in Settings when Gemini is the chosen agent (#61)
+- Gemini is a harness in **Ask VoiceStudio Agent**: it operates the app in Plan and Autopilot and diagnoses source in Plan, with only the VoiceStudio API and read-only file tools (#66)
 - Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them
 - Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step
 
 ### Docs
 
 - The LLM provider guide explains Gemini sign-in and shows the Antigravity install folder correctly (#61)
+- The LLM provider guide explains how Gemini translation keeps Antigravity's browser tools out of reach, and the Windows install path is no longer garbled (#65)
+- The LLM provider guide explains how Gemini is confined in Ask VoiceStudio Agent and why it does not edit source (#66)
 - Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`)
 
 ### Fixed
 
+- Music task options, inline confirmations, the dub selection bar and segment options, and other panels that follow a choice slide open instead of popping in (#69)
+- First-run setup steps settle in when you move between them (#69)
+- With reduced motion on, messages and panels that appear fade in place instead of opening by height (#68)
+- Toggles, toggle groups and tabs fade their keyboard focus ring in like buttons and fields, and the switch thumb changes colour with its track in dark mode (#68)
+- Navigation rows in the Projects, Gallery and Tools panels brighten their text on hover again, and outline buttons in a page header keep their own hover (#67)
+- Gemini translation through Antigravity now also blocks file downloads, so every tool permission the CLI checks is denied (#65)
 - Open cards in the control panels (Starting points and others) no longer draw a line under their title (#64)
 - The language picker in the Clone and Voice Design toolbars is a borderless button with a hover, like the quality and voice buttons beside it (#63)
 - Windows: **Install & Restart** installs silently and reopens the app instead of stopping at a Setup window that waits for clicks (#62)
