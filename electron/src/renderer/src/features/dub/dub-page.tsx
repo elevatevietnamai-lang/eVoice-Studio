@@ -2331,25 +2331,29 @@ export function DubPage() {
                   }
                 />
               )}
-              {pasteTranslationOpen && code && session.segments.length > 0 && (
-                <PasteTranslation
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onClose={() => setPasteTranslationOpen(false)}
-                  onApply={(rows) => applyDubTranslationRows(code, rows)}
-                />
-              )}
-              {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
-                <GlossaryPanel
-                  projectId={session.jobId}
-                  sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
-                  targetLang={code}
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onCountChange={setGlossaryCount}
-                  onClose={() => setGlossaryOpen(false)}
-                />
-              )}
+              <Reveal>
+                {pasteTranslationOpen && code && session.segments.length > 0 && (
+                  <PasteTranslation
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onClose={() => setPasteTranslationOpen(false)}
+                    onApply={(rows) => applyDubTranslationRows(code, rows)}
+                  />
+                )}
+              </Reveal>
+              <Reveal>
+                {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
+                  <GlossaryPanel
+                    projectId={session.jobId}
+                    sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
+                    targetLang={code}
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onCountChange={setGlossaryCount}
+                    onClose={() => setGlossaryOpen(false)}
+                  />
+                )}
+              </Reveal>
               {selectedSegmentIds.size > 0 && (
                 <div className="flex flex-wrap items-center gap-2 rounded-(--card-radius) border border-border bg-card p-2.5">
                   <span className="mr-auto flex items-center gap-2 px-1 text-sm font-medium text-primary">
@@ -2851,157 +2855,159 @@ export function DubPage() {
                               </div>
                             )}
                             <div className="text-xs">
-                              {expandedSegmentId === segment.id && (
-                                <div
-                                  id={`dub-segment-options-${index}`}
-                                  className="mt-1.5 rounded-lg border border-border/50 bg-muted/20 p-2.5"
-                                >
-                                  <div className="mt-2 flex flex-wrap gap-1">
-                                    {profiles.data?.map((profile) => (
-                                      <Button
-                                        key={profile.id}
-                                        size="xs"
-                                        variant={
-                                          segment.profile_id === profile.id ? 'secondary' : 'ghost'
-                                        }
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onClick={() =>
-                                          editDubSegment(segment.id, {
-                                            profile_id: profile.id,
-                                          })
-                                        }
-                                      >
-                                        {profile.name}
-                                      </Button>
-                                    ))}
-                                  </div>
-                                  <div className="mt-3 grid grid-cols-2 gap-2">
-                                    <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
-                                      <span>{t('player.volume')}</span>
+                              <Reveal>
+                                {expandedSegmentId === segment.id && (
+                                  <div
+                                    id={`dub-segment-options-${index}`}
+                                    className="mt-1.5 rounded-lg border border-border/50 bg-muted/20 p-2.5"
+                                  >
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                      {profiles.data?.map((profile) => (
+                                        <Button
+                                          key={profile.id}
+                                          size="xs"
+                                          variant={
+                                            segment.profile_id === profile.id ? 'secondary' : 'ghost'
+                                          }
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onClick={() =>
+                                            editDubSegment(segment.id, {
+                                              profile_id: profile.id,
+                                            })
+                                          }
+                                        >
+                                          {profile.name}
+                                        </Button>
+                                      ))}
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-2 gap-2">
+                                      <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('player.volume')}</span>
+                                        <Input
+                                          type="number"
+                                          min={0}
+                                          max={2}
+                                          step={0.1}
+                                          value={segment.gain ?? 1}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) => {
+                                            const gain = Number(event.target.value);
+                                            if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
+                                              editDubSegment(segment.id, {
+                                                gain,
+                                              });
+                                          }}
+                                        />
+                                      </label>
+                                      <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('clone.speed')}</span>
+                                        <Input
+                                          type="number"
+                                          min={0.5}
+                                          max={2}
+                                          step={0.05}
+                                          placeholder={String(session.speed ?? 1)}
+                                          value={segment.speed ?? ''}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) => {
+                                            const raw = event.target.value;
+                                            const speed = Number(raw);
+                                            if (
+                                              raw === '' ||
+                                              (Number.isFinite(speed) && speed >= 0.5 && speed <= 2)
+                                            )
+                                              editDubSegment(segment.id, {
+                                                speed: raw === '' ? undefined : speed,
+                                              });
+                                          }}
+                                        />
+                                      </label>
+                                      <label className="col-span-2 flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('tools.direction')}</span>
+                                        <Input
+                                          value={segment.direction || ''}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) =>
+                                            editDubSegment(segment.id, {
+                                              direction: event.target.value,
+                                            })
+                                          }
+                                        />
+                                      </label>
+                                    </div>
+                                    <div className="mt-3 flex gap-2">
                                       <Input
+                                        key={`start:${segment.start}`}
                                         type="number"
+                                        step="0.01"
                                         min={0}
-                                        max={2}
-                                        step={0.1}
-                                        value={segment.gain ?? 1}
+                                        aria-label={t('dubWorkspace.start')}
+                                        defaultValue={segment.start.toFixed(2)}
                                         disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) => {
-                                          const gain = Number(event.target.value);
-                                          if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
-                                            editDubSegment(segment.id, {
-                                              gain,
-                                            });
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') event.currentTarget.blur();
+                                          if (event.key === 'Escape') {
+                                            event.currentTarget.value = segment.start.toFixed(2);
+                                            event.currentTarget.blur();
+                                          }
+                                        }}
+                                        onBlur={(event) => {
+                                          const start = Number(event.target.value);
+                                          if (!Number.isFinite(start)) {
+                                            event.currentTarget.value = segment.start.toFixed(2);
+                                            return;
+                                          }
+                                          const timing = clampSegmentEdit(
+                                            session.segments,
+                                            index,
+                                            'start',
+                                            { start, end: segment.end },
+                                            {
+                                              duration: session.duration || undefined,
+                                            },
+                                          );
+                                          event.currentTarget.value = timing.start.toFixed(2);
+                                          moveResizeDubSegment(segment.id, timing);
                                         }}
                                       />
-                                    </label>
-                                    <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
-                                      <span>{t('clone.speed')}</span>
                                       <Input
+                                        key={`end:${segment.end}`}
                                         type="number"
-                                        min={0.5}
-                                        max={2}
-                                        step={0.05}
-                                        placeholder={String(session.speed ?? 1)}
-                                        value={segment.speed ?? ''}
+                                        step="0.01"
+                                        min={segment.start}
+                                        aria-label={t('dubWorkspace.end')}
+                                        defaultValue={segment.end.toFixed(2)}
                                         disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) => {
-                                          const raw = event.target.value;
-                                          const speed = Number(raw);
-                                          if (
-                                            raw === '' ||
-                                            (Number.isFinite(speed) && speed >= 0.5 && speed <= 2)
-                                          )
-                                            editDubSegment(segment.id, {
-                                              speed: raw === '' ? undefined : speed,
-                                            });
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') event.currentTarget.blur();
+                                          if (event.key === 'Escape') {
+                                            event.currentTarget.value = segment.end.toFixed(2);
+                                            event.currentTarget.blur();
+                                          }
+                                        }}
+                                        onBlur={(event) => {
+                                          const end = Number(event.target.value);
+                                          if (!Number.isFinite(end)) {
+                                            event.currentTarget.value = segment.end.toFixed(2);
+                                            return;
+                                          }
+                                          const timing = clampSegmentEdit(
+                                            session.segments,
+                                            index,
+                                            'end',
+                                            { start: segment.start, end },
+                                            {
+                                              duration: session.duration || undefined,
+                                            },
+                                          );
+                                          event.currentTarget.value = timing.end.toFixed(2);
+                                          moveResizeDubSegment(segment.id, timing);
                                         }}
                                       />
-                                    </label>
-                                    <label className="col-span-2 flex min-w-0 flex-col gap-1.5 text-label font-medium">
-                                      <span>{t('tools.direction')}</span>
-                                      <Input
-                                        value={segment.direction || ''}
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) =>
-                                          editDubSegment(segment.id, {
-                                            direction: event.target.value,
-                                          })
-                                        }
-                                      />
-                                    </label>
+                                    </div>
                                   </div>
-                                  <div className="mt-3 flex gap-2">
-                                    <Input
-                                      key={`start:${segment.start}`}
-                                      type="number"
-                                      step="0.01"
-                                      min={0}
-                                      aria-label={t('dubWorkspace.start')}
-                                      defaultValue={segment.start.toFixed(2)}
-                                      disabled={busy || Boolean(session.recovery)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter') event.currentTarget.blur();
-                                        if (event.key === 'Escape') {
-                                          event.currentTarget.value = segment.start.toFixed(2);
-                                          event.currentTarget.blur();
-                                        }
-                                      }}
-                                      onBlur={(event) => {
-                                        const start = Number(event.target.value);
-                                        if (!Number.isFinite(start)) {
-                                          event.currentTarget.value = segment.start.toFixed(2);
-                                          return;
-                                        }
-                                        const timing = clampSegmentEdit(
-                                          session.segments,
-                                          index,
-                                          'start',
-                                          { start, end: segment.end },
-                                          {
-                                            duration: session.duration || undefined,
-                                          },
-                                        );
-                                        event.currentTarget.value = timing.start.toFixed(2);
-                                        moveResizeDubSegment(segment.id, timing);
-                                      }}
-                                    />
-                                    <Input
-                                      key={`end:${segment.end}`}
-                                      type="number"
-                                      step="0.01"
-                                      min={segment.start}
-                                      aria-label={t('dubWorkspace.end')}
-                                      defaultValue={segment.end.toFixed(2)}
-                                      disabled={busy || Boolean(session.recovery)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter') event.currentTarget.blur();
-                                        if (event.key === 'Escape') {
-                                          event.currentTarget.value = segment.end.toFixed(2);
-                                          event.currentTarget.blur();
-                                        }
-                                      }}
-                                      onBlur={(event) => {
-                                        const end = Number(event.target.value);
-                                        if (!Number.isFinite(end)) {
-                                          event.currentTarget.value = segment.end.toFixed(2);
-                                          return;
-                                        }
-                                        const timing = clampSegmentEdit(
-                                          session.segments,
-                                          index,
-                                          'end',
-                                          { start: segment.start, end },
-                                          {
-                                            duration: session.duration || undefined,
-                                          },
-                                        );
-                                        event.currentTarget.value = timing.end.toFixed(2);
-                                        moveResizeDubSegment(segment.id, timing);
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
+                                )}
+                              </Reveal>
                             </div>
                           </div>
                         </article>

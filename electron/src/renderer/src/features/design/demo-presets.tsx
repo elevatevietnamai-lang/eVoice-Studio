@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { Button } from '@/components/ui/button';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { apiJson, apiPath } from '@/lib/api/client';
 
 export interface DemoPreset {
@@ -32,11 +33,7 @@ export function DemoPresets({
     staleTime: Infinity,
   });
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="shrink-0 space-y-3"
-    >
+    <ControlledDetails open={open} onOpenChange={setOpen} className="shrink-0 space-y-3">
       <summary className="cursor-pointer text-sm font-medium">{t('demo.hear_demo')}</summary>
       <div className="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
         {query.data
@@ -69,6 +66,6 @@ export function DemoPresets({
             </article>
           ))}
       </div>
-    </details>
+    </ControlledDetails>
   );
 }

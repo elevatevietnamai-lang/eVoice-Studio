@@ -1,6 +1,7 @@
 import { Textarea } from '@/components/ui/textarea';
 import { StoryStems } from './story-stems';
 import { Reveal } from '@/components/motion';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { previewStoryLine } from './story-preview';
 import { storyVoicesReady } from './story-inputs';
@@ -318,10 +319,10 @@ export function StoryEditor({
           <PipelineFailure fallback={previewError} onDismiss={() => setPreviewError(null)} />
         )}
       </Reveal>
-      <details
+      <ControlledDetails
         className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3"
         open={inputOpen}
-        onToggle={(event) => setInputOpen(event.currentTarget.open)}
+        onOpenChange={setInputOpen}
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
           <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
@@ -420,7 +421,7 @@ export function StoryEditor({
             )}
           </Reveal>
         </div>
-      </details>
+      </ControlledDetails>
 
       {draft.lines.length === 0 && (
         <div className="flex min-h-72 flex-col items-center justify-center rounded-(--card-radius) border border-dashed border-border/60 px-6 text-center">

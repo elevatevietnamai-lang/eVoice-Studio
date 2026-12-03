@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { SimpleSelect } from '@/components/simple-select';
 import { Progress } from '@/components/ui/progress';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
@@ -183,10 +184,10 @@ export function HardsubPanel({ busy }: { busy: boolean }) {
   const locked = busy || Boolean(task) || Boolean(session.recovery);
 
   return (
-    <details
+    <ControlledDetails
       className="group rounded-lg border border-border/60 bg-background/35 p-2.5"
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onOpenChange={setOpen}
     >
       <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium">
         <ScanTextIcon className="size-3.5 text-primary" />
@@ -448,6 +449,6 @@ export function HardsubPanel({ busy }: { busy: boolean }) {
           </>
         )}
       </div>
-    </details>
+    </ControlledDetails>
   );
 }

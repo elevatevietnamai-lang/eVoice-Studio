@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ProfileAvatar } from '@/components/profile-avatar';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import type { Profile } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 import { PRESETS } from '@shared/utils/constants';
@@ -111,12 +112,12 @@ export function CastingBoard({
   const chipChoices = baseChoices;
 
   return (
-    <details
+    <ControlledDetails
       open={open}
       className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3"
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-        if (!event.currentTarget.open) setDropTarget(null);
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setDropTarget(null);
       }}
     >
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
@@ -248,6 +249,6 @@ export function CastingBoard({
           })}
         </div>
       </div>
-    </details>
+    </ControlledDetails>
   );
 }
