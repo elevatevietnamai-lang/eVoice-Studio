@@ -23,7 +23,7 @@ import { ConfirmDialog } from '../clone/confirm-dialog';
 import { AudiobookMarkupToolbar } from './audiobook-markup-toolbar';
 import { storyVoicesReady } from './story-inputs';
 import { StorySpeed } from './story-speed';
-import { ProjectSettings } from './project-settings';
+import { ProjectSave } from './project-settings';
 import { ProductionSettings } from './production-settings';
 import { ChapterPreviews } from './chapter-previews';
 import { castVoice } from './cast-map';
@@ -232,19 +232,6 @@ export function LongformPage({ mode }: { mode: Mode }) {
           size="wide"
           variant="controls"
           footer={generatePanel}
-          library={
-            <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5 text-[13px]">
-              <ProjectSettings
-                bare
-                mode={mode}
-                draft={draft}
-                disabled={locked}
-                onChange={set}
-                onBusy={setImporting}
-              />
-            </div>
-          }
-          libraryLabel={t('projects.title')}
           className="space-y-3 [&>details]:rounded-(--card-radius) [&>details]:border [&>details]:border-border/60 [&>details]:bg-muted/20 [&>details]:p-3 [&>section]:rounded-(--card-radius) [&>section]:border [&>section]:border-border/60 [&>section]:bg-muted/20 [&>section]:p-3"
         >
           <div className="space-y-4 rounded-(--card-radius) border border-border/60 bg-muted/20 p-3">
@@ -343,6 +330,13 @@ export function LongformPage({ mode }: { mode: Mode }) {
             draft={draft}
             disabled={locked}
             pronunciation={mode === 'audiobook'}
+            onChange={set}
+            onBusy={setImporting}
+          />
+          <ProjectSave
+            mode={mode}
+            draft={draft}
+            disabled={locked}
             onChange={set}
             onBusy={setImporting}
           />

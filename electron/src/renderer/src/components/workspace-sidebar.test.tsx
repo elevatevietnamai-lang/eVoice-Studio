@@ -245,3 +245,14 @@ it('measures its width limit once the shell column arrives', () => {
   expect(screen.getByRole('separator')).toHaveAttribute('aria-valuemax', '750');
   column.remove();
 });
+
+it('heads the panel with the page title alone, no icon', () => {
+  render(
+    <SecondarySidebar title="Dubbing" icon={FilmIcon}>
+      <section>Controls</section>
+    </SecondarySidebar>,
+  );
+  const header = document.querySelector('[data-slot="secondary-sidebar-header"]')!;
+  expect(header.textContent).toBe('Dubbing');
+  expect(header.querySelector('svg')).toBeNull();
+});

@@ -1,7 +1,6 @@
 import { Textarea } from '@/components/ui/textarea';
 import { DisclosureHelp, HelpHint, TitleWithHelp } from '@/components/help-hint';
 import { engineAvailabilityText } from '@/lib/engine-availability';
-import { DubProjects } from './dub-projects';
 import { Reveal } from '@/components/motion';
 import { BusyLabel, useEta } from '@/components/busy-label';
 import { Menu } from '@base-ui/react/menu';
@@ -1063,8 +1062,6 @@ export function DubPage() {
           icon={FilmIcon}
           size="spacious"
           variant="controls"
-          library={(active) => <DubProjects active={active} />}
-          libraryLabel={t('projects.title')}
           className="flex flex-col gap-2"
         >
           <section
