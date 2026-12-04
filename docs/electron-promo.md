@@ -218,8 +218,21 @@ counted from the start of the scene. Other `evoice:` names are refused.
 3D scenes need WebGL. The render draws on SwiftShader, Chrome's software
 renderer, the same way on Windows, macOS and Linux; before a 3D scene renders,
 the app checks that Chrome Headless Shell can draw with it on this computer. If
-it cannot, that render stops with a message saying 3D is off on this computer,
-and every other scene keeps working. 3D renders are slower than 2D ones.
+it cannot, that render stops and 3D is turned off until the app restarts: the
+section says so, the **3D card** built-in can no longer be picked, and the
+render buttons stay off for any scene that imports `evoice:three`. Every other
+scene keeps working. The behaviour is the same on every OS. 3D renders are
+slower than 2D ones.
+
+### Still images
+
+The **Still images** section makes a PNG for a video thumbnail (1280×720), a
+story poster (1080×1920) or a square post (1080×1080) from a title (up to 80
+characters), a subtitle (140), a badge (24), three colours and the promo's logo
+when it is a PNG, JPEG or WebP. Satori lays it out with the bundled Inter and
+Oswald fonts and resvg draws it, in the app itself: no Chrome, no download and
+no network. The PNG is saved with your promo media; the section shows it with a
+download link. It needs this computer's own backend, not a remote one.
 
 ### Writing a scene with AI
 

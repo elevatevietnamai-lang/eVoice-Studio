@@ -115,7 +115,13 @@ renderer built on ThorVG, Copyright (c) 2023 LottieFiles.com, MIT License) and t
 also animates the app's own interface. Each is used unmodified, except that
 dotLottie's default CDN addresses for its renderer are replaced with
 `about:blank` when the page is built. SVG files in scenes are cleaned with SVGO
-(`svgo` 4.1.0, MIT License). Still images (thumbnails and posters) are laid out
+(`svgo` 4.1.0, MIT License). SVGO in turn uses `css-select`, `css-what`,
+`domhandler`, `domelementtype`, `domutils`, `entities` and `nth-check` (Copyright (c)
+Felix Böhm, BSD 2-Clause License, text below), `source-map-js` (Copyright (c)
+2009-2011 Mozilla Foundation and contributors, BSD 3-Clause License),
+`css-tree`, `csso`, `commander` and `dom-serializer` (MIT License), `boolbase`
+and `picocolors` (ISC License), `sax` (Blue Oak Model License 1.0.0) and
+`mdn-data` (CC0 1.0). Still images (thumbnails and posters) are laid out
 with Satori (`satori` 0.63.2, by Vercel, Mozilla Public License 2.0, used
 unmodified as a library; its source is at github.com/vercel/satori) and drawn
 to PNG with resvg (`@resvg/resvg-wasm` 2.6.2, Mozilla Public License 2.0, used
@@ -123,6 +129,29 @@ unmodified; its source is at github.com/thx/resvg-js). Satori in turn uses
 `@shuding/opentype.js`, `harfbuzzjs`, `linebreak`, `fflate`,
 `css-to-react-native` and `yoga-layout`, all MIT License. The Lottie sticker in
 the built-in scenes is drawn for eVoice Studio.
+
+The BSD 2-Clause License of the Felix Böhm packages above:
+
+> Copyright (c) Felix Böhm. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without
+> modification, are permitted provided that the following conditions are met:
+> Redistributions of source code must retain the above copyright notice, this
+> list of conditions and the following disclaimer. Redistributions in binary
+> form must reproduce the above copyright notice, this list of conditions and
+> the following disclaimer in the documentation and/or other materials
+> provided with the distribution.
+>
+> THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+> EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+> WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+> DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+> FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+> DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+> SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+> CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+> OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+> OF THIS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The Video editor's renderer is adapted from OpenCut classic
 (`opencut-app/opencut-classic` at commit `cf5e79e`, Copyright 2025-2026 OpenCut,

@@ -34,7 +34,8 @@ metadata and the backend fallback mirror it.
 - Promo scenes can use Motion, Anime.js, dotLottie and three.js, bundled with the app and seeked frame by frame so the video matches the preview (#114)
 - Four built-in scenes show them off: Letter drop, Lottie sticker, Logo spring and 3D card (#114)
 - Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact (#114)
-- 3D scenes check that this computer can draw WebGL before rendering, and say so when it cannot (#114)
+- 3D scenes check that this computer can draw WebGL before rendering; when it cannot, 3D scenes turn off with a notice (#114)
+- Promo **Still images** export a thumbnail, story poster or square PNG with Satori and the bundled fonts, on this computer (#114)
 
 ### Docs
 - The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
