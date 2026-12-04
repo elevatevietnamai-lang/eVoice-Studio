@@ -191,4 +191,31 @@ describe('Gemini sign-in', () => {
     expect(await gemini.status()).toEqual({ installed: false, state: 'unknown', models: [] });
     expect(fake.spawnProcess).not.toHaveBeenCalled();
   });
+
+  it('spawns a script-backed CLI with the environment chosen for that command', async () => {
+    const fake = fakeAgy();
+    const command = { executable: process.execPath, prefix: ['C:\\npm\\agy.js'] };
+    const env = vi.fn((located: { prefix: string[] }) =>
+      located.prefix.length ? { ELECTRON_RUN_AS_NODE: '1' } : {},
+    );
+    const gemini = createGeminiAccount({
+      locate: async () => command,
+      env,
+      terminate: vi.fn(),
+      openExternal: vi.fn(),
+      spawnProcess: fake.spawnProcess as never,
+    });
+    void gemini.status();
+    await vi.waitFor(() => expect(fake.children).toHaveLength(1));
+    expect(env).toHaveBeenCalledWith(command);
+    const [executable, args, options] = fake.spawnProcess.mock.calls[0] as unknown as [
+      string,
+      string[],
+      { env: NodeJS.ProcessEnv },
+    ];
+    expect(executable).toBe(process.execPath);
+    expect(args).toEqual(['C:\\npm\\agy.js', 'models']);
+    expect(options.env).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
+    fake.children[0].child.exit(0);
+  });
 });
