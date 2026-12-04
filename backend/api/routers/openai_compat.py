@@ -916,15 +916,8 @@ def _num(value, default: float = 0.0) -> float:
 
 
 def _result_segments(result: dict) -> list[dict]:
-    segments = result.get("segments") or []
-    if segments:
-        return segments
-    # Engines that only return `chunks` (transformers pipeline shape).
-    out = []
-    for c in result.get("chunks") or []:
-        ts = c.get("timestamp") or (None, None)
-        out.append({"text": c.get("text", ""), "start": ts[0], "end": ts[1]})
-    return out
+    from services.segmentation import result_segments
+    return result_segments(result)
 
 
 def _openai_segments(segments: list[dict], temperature: Optional[float]) -> list[dict]:

@@ -319,11 +319,14 @@ export function LicenceSources({ info }: { info?: ModelLicenseInfo }) {
 
 export function LicenceSection({
   title,
+  detail,
   count,
   defaultOpen = false,
   children,
 }: {
   title: string;
+  /** Muted secondary text after the title, such as the exact repo id. */
+  detail?: string;
   count?: number;
   defaultOpen?: boolean;
   children: ReactNode;
@@ -335,7 +338,14 @@ export function LicenceSection({
           aria-hidden="true"
           className="size-4 shrink-0 transition-transform group-open/section:rotate-90"
         />
-        <span className="flex-1">{title}</span>
+        <span className="min-w-0 flex-1">
+          {title}
+          {detail && (
+            <span className="ms-2 break-all text-xs font-normal text-muted-foreground">
+              {detail}
+            </span>
+          )}
+        </span>
         {count !== undefined && (
           <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground">{count}</span>
         )}

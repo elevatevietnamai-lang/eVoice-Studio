@@ -13,14 +13,15 @@ metadata and the backend fallback mirror it.
 - Explanations across the app open from a "?" beside each title
 - One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
 - **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
-- New Channel page keeps each brand's look, voice and rules in one Channel Kit
-- Make illustrations in your Kit's style with your own Codex, Antigravity, ComfyUI or image API (off by default)
+- Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video, and start rendering 45 seconds sooner
+- New Channel page keeps each brand's look, voice and rules in one Channel Kit, with optional illustrations in its style
 
 ### Changed
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
 - The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts** (#105)
 - Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind (#105)
 - Panel headers show the page title alone, without an icon (#105)
+- SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
 
 ### Added
 - **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
@@ -31,6 +32,11 @@ metadata and the backend fallback mirror it.
 - Dubbing timeline editing: double-click or drag on empty space to add a line, split at the playhead, lock lines, choose whether dragging an edge changes the voice speed or only the slot, and Space/J/K/L/B/N shortcuts (#111)
 - Dubbing timeline gains Video (filmstrip), Dubbed voice (each rendered line coloured by how it fit its slot) and Music tracks; the Music track mutes the music in exports and sets its volume (#112)
 - Dubbing timeline selects several lines with a Shift+drag box, Ctrl/⌘+click or Shift+click, then moves, deletes or locks them together (#113)
+- Promo scenes can use Motion, Anime.js, dotLottie and three.js, bundled with the app and seeked frame by frame so the video matches the preview (#114)
+- Four built-in scenes show them off: Letter drop, Lottie sticker, Logo spring and 3D card (#114)
+- Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact (#114)
+- 3D scenes check that this computer can draw WebGL before rendering; when it cannot, 3D scenes turn off with a notice (#114)
+- Promo **Still images** export a thumbnail, story poster or square PNG with Satori and the bundled fonts, on this computer (#114)
 - Channel Kit: logos, colours, fonts, motion, brand voice, characters, tone, products, formats, captions and legal lines, stored on this computer (#116)
 - Share a Channel Kit as an `.evkit` file; importing checks every file and gives it new ids (#116)
 - Read a brand guideline (PDF, Markdown, text) into a draft Kit with your LLM provider and keep the sections you choose (#116)
@@ -43,9 +49,13 @@ metadata and the backend fallback mirror it.
 - `docs/electron-channel-kit.md` covers the Channel Kit, `.evkit`, the brand check, image sources and their API (#116)
 
 ### Fixed
+- The model licence dialog has one main button and looks the same on Windows, macOS and Linux: Close is no longer stretched, each accepted model gets its own **Withdraw** beside its name instead of a wide footer button, models show their names rather than repo ids, and once everything is accepted the title, text and icon say so (#121)
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
 - Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
+- Rendering a custom scene no longer waits 45 seconds before the first frame (#114)
 - The keyboard-shortcut sheet opens at its full width instead of squeezing labels onto several lines, and lists the dubbing timeline's keys (Space, J, K, L, B, N, Delete, S) (#115)
+- Transcription keeps its timings when the fallback speech engine is in use (e.g. on NVIDIA machines without cuDNN 8): the Video editor's captions and talking-head cut, dictation and the dub quality check no longer come back empty or 0 s long (#120)
+- Running from source on Windows (`bun run dev`) no longer restarts the backend in the middle of a transcription or dub; reading a file is no longer taken for an edit (#118)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
@@ -438,6 +448,7 @@ a promo video maker. Everything still runs locally; nothing is uploaded.
 
 ### Fixed
 
+- On Windows, agent CLIs installed with npm (Codex, Claude Code, OpenCode, Pi) are now detected, so the Codex CLI provider, repair agent and agent translation work instead of saying the CLI is not installed (#119)
 - Buttons and dropdowns no longer stay outlined in white after you click them or pick an option; the focus ring still shows when you move with the keyboard (#24)
 - Promo video: a saved draft whose files are gone marks them as missing and blocks Render, with one button to remove them, instead of a black preview and a failed render (#12)
 - First-run setup's OmniVoice licence review now includes its audio tokenizer, so the first generation works instead of stopping with another licence dialog, and a model card updates as soon as you accept or withdraw a licence (#10)

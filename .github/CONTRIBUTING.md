@@ -102,6 +102,9 @@ the last 20 lines of `omnivoice.log` before the dev stack shuts down — so the
 cause doesn't scroll away with the terminal. The same death is also reported
 as a crash notice in the UI the next time the backend starts (see
 [docs/install/troubleshooting.md §14c](../docs/install/troubleshooting.md)).
+The wrapper also restarts the backend when a `.py` file under `backend/` is
+saved. Reading a file is not an edit: Windows reports reads as changes, so
+only a file written after the current backend started triggers a restart.
 
 ### Retired desktop (Tauri)
 
