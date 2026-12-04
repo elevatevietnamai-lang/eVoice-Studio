@@ -13,10 +13,12 @@ metadata and the backend fallback mirror it.
 - One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
 - **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
 - The video editor has an Agent that edits from a request in words
+- The video editor workspace: resources by category, a player that fills its area, resizable panes and new timeline tools
 - Video editor projects are saved as files and can run up to 10 minutes
 - Promo drafts open in the video editor
 
 ### Changed
+- Video editor resources sit in category tabs (Media, Audio, Text, Stickers, Transitions, Filters); the player fills its area and the timeline and properties can be resized (#123)
 - Video editor projects are saved as files in the data folder; projects from browser storage move over on first open (#117)
 - Video editor exports up to 10 minutes (was 5) (#117)
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
@@ -25,6 +27,8 @@ metadata and the backend fallback mirror it.
 - Panel headers show the page title alone, without an icon (#105)
 
 ### Added
+- Video editor: pick several clips (Ctrl/⌘+click, Shift+click, box), copy and paste, delete left or right of the playhead, ripple delete, freeze frame and markers (#123)
+- Editor Agent commands for ripple delete, side delete, duplicate and markers (#123)
 - Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn (#117)
 - Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design (#117)
 - Video editor agent: titles and captions it adds or zooms are wrapped, or resized when a word or the block is too big, so they stay inside the frame (#117)
