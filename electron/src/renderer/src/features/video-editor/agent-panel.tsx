@@ -191,7 +191,7 @@ export function AgentPanel({
   return (
     <section
       aria-label={t('editor.agent')}
-      className="absolute right-4 bottom-4 z-20 flex max-h-[min(36rem,calc(100%-2rem))] w-96 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-xl border border-border bg-card p-3 text-sm shadow-xl"
+      className="absolute right-4 bottom-4 z-20 flex max-h-[min(36rem,calc(100%-2rem))] w-96 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-(--card-radius) border border-border bg-card p-3 text-sm shadow-xl"
     >
       <header className="flex items-center gap-2">
         <BotIcon className="size-4" aria-hidden />
@@ -235,7 +235,7 @@ export function AgentPanel({
                 <li
                   key={index}
                   className={cn(
-                    'rounded-md px-2 py-1 text-xs',
+                    'rounded-lg px-2 py-1 text-xs',
                     entry.kind === 'request' && 'self-end bg-primary text-primary-foreground',
                     entry.kind === 'message' && 'bg-muted',
                     entry.kind === 'error' && 'text-destructive',
@@ -262,7 +262,7 @@ export function AgentPanel({
             </ol>
           )}
           {asking && (
-            <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-md border border-border p-2 text-xs">
+            <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-lg border border-border p-2 text-xs">
               <p className="font-medium">
                 {t(asking.preview.local ? 'editor.agent_image_local' : 'editor.agent_image_remote', {
                   destination: asking.preview.destination,
