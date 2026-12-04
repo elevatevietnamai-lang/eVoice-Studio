@@ -45,7 +45,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
-- On Windows, CLIs installed with npm (Codex, Gemini, OpenCode, Pi) are detected again, so the Codex CLI provider, repair agent and agent translation work instead of saying the CLI is not installed (#119)
+- On Windows, agent CLIs installed with npm (Codex, Claude Code, OpenCode, Pi) are now detected, so the Codex CLI provider, repair agent and agent translation work instead of saying the CLI is not installed (#119)
 - Promo video: a saved draft whose files are gone marks them as missing and blocks Render, with one button to remove them, instead of a black preview and a failed render (#12)
 - First-run setup's OmniVoice licence review now includes its audio tokenizer, so the first generation works instead of stopping with another licence dialog, and a model card updates as soon as you accept or withdraw a licence (#10)
 - iPhone Settings → About and licence receipts show the full app version (`0.5.7-beta.2`), like Android, instead of only `0.5.7` (#3273)

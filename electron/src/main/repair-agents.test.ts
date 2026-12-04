@@ -8,6 +8,7 @@ import {
   dubTranslationPrompt,
   guardAgentProcessStreams,
   launchArgs,
+  launchEnv,
   openCodePromptArgs,
   parseDubAgentTranslations,
   repairDiagnosticContext,
@@ -115,6 +116,32 @@ describe('Windows cmd-shim resolution', () => {
         existsOnly(helper, script),
       ),
     ).toEqual({ executable: process.execPath, prefix: [script] });
+  });
+
+  it('runs an extensionless node bin such as OpenCode through node', () => {
+    const script = `${NPM_DIR}\\node_modules\\opencode-ai\\bin\\opencode`;
+    const shim = CURRENT_NPM_SHIM.replace(
+      'node_modules\\@openai\\codex\\bin\\codex.js',
+      'node_modules\\opencode-ai\\bin\\opencode',
+    );
+    expect(resolveCmdShim(shim, `${NPM_DIR}\\opencode.cmd`, existsOnly(script))).toEqual({
+      executable: process.execPath,
+      prefix: [script],
+    });
+  });
+
+  it('never hands a shell-script shim to node or to its own sh.exe', () => {
+    const shim = CURRENT_NPM_SHIM.replaceAll('node.exe', 'sh.exe')
+      .replace('"_prog=node"', '"_prog=sh"')
+      .replace('node_modules\\@openai\\codex\\bin\\codex.js', 'node_modules\\tool\\bin\\tool');
+    expect(resolveCmdShim(shim, `${NPM_DIR}\\tool.cmd`, () => true)).toBeNull();
+  });
+
+  it('runs resolved scripts with Electron acting as node', () => {
+    expect(launchEnv({ executable: process.execPath, prefix: [CODEX_SCRIPT] })).toEqual({
+      ELECTRON_RUN_AS_NODE: '1',
+    });
+    expect(launchEnv({ executable: 'C:\\bin\\codex.exe', prefix: [] })).toEqual({});
   });
 
   it('keeps opaque shims unavailable instead of invoking a shell', () => {
