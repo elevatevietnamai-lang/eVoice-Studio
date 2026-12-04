@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "Tôi đã đọc giấy phép {{model}} và xác nhận có đủ quyền sử dụng theo yêu cầu.",
     "acceptAll": "Chấp nhận {{count}} giấy phép",
     "revokeFor": "Rút lại chấp nhận cho {{model}}",
+    "acceptedBadge": "Đã chấp nhận",
+    "revokeShort": "Rút lại",
+    "gateAcceptedIntro": "Bạn đã chấp nhận giấy phép của từng mô hình bên dưới. Nếu rút lại chấp nhận, mô hình đó sẽ bị chặn cho đến khi bạn chấp nhận lại.",
     "gateIntro": "Chấp nhận giấy phép của từng mô hình bên dưới trước khi sử dụng. Xem từng giấy phép rồi đánh dấu vào ô tương ứng.",
     "retryHint": "Đã chấp nhận giấy phép. Nếu có tác vụ đang chờ, vui lòng chạy lại.",
     "detailsFailed": "Không thể tải chi tiết giấy phép. Đóng hộp thoại này và thử lại."

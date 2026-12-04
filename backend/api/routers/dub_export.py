@@ -2204,7 +2204,8 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
         from services.asr_backend import load_active_asr_backend
         backend = load_active_asr_backend()
         result = backend.transcribe(wav_path, word_timestamps=False)
-        return result.get("segments", []), backend.id
+        from services.segmentation import result_segments
+        return result_segments(result), backend.id
 
     try:
         from services.asr_backend import (

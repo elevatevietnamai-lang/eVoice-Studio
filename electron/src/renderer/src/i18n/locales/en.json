@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "I have read the {{model}} licence and confirm I have the rights it requires for my use.",
     "acceptAll": "Accept {{count}} licences",
     "revokeFor": "Withdraw acceptance for {{model}}",
+    "acceptedBadge": "Accepted",
+    "revokeShort": "Withdraw",
+    "gateAcceptedIntro": "You accepted the licence of each model below. Withdrawing an acceptance blocks that model until you accept it again.",
     "gateIntro": "Accept the licence of each model below before using it. Review each one, then tick its box.",
     "retryHint": "Licences accepted. If something was waiting for them, start it again.",
     "detailsFailed": "The licence details could not be loaded. Close this dialog and try again."

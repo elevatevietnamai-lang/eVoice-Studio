@@ -42,10 +42,13 @@ metadata and the backend fallback mirror it.
 - Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`) (#107)
 
 ### Fixed
+- The model licence dialog has one main button and looks the same on Windows, macOS and Linux: Close is no longer stretched, each accepted model gets its own **Withdraw** beside its name instead of a wide footer button, models show their names rather than repo ids, and once everything is accepted the title, text and icon say so (#121)
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
 - Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - Rendering a custom scene no longer waits 45 seconds before the first frame (#114)
 - The keyboard-shortcut sheet opens at its full width instead of squeezing labels onto several lines, and lists the dubbing timeline's keys (Space, J, K, L, B, N, Delete, S) (#115)
+- Transcription keeps its timings when the fallback speech engine is in use (e.g. on NVIDIA machines without cuDNN 8): the Video editor's captions and talking-head cut, dictation and the dub quality check no longer come back empty or 0 s long (#120)
+- Running from source on Windows (`bun run dev`) no longer restarts the backend in the middle of a transcription or dub; reading a file is no longer taken for an edit (#118)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
@@ -438,6 +441,7 @@ a promo video maker. Everything still runs locally; nothing is uploaded.
 
 ### Fixed
 
+- On Windows, agent CLIs installed with npm (Codex, Claude Code, OpenCode, Pi) are now detected, so the Codex CLI provider, repair agent and agent translation work instead of saying the CLI is not installed (#119)
 - Buttons and dropdowns no longer stay outlined in white after you click them or pick an option; the focus ring still shows when you move with the keyboard (#24)
 - Promo video: a saved draft whose files are gone marks them as missing and blocks Render, with one button to remove them, instead of a black preview and a failed render (#12)
 - First-run setup's OmniVoice licence review now includes its audio tokenizer, so the first generation works instead of stopping with another licence dialog, and a model card updates as soon as you accept or withdraw a licence (#10)

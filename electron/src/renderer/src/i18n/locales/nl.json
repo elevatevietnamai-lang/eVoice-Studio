@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "Ik heb de licentie van {{model}} gelezen en bevestig dat ik de rechten heb die ze voor mijn gebruik vereist.",
     "acceptAll": "{{count}} licenties accepteren",
     "revokeFor": "Acceptatie voor {{model}} intrekken",
+    "acceptedBadge": "Geaccepteerd",
+    "revokeShort": "Intrekken",
+    "gateAcceptedIntro": "Je hebt de licentie van elk model hieronder geaccepteerd. Als je een acceptatie intrekt, wordt dat model geblokkeerd tot je opnieuw accepteert.",
     "gateIntro": "Accepteer de licentie van elk model hieronder voordat je het gebruikt. Bekijk ze een voor een en vink dan het bijbehorende vakje aan.",
     "retryHint": "Licenties geaccepteerd. Als iets hierop wachtte, start het dan opnieuw.",
     "detailsFailed": "De licentiegegevens konden niet worden geladen. Sluit dit venster en probeer het opnieuw."

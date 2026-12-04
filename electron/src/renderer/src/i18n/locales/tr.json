@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "{{model}} lisansını okudum ve kullanımım için gerektirdiği haklara sahip olduğumu onaylıyorum.",
     "acceptAll": "{{count}} lisansı kabul et",
     "revokeFor": "{{model}} için onayı geri çek",
+    "acceptedBadge": "Kabul edildi",
+    "revokeShort": "Geri çek",
+    "gateAcceptedIntro": "Aşağıdaki her modelin lisansını kabul ettiniz. Bir kabulü geri çekmek, siz yeniden kabul edene kadar o modeli engeller.",
     "gateIntro": "Kullanmadan önce aşağıdaki her modelin lisansını kabul edin. Her birini inceleyin, ardından kutusunu işaretleyin.",
     "retryHint": "Lisanslar kabul edildi. Bunu bekleyen bir işlem varsa yeniden başlatın.",
     "detailsFailed": "Lisans ayrıntıları yüklenemedi. Bu pencereyi kapatıp yeniden deneyin."
