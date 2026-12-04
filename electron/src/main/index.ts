@@ -5,7 +5,7 @@ import { isTrustedRenderer } from './trusted-renderer';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray, type IpcMainInvokeEvent } from 'electron';
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { BackendSupervisor, backendRoot } from './backend';
 import { assertTrustedMainFrame, registerIpc, wireWindowMaximizeEvents } from './ipc';
@@ -26,6 +26,12 @@ import { activateLiveWindow, isLiveWindow } from './window-safety';
 import { startAccount } from './account';
 import { installAppIdentity } from './app-identity';
 import { installAppMenu } from './app-menu';
+import {
+  checkGpuFingerprint,
+  gpuFingerprint,
+  prepareGpuCacheBeforeReady,
+  registerGpuCacheIpc,
+} from './gpu-cache';
 import { APP_ID, PRODUCT_NAME } from '../../../config/app-config.mjs';
 
 // Packaged GUI launches can inherit a short-lived terminal pipe. When that
@@ -122,6 +128,31 @@ function beginOrderlyQuit(flushPersistence = true): Promise<void> {
     app.quit();
   })();
   return quitPreparation;
+}
+
+/**
+ * Caches written for another adapter or driver are marked for removal and the
+ * app restarts once, before any window opens, so they go before the GPU
+ * process opens them. A run on the dev server keeps going (the relaunched app
+ * would lose it); its next start clears them.
+ */
+async function gpuFingerprintCheck(clearedThisLaunch: boolean): Promise<'ok' | 'relaunch'> {
+  const info = await Promise.race([
+    app.getGPUInfo('basic').catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+  ]);
+  const verdict = checkGpuFingerprint({
+    dir: app.getPath('sessionData'),
+    electronVersion: process.versions.electron,
+    gpu: gpuFingerprint(info),
+    clearedThisLaunch,
+  });
+  if (verdict !== 'relaunch' || process.env.ELECTRON_RENDERER_URL) return 'ok';
+  console.log('[gpu-cache] GPU or driver changed; restarting to clear the GPU caches');
+  quitting = true;
+  app.relaunch();
+  app.exit(0);
+  return 'relaunch';
 }
 
 function brandIconPath(file: string): string {
@@ -244,9 +275,17 @@ if (process.env.VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES !== '1' && !app.requestSing
     activateLiveWindow(mainWindow);
   });
 
+  // Holding the instance lock and before the GPU process opens them: stale
+  // GPU caches go now (gpu-cache.ts).
+  const gpuCacheCleared = prepareGpuCacheBeforeReady({
+    dir: app.getPath('sessionData'),
+    electronVersion: process.versions.electron,
+  });
+
   void app
     .whenReady()
     .then(async () => {
+      if ((await gpuFingerprintCheck(gpuCacheCleared !== null)) === 'relaunch') return;
       electronApp.setAppUserModelId(APP_ID);
       appMenu = installAppMenu({
         application: app,
@@ -282,6 +321,16 @@ if (process.env.VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES !== '1' && !app.requestSing
         },
       );
       registerPromoIpc(backend, () => mainWindow, assertTrustedMainFrame, backendRoot);
+      registerGpuCacheIpc({
+        ipcMain,
+        assertTrusted: (event) => assertTrustedMainFrame(event as IpcMainInvokeEvent, mainWindow),
+        dir: () => app.getPath('sessionData'),
+        electronVersion: process.versions.electron,
+        restart: async () => {
+          app.relaunch();
+          await beginOrderlyQuit();
+        },
+      });
       // Before backend.start(): the backend inherits the token-bridge env.
       closeAccount = await startAccount({
         getMainWindow: () => mainWindow,

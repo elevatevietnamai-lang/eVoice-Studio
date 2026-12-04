@@ -539,6 +539,12 @@ export interface VoiceStudioBridge {
     listReleases(): Promise<UpdateReleaseInfo[]>;
     onState(cb: (state: UpdateState) => void): () => void;
   };
+  gpu: {
+    /** The editor's GPU compositor broke: clear the GPU caches at the next start. */
+    reportCompositorFailure(): Promise<void>;
+    /** Clear the GPU caches and restart the app now. */
+    resetCacheAndRestart(): Promise<void>;
+  };
   maintenance: {
     scanReset(): Promise<ResetScope[]>;
     purgeReset(scopes: string[]): Promise<ResetReport>;

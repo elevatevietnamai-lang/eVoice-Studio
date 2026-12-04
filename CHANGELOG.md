@@ -38,6 +38,7 @@ metadata and the backend fallback mirror it.
 - Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - The keyboard-shortcut sheet opens at its full width instead of squeezing labels onto several lines, and lists the dubbing timeline's keys (Space, J, K, L, B, N, Delete, S) (#115)
 - Running from source on Windows (`bun run dev`) no longer restarts the backend in the middle of a transcription or dub; reading a file is no longer taken for an edit (#118)
+- The Video editor no longer shows a black preview and exports green frames when Chromium's GPU cache is stale: the cache is cleared after a graphics card, driver or Electron change, the editor says when the GPU cannot draw and refuses to export, and offers **Reset graphics cache and restart** (#PR)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
