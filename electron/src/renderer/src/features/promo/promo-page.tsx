@@ -62,8 +62,10 @@ import {
 import { AnimatedOverlays } from './animated-overlays';
 import { SceneEditor } from './scene-editor';
 import { SceneWriter } from './scene-writer';
+import { StillExport } from './still-export';
 import { sceneShapeMismatch } from './scene-model';
 import { useMissingMedia } from './missing-media';
+import { OpenInEditor } from './open-in-editor';
 
 interface RenderResult {
   output: string;
@@ -166,9 +168,7 @@ function MediaPicker({
       >
         {missing ? <FileXIcon className="text-destructive" /> : <Icon />}
         <span className="truncate">{media ? media.name : label}</span>
-        {missing && (
-          <span className="shrink-0 text-destructive">{t('promo.media_missing')}</span>
-        )}
+        {missing && <span className="shrink-0 text-destructive">{t('promo.media_missing')}</span>}
       </Button>
       {media && (
         <Button
@@ -507,6 +507,7 @@ export function PromoPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('promo.title')}</h1>
+        <OpenInEditor draft={draft} />
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <SecondarySidebar
@@ -839,6 +840,7 @@ export function PromoPage() {
               }))
             }
           />
+          <StillExport draft={effective} busy={busy} />
         </main>
       </div>
     </div>

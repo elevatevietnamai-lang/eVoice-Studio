@@ -121,6 +121,7 @@ const bridge: VoiceStudioBridge = {
     cancelRender: () => ipcRenderer.invoke('promo:renderCancel'),
     previewTemplate: (input) => ipcRenderer.invoke('promo:previewTemplate', input),
     onRenderProgress: (cb) => subscribe<number>('promo:renderProgress', cb),
+    renderStill: (input) => ipcRenderer.invoke('promo:stillRender', input),
     scenes: {
       list: () => ipcRenderer.invoke('promo:sceneList'),
       get: (id) => ipcRenderer.invoke('promo:sceneGet', id),

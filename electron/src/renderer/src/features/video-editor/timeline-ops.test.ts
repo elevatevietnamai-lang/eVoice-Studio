@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEXT_SAFE_WIDTH, measureText } from './text-fit';
 import {
   emptyProject,
   findElement,
@@ -224,10 +225,14 @@ describe('captions', () => {
   });
 
   it('wraps a caption to fit the frame', () => {
-    // 64 px text on a 1080 px wide frame fits about 26 characters a line.
-    expect(wrapCaption('Welcome to the video editor this sentence', { width: 1080, height: 1920 })).toBe(
-      'Welcome to the video\neditor this sentence',
-    );
+    const vertical = { width: 1080, height: 1920 };
+    const caption = (text: string) => ({ content: text, fontSize: 3, fontFamily: 'Inter Variable', fontWeight: 'bold' as const });
+    for (const text of ['Welcome to the video editor this sentence', 'WELCOME TO THE VIDEO EDITOR THIS SENTENCE']) {
+      const wrapped = wrapCaption(text, vertical);
+      expect(wrapped.split('\n').length).toBeGreaterThan(1);
+      expect(wrapped.replace(/\n/g, ' ')).toBe(text);
+      expect(measureText(caption(wrapped), vertical).width).toBeLessThanOrEqual(TEXT_SAFE_WIDTH);
+    }
     expect(wrapCaption('Short line', { width: 1920, height: 1080 })).toBe('Short line');
   });
 });

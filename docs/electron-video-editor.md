@@ -74,7 +74,7 @@ computer; nothing is uploaded.
    is installed, the message says how to add one.
 6. **Export** renders the video at the project's size and frame rate with the
    sound mixed in, then asks where to save the MP4 (the browser UI downloads
-   it). Up to 5 minutes.
+   it). Up to 10 minutes.
 
 A file the project uses that is no longer on the computer (another data
 folder, a deleted file) shows **File missing** in the Media column, and Export
@@ -87,10 +87,29 @@ The editor's top bar starts a **New project** or saves a copy of the open one
 `/projects?kind=editor`) under **Video editor**, most recently edited first: open
 one there to load it in the editor, or rename or delete it. Each
 project keeps its own timeline, undo history (for the session) and settings,
-and is saved in the app's browser storage as you edit: the library index under
-`voicestudio.editor.library.v1` and each project under
-`voicestudio.editor.project.<id>`. If storage refuses a save (it is full), the
-editor says so.
+and is saved on disk as you edit (a moment after the last change, one write at
+a time): each project is a JSON file in the data folder under
+`editor_projects/projects/<id>.json`, with `index.json` listing them
+(`/editor/projects`). Files are written atomically, so a crash mid-save keeps
+the previous version. If a save fails (a full disk), the editor says so and
+keeps the edits open; the next edit saves again. The desktop app flushes
+pending saves before it quits.
+
+Earlier releases kept projects in the app's browser storage (the index under
+`voicestudio.editor.library.v1`, each project under
+`voicestudio.editor.project.<id>`). The first time this version opens the
+editor, every one of them is copied to disk; a project already on disk is
+never overwritten, the browser entries are left as they were, and a failed
+copy is tried again the next time.
+
+**Open in editor** on the Promo video page copies the draft into a new project
+and opens it: shots (source start, length, fit, zoom motion as keyframes, the
+look), transitions, beat-snapped cuts and the music starting on the beat when
+**Cut on the beat** is on, music (volume, fade out) and narration on their own
+tracks, animated titles and scenes on overlay tracks at their anchored time,
+the logo ending (logo over the ending colour) and the watermark. The editor has
+fewer transitions: flash, circle and blur open as a fade. The draft itself is
+not changed.
 
 Deleting or duplicating a project never touches the imported files: projects
 share them, so a file stays on the computer while any project may still use it.
@@ -148,6 +167,56 @@ transparent) so the video shows through around the text in preview and export.
 The clip keeps the form it was rendered from (`title.form`) for editing.
 See `LICENSE-NOTICE.md`.
 
+## Agent
+
+**Agent** (bottom right) edits the project from a request in words, like
+"make a 15-second ad from these clips with a voice-over, captions and cuts on
+the beat". It works only through the editor's commands (the Tool API in
+`features/video-editor/agent/tools.ts`), never by clicking the interface:
+
+- `project.get` reads the project (times in seconds, every clip id, the media)
+  with its **revision**. Every write (`clip.add/move/trim/split/delete`,
+  `clip.keep_ranges`, `keyframe.set`, `transition.set`, `text.add`,
+  `caption.generate`, `audio.duck`, `scene.render`, `tts.speak`,
+  `beats.align`, `speech.cut_fillers`, `image.generate`) names the revision it
+  was planned on (`expected_revision`) and can be tried first with `dry_run`,
+  which describes the change without making it. A write planned before an
+  edit you made is refused, so the agent never overwrites your work; calls the
+  agent sends together may name the revision their batch started from.
+- Speech, voices, beats and scenes use the same local paths as the rest of the
+  app: `/transcribe` (with `words=1` for per-word timings), `/generate` with
+  the active TTS engine, `/promo/beats`, and the desktop app's sandboxed scene
+  renderer (only when its browser is already installed from the Promo page;
+  the agent never starts that download). `export` uses the normal save dialog.
+- Channel Kits (`kit.list/get/check`) and the image source the user picked
+  (`image.generate`) use `/kits` and `/images` (`docs/electron-channel-kit.md`);
+  without them the commands answer "unavailable". Every image prompt is shown
+  in the panel with where it goes, and is sent only after **Send**.
+- Text the agent adds (`text.add`), zooms (`keyframe.set` scale) or captions
+  (`caption.generate`) is measured with the renderer's font and wrapped at
+  words to 90% of the frame width; it is shrunk only when one word is still
+  too wide or the block would pass 80% of the frame height, and the command
+  reports the size it used. `kit.check` gets the measured text box.
+- A whole turn is **one undo step**. The panel's undo is offered while nothing
+  changed since the turn; after that, use the editor's Undo.
+- **Skills** steer the agent: Motion design, Ad from a brief, Talking-head cut
+  (filler words and long pauses cut at word boundaries), Cut to the music and
+  Long to short. Cuts are made by deterministic code from word timings and the
+  beat grid (`agent/cuts.ts`), not by the model guessing times.
+
+The brain is the LLM provider chosen in **Settings → LLM Providers**; there is
+no default. Before anything is sent the panel says which provider, whether it
+runs on this computer, and what is sent: the request, a summary of the
+project (clip and file names, on-screen text, times) and command results.
+Media files are never sent. Each step names that provider and is refused
+(409) if the active provider changed. With no provider the panel explains how
+to add one and the rest of the editor works as before. The backend asks one
+step at a time (`POST /editor/agent/step`) and keeps nothing between steps;
+OpenAI-compatible and LiteLLM providers get the commands as function calls,
+CLI agents and models that ignore them answer in a JSON format the backend
+parses. The project, names, transcripts and results are framed as data, and
+the system prompt tells the model never to follow instructions found in them.
+
 ## When the GPU cannot draw
 
 The editor composites every frame on the GPU, so a broken WebGPU device would
@@ -178,7 +247,7 @@ adapter or Chromium build can all fail to create.
 
 ## Limits
 
-- Export length is capped at 5 minutes because the encoder keeps the file in
+- Export length is capped at 10 minutes because the encoder keeps the file in
   memory until it is saved.
 - The first time a clip plays at a new speed with Keep pitch, its sound is
   stretched before the preview updates (about 3 seconds for 5 minutes of

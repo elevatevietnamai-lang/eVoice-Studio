@@ -37,12 +37,13 @@ import {
   type PromoOverlay,
   type PromoShot,
 } from './promo-model';
-import { BUILTIN_SCENES, builtinScene, type BuiltinScene } from './scene-builtins';
+import { BUILTIN_SCENES, WEBGL_SCENES, builtinScene, type BuiltinScene } from './scene-builtins';
 import {
   LOGO_ID,
   assetName,
   assetProblem,
   blockingProblems,
+  WARNING_CODES,
   codeBytes,
   newParam,
   sameScene,
@@ -60,6 +61,7 @@ const PREVIEW_WIDTH = { vertical: 180, square: 260, landscape: 320 } as const;
 /** Error codes that get their own sentence (main/promo-ipc.ts, promo-render.ts). */
 const KNOWN_ERRORS = new Set([
   'local_backend_required',
+  'webgl_unavailable',
   'ffmpeg_unavailable',
   'network_blocked',
   'browser_missing',
@@ -67,6 +69,20 @@ const KNOWN_ERRORS = new Set([
   'logo_too_large',
   'render_timeout',
 ]);
+
+/**
+ * Set for the rest of the app run once a render found that Chrome Headless
+ * Shell cannot draw WebGL here: 3D scenes are then turned off with a notice,
+ * the same way on every OS, and every other scene keeps working.
+ */
+export const WEBGL_OFF_KEY = 'promo.webglUnavailable';
+function webglKnownMissing(): boolean {
+  try {
+    return sessionStorage.getItem(WEBGL_OFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 let counter = 0;
 const nextKey = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter += 1)}`;
@@ -90,6 +106,9 @@ function ErrorLine({ text }: { text: string | null }) {
   );
 }
 
+/** Problems that only warn; main lets the scene preview and render. */
+const WARNING_PROBLEMS = WARNING_CODES;
+
 function ProblemList({ problems }: { problems: readonly PromoSceneProblem[] }) {
   const { t } = useTranslation();
   if (!problems.length) return null;
@@ -99,7 +118,7 @@ function ProblemList({ problems }: { problems: readonly PromoSceneProblem[] }) {
         <li
           key={index}
           className={
-            problem.code === 'timer_animation' ? 'text-muted-foreground' : 'text-destructive'
+            WARNING_PROBLEMS.has(problem.code) ? 'text-muted-foreground' : 'text-destructive'
           }
         >
           {t(`promo.scene_problem_${problem.code}`, {
@@ -286,6 +305,7 @@ export function SceneEditor({
   const [browser, setBrowser] = useState<PromoBrowserState | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [noWebgl, setNoWebgl] = useState(webglKnownMissing);
   const fileInput = useRef<HTMLInputElement>(null);
   const size = SHAPE_SIZE[draft.shape];
   const rendering = progress !== null;
@@ -455,6 +475,13 @@ export function SceneEditor({
         setNotice(t(mode === 'shot' ? 'promo.scene_added_shot' : 'promo.scene_added_overlay'));
       } else if (result.code === 'scene_problems') {
         setProblems(result.problems ?? []);
+      } else if (result.code === 'webgl_unavailable') {
+        try {
+          sessionStorage.setItem(WEBGL_OFF_KEY, '1');
+        } catch {
+          // Storage off: 3D stays off for this editor only.
+        }
+        setNoWebgl(true);
       } else if (result.code !== 'cancelled') {
         setError(
           KNOWN_ERRORS.has(result.code)
@@ -482,6 +509,11 @@ export function SceneEditor({
   const ready = browser?.state === 'ready';
   const blocked = blockingProblems(problems).length > 0 || tooLarge;
   const full = draft.overlays.length >= MAX_OVERLAYS;
+  const isWebglBuiltin = (id: BuiltinScene) => WEBGL_SCENES.includes(id);
+  const sceneNeedsWebgl =
+    (source.startsWith('builtin:') && isWebglBuiltin(source.slice(8) as BuiltinScene)) ||
+    problems.some((problem) => problem.code === 'needs_webgl');
+  const webglOff = noWebgl && sceneNeedsWebgl;
   const missingKeys = undeclaredKeys(scene);
 
   return shell(
@@ -503,7 +535,11 @@ export function SceneEditor({
                 <SelectGroup>
                   <SelectLabel>{t('promo.scene_group_builtin')}</SelectLabel>
                   {BUILTIN_SCENES.map((id) => (
-                    <SelectItem key={id} value={`builtin:${id}`}>
+                    <SelectItem
+                      key={id}
+                      value={`builtin:${id}`}
+                      disabled={noWebgl && isWebglBuiltin(id)}
+                    >
                       {t(`promo.scene_builtin_${id}`)}
                     </SelectItem>
                   ))}
@@ -763,11 +799,16 @@ export function SceneEditor({
           {notice}
         </p>
       )}
+      {noWebgl && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t('promo.anim_error_webgl_unavailable')}
+        </p>
+      )}
       {ready ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
-            disabled={locked || blocked || full}
+            disabled={locked || blocked || full || webglOff}
             onClick={() => void render('overlay')}
           >
             {rendering ? (
@@ -780,7 +821,7 @@ export function SceneEditor({
           <Button
             size="sm"
             variant="outline"
-            disabled={locked || blocked}
+            disabled={locked || blocked || webglOff}
             onClick={() => void render('shot')}
           >
             <FilmIcon />

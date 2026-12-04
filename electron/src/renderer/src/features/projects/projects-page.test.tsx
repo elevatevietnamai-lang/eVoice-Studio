@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   active: false,
   drafts: { stories: { projectId: 'book' }, audiobook: { projectId: null } },
   history: [] as Record<string, unknown>[],
+  // Video editor projects on disk, in memory: id → name, plus the one the editor opens.
+  editor: { projects: new Map<string, string>(), current: null as string | null },
 }));
 vi.mock('@/components/workspace-sidebar', () => ({
   SecondarySidebar: ({ children }: any) => <aside>{children}</aside>,
@@ -65,6 +67,40 @@ vi.mock('../longform/project-library', () => ({
     rename: vi.fn(),
   },
 }));
+vi.mock('../video-editor/disk-library', () => {
+  const library = () => ({
+    version: 1,
+    current: mocks.editor.current,
+    projects: [...mocks.editor.projects].map(([id, name], index) => ({
+      id,
+      name,
+      shape: 'vertical',
+      createdAt: index,
+      updatedAt: index,
+      openedAt: index,
+    })),
+  });
+  return {
+    migrateBrowserProjects: async () => ({ imported: 0 }),
+    diskStore: {
+      list: async () => library(),
+      get: async (id: string) =>
+        mocks.editor.projects.has(id) ? { version: 1, name: mocks.editor.projects.get(id) } : null,
+      save: async (id: string, project: { name: string }) => {
+        mocks.editor.projects.set(id, project.name);
+        return library();
+      },
+      open: async (id: string) => {
+        mocks.editor.current = id;
+        return library();
+      },
+      remove: async (id: string) => {
+        mocks.editor.projects.delete(id);
+        return library();
+      },
+    },
+  };
+});
 import { ProjectsPage } from './projects-page';
 
 let exports: { id: string; filename: string; destination_path: string }[];
@@ -73,6 +109,8 @@ let clients: QueryClient[] = [];
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  mocks.editor.projects.clear();
+  mocks.editor.current = null;
   mocks.active = false;
   mocks.kind = undefined;
   mocks.history = [];
@@ -237,13 +275,9 @@ it('prevents duplicate submissions and cancellation while deletion is pending', 
 });
 
 it('lists video editor projects, opens one in the editor and follows ?kind=', async () => {
-  const { createProject, readLibrary, renameProject } = await import('../video-editor/library');
-  const { safeStorage } = await import('../video-editor/project');
-  const teaser = createProject(safeStorage()).opened.id;
-  renameProject(safeStorage(), teaser, 'Teaser');
-  const cut = createProject(safeStorage()).opened.id;
-  renameProject(safeStorage(), cut, 'Launch cut');
-  expect(readLibrary().current).toBe(cut);
+  mocks.editor.projects.set('teaser', 'Teaser');
+  mocks.editor.projects.set('cut', 'Launch cut');
+  mocks.editor.current = 'cut';
   mocks.kind = 'editor';
   await mount('Select Teaser');
   // Only editor projects under ?kind=editor.
@@ -253,7 +287,8 @@ it('lists video editor projects, opens one in the editor and follows ?kind=', as
   fireEvent.click(screen.getByRole('button', { name: 'Teaser' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/editor' }));
-  expect(readLibrary().current).toBe(teaser);
+  // Opening sets the project the editor opens with, on disk.
+  expect(mocks.editor.current).toBe('teaser');
   fireEvent.click(screen.getByRole('button', { name: /^All/ }));
   expect(mocks.navigate).toHaveBeenLastCalledWith({ to: '/projects', search: {}, replace: true });
   await screen.findByRole('checkbox', { name: 'Select Exported audio' });
