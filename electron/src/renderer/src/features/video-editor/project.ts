@@ -43,6 +43,13 @@ export interface EditorMedia {
   has_audio?: boolean;
 }
 
+/** A marker on the ruler: a time to come back to (a beat, a cue). */
+export interface EditorMarker {
+  id: string;
+  /** Seconds on the timeline. */
+  time: number;
+}
+
 export interface EditorProject {
   version: 1;
   name: string;
@@ -51,6 +58,19 @@ export interface EditorProject {
   background: string;
   tracks: SceneTracks;
   media: EditorMedia[];
+  /** Absent in projects saved before markers. */
+  markers?: EditorMarker[];
+}
+
+/** The project's markers, earliest first, keeping only well-formed ones. */
+export function markersOf(project: Pick<EditorProject, 'markers'>): EditorMarker[] {
+  if (!Array.isArray(project.markers)) return [];
+  return project.markers
+    .filter(
+      (marker): marker is EditorMarker =>
+        !!marker && typeof marker.id === 'string' && typeof marker.time === 'number' && Number.isFinite(marker.time) && marker.time >= 0,
+    )
+    .sort((a, b) => a.time - b.time);
 }
 
 export interface ElementRef {
@@ -128,6 +148,7 @@ export function parseProject(raw: string | null | undefined): EditorProject | nu
       shape: EDITOR_SHAPES.includes(saved.shape as EditorShape) ? (saved.shape as EditorShape) : base.shape,
       fps: saved.fps === 60 ? 60 : 30,
       media: Array.isArray(saved.media) ? saved.media : [],
+      markers: markersOf(saved),
       tracks: {
         main: { ...base.tracks.main, ...saved.tracks.main, id: MAIN_TRACK_ID },
         overlay: Array.isArray(saved.tracks.overlay) ? saved.tracks.overlay : [],

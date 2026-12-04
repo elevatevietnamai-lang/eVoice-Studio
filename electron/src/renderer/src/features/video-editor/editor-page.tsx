@@ -1,17 +1,25 @@
 /**
- * Video editor: a CapCut-style workspace on OpenCut's renderer. Files on the
- * left, preview in the middle, properties on the right, tracks below.
+ * Video editor: a CapCut-style workspace on OpenCut's renderer. Resources by
+ * category on the left, the player in the middle, properties on the right,
+ * tracks below. The properties width and the timeline height can be dragged
+ * and are remembered.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause as PauseShape, Play as PlayShape } from 'lucide';
 import {
+  ArrowLeftToLineIcon,
+  ArrowRightToLineIcon,
+  BookmarkIcon,
+  ClipboardPasteIcon,
   CopyIcon,
+  DeleteIcon,
   DownloadIcon,
   LoaderCircleIcon,
   PlusIcon,
   Redo2Icon,
   ScissorsIcon,
+  SnowflakeIcon,
   SquarePlayIcon,
   Trash2Icon,
   Undo2Icon,
@@ -19,6 +27,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react';
+import { HelpHint } from '@/components/help-hint';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { Button } from '@/components/ui/button';
@@ -32,7 +41,10 @@ import { useMissingMedia } from './missing-media';
 import { resolveNumberAtTime } from '@/lib/opencut/vendor/animation/values';
 import { cn } from '@/lib/utils';
 import { EditorTimeline } from './editor-timeline';
-import { MediaBin } from './media-bin';
+import { ResourceRail } from './resource-rail';
+import { allRefs, existingRefs } from './selection';
+import { fitInside, useSplit } from './pane-split';
+import { captureVideoFrame } from './freeze-capture';
 import type { Library, OpenProject } from './library';
 import {
   createOnDisk,
@@ -51,6 +63,7 @@ import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
 import { formatTime, record, redo, undo, type History } from './format';
 import {
+  MAIN_TRACK_ID,
   MAX_EXPORT_SECONDS,
   SHAPE_SIZE,
   allTracks,
@@ -58,6 +71,7 @@ import {
   projectSeconds,
   secondsOf,
   ticks,
+  markersOf,
   type EditorMedia,
   type EditorProject,
   type ElementRef,
@@ -65,25 +79,38 @@ import {
 import {
   addCaptions,
   addMedia,
+  adjacentMarker,
   captionsFromText,
   addSticker,
   addText,
   addTitleClip,
+  copyElements,
+  deleteElements,
+  deleteSide,
+  freezeFrame,
   replaceTitleClip,
-  deleteElement,
   hasKeyframes,
   insertMedia,
   localTicks,
   moveElement,
+  pasteElements,
+  rippleDeleteElements,
   setKeyframe,
   setParam,
   setTrackFlag,
+  setTransition,
+  sourceSecondsAt,
   splitElement,
+  toggleMarker,
   trimElement,
   type CaptionSegment,
+  type ClipBoard,
 } from './timeline-ops';
+import { DEFAULT_TRANSITION_SECONDS, transitionOf } from './transitions';
 
 const MERGE_WINDOW_MS = 800;
+/** Copied clips, kept while the app runs so they paste into another project too. */
+let clipboard: ClipBoard | null = null;
 const MIN_ZOOM = 8;
 const MAX_ZOOM = 400;
 
@@ -112,6 +139,13 @@ function Notice({ message, tone, onDismiss }: { message: string | null; tone: 'e
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+/** The main-track clip under the playhead: what side deletes act on when nothing is selected. */
+function mainClipAt(project: EditorProject, seconds: number): ElementRef[] {
+  const time = ticks(seconds);
+  const clip = project.tracks.main.elements.find((element) => element.startTime <= time && time < element.startTime + element.duration);
+  return clip ? [{ trackId: project.tracks.main.id, elementId: clip.id }] : [];
+}
 
 /**
  * Opens the editor on the project it was last showing, read from disk. The
@@ -177,7 +211,9 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
   }, []);
   const [history, setHistory] = useState<History<EditorProject>>({ past: [], future: [] });
   const merge = useRef<{ key: string; at: number } | null>(null);
-  const [selection, setSelection] = useState<ElementRef | null>(null);
+  /** The selected clips; the properties panel edits one when exactly one is selected. */
+  const [selection, setSelection] = useState<ElementRef[]>([]);
+  const primary = selection.length === 1 ? selection[0] : null;
   const [playhead, setPlayhead] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(60);
@@ -251,7 +287,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       picked.ref = result.ref;
       return result.project;
     });
-    if (picked.ref) setSelection(picked.ref);
+    if (picked.ref) setSelection([picked.ref]);
   };
 
   const travel = (step: typeof undo) => {
@@ -260,7 +296,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     merge.current = null;
     setHistory(result.history);
     setProject(result.value);
-    if (!findElement(result.value, selection)) setSelection(null);
+    setSelection((current) => existingRefs(result.value, current));
   };
 
   /** Shows another project: a fresh undo history, nothing selected, back to the start. */
@@ -272,7 +308,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     revision.current += 1;
     setDoc(opened);
     setHistory({ past: [], future: [] });
-    setSelection(null);
+    setSelection([]);
     setError(null);
     setNotice(null);
     player.current?.show(0);
@@ -333,17 +369,91 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     }
   };
 
-  const selected = findElement(project, selection);
+  const selected = findElement(project, primary);
 
+  /** Splits every selected clip the playhead crosses (one undo step) and selects the right-hand parts. */
   const split = () => {
-    if (!selection) return;
-    applySelecting((current) => splitElement(current, selection, playhead));
+    if (!selection.length) return;
+    const parts: ElementRef[] = [];
+    apply((current) =>
+      selection.reduce((next, ref) => {
+        const result = splitElement(next, ref, playhead);
+        if (result.project !== next) parts.push(result.ref);
+        return result.project;
+      }, current),
+    );
+    if (parts.length) setSelection(parts);
   };
 
   const remove = () => {
-    if (!selection) return;
-    apply((current) => deleteElement(current, selection));
-    setSelection(null);
+    if (!selection.length) return;
+    apply((current) => deleteElements(current, selection));
+    setSelection([]);
+  };
+
+  const rippleRemove = () => {
+    if (!selection.length) return;
+    apply((current) => rippleDeleteElements(current, selection));
+    setSelection([]);
+  };
+
+  /** Deletes the selected clips' part left or right of the playhead (the main clip under it when none is selected). */
+  const removeSide = (side: 'left' | 'right') => {
+    const targets = selection.length ? selection : mainClipAt(latest.current, playhead);
+    if (!targets.length) return;
+    let moveTo = playhead;
+    apply((current) => {
+      const result = deleteSide(current, targets, playhead, side);
+      moveTo = result.playhead;
+      return result.project;
+    });
+    if (moveTo !== playhead) seek(moveTo);
+  };
+
+  const copy = () => {
+    const board = copyElements(latest.current, selection);
+    if (board) clipboard = board;
+    return !!board;
+  };
+
+  const paste = () => {
+    const board = clipboard;
+    if (!board) return false;
+    let refs: ElementRef[] = [];
+    apply((current) => {
+      const result = pasteElements(current, board, playhead);
+      refs = result.refs;
+      return result.project;
+    });
+    setSelection(refs);
+    return true;
+  };
+
+  const toggleMarkerHere = () => apply((current) => toggleMarker(current, playhead, 0.5 / current.fps));
+
+  const [freezing, setFreezing] = useState(false);
+  /** Holds the frame under the playhead of the selected video clip (or the main clip there). */
+  const freeze = async () => {
+    const targets = selection.length ? selection : mainClipAt(latest.current, playhead);
+    const at = playhead;
+    const ref = targets.find((item) => findElement(latest.current, item)?.element.type === 'video');
+    const found = ref ? findElement(latest.current, ref) : null;
+    const media = found && 'mediaId' in found.element ? project.media.find((item) => item.id === (found.element as { mediaId: string }).mediaId) : null;
+    if (!ref || !found || !media || at < secondsOf(found.element.startTime) || at > secondsOf(found.element.startTime + found.element.duration)) {
+      setNotice(t('editor.freeze_pick'));
+      return;
+    }
+    setFreezing(true);
+    setError(null);
+    try {
+      const file = await captureVideoFrame(media, sourceSecondsAt(found.element, at));
+      const still = await uploadMedia(file);
+      applySelecting((current) => freezeFrame(current, ref, at, still));
+    } catch (cause) {
+      setError(describeError(cause));
+    } finally {
+      setFreezing(false);
+    }
   };
 
   const upload = async (files: File[]) => {
@@ -401,8 +511,8 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
 
   /** Dragging on the preview moves the selected picture or title (keyframed when it has keyframes). */
   const moveOnCanvas = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const found = findElement(latest.current, selection);
-    if (!found || !selection || found.element.type === 'audio' || event.button !== 0) return;
+    const found = findElement(latest.current, primary);
+    if (!found || !primary || found.element.type === 'audio' || event.button !== 0) return;
     const element = found.element;
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
@@ -417,7 +527,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       });
     const origin = { x: event.clientX, y: event.clientY, px: read('transform.positionX'), py: read('transform.positionY') };
     const keyed = hasKeyframes(element, 'transform.positionX') || hasKeyframes(element, 'transform.positionY');
-    const ref = selection;
+    const ref = primary;
     const at = playhead;
     const onMove = (move: PointerEvent) => {
       const x = Math.round(origin.px + (move.clientX - origin.x) * scale);
@@ -506,7 +616,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
         merge.current = null;
         latest.current = next;
         setProject(next);
-        if (!findElement(next, selectionRef.current)) setSelection(null);
+        setSelection(existingRefs(next, selectionRef.current));
         return revision.current;
       },
       services: services.current!,
@@ -528,6 +638,8 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
 
+  /** When a key press already copied or pasted, so the menu's copy or paste event that may follow is ignored. */
+  const handledClipboard = useRef(0);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (isTyping(event.target) || busy) return;
@@ -543,18 +655,61 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       } else if (mod && event.key.toLowerCase() === 'y') {
         event.preventDefault();
         travel(redo);
-      } else if (!mod && event.key.toLowerCase() === 's') {
+      } else if (mod && event.key.toLowerCase() === 'c') {
+        if (copy()) {
+          event.preventDefault();
+          handledClipboard.current = Date.now();
+        }
+      } else if (mod && event.key.toLowerCase() === 'v') {
+        if (paste()) {
+          event.preventDefault();
+          handledClipboard.current = Date.now();
+        }
+      } else if (mod && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        setSelection(allRefs(project));
+      } else if (event.key === 'Escape') {
+        setSelection([]);
+      } else if (mod || event.altKey) {
+        // Other shortcuts with a modifier belong to the app and the system.
+      } else if (event.key.toLowerCase() === 's') {
         split();
+      } else if (event.key.toLowerCase() === 'q') {
+        removeSide('left');
+      } else if (event.key.toLowerCase() === 'w') {
+        removeSide('right');
+      } else if (event.key.toLowerCase() === 'm') {
+        toggleMarkerHere();
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        const to = adjacentMarker(project, playhead, event.key === 'ArrowUp' ? -1 : 1);
+        if (to !== null) {
+          event.preventDefault();
+          seek(to);
+        }
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
-        remove();
+        if (event.shiftKey) rippleRemove();
+        else remove();
       } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         const step = (event.shiftKey ? 1 : 1 / project.fps) * (event.key === 'ArrowLeft' ? -1 : 1);
         seek(playhead + step);
       }
     };
+    // Where the app menu turns Ctrl/⌘+C and V into copy and paste commands, only these events arrive.
+    const fromMenu = (run: () => boolean) => (event: ClipboardEvent) => {
+      if (isTyping(event.target) || busy || Date.now() - handledClipboard.current < 200) return;
+      if (run()) event.preventDefault();
+    };
+    const onCopy = fromMenu(copy);
+    const onPaste = fromMenu(paste);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('copy', onCopy);
+    document.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('copy', onCopy);
+      document.removeEventListener('paste', onPaste);
+    };
   });
 
   const missing = useMissingMedia(project.media);
@@ -562,6 +717,37 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     track.elements.some((element) => 'mediaId' in element && missing.has(element.mediaId)),
   );
   const problem = exportProblem(project) ?? (usedMissing ? 'missing' : null);
+  const markers = markersOf(project);
+
+  // The transition and look the left panel's categories act on.
+  const mainIndex = primary?.trackId === MAIN_TRACK_ID ? project.tracks.main.elements.findIndex((element) => element.id === primary.elementId) : -1;
+  const transitionTarget = mainIndex >= 0 && mainIndex < project.tracks.main.elements.length - 1 ? primary : null;
+  const transitionNow = transitionTarget ? (transitionOf(project.tracks.main.elements[mainIndex])?.type ?? 'none') : null;
+  const pictures = selection.filter((ref) => {
+    const type = findElement(project, ref)?.element.type;
+    return type === 'video' || type === 'image';
+  });
+  const looks = new Set(pictures.map((ref) => String(findElement(project, ref)!.element.params['filter.preset'] ?? 'none')));
+  const filterNow = pictures.length ? (looks.size === 1 ? [...looks][0] : '') : null;
+
+  // The player fills its area at the frame's shape.
+  const stage = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const measure = () => setStageSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const fitted = fitInside(stageSize.width - 32, stageSize.height - 32, width, height);
+
+  const lower = useSplit({ axis: 'y', storageKey: 'voicestudio.editor.timeline-height', fraction: 0.42, minimum: 180, reserve: 220 });
+  const side = useSplit({ axis: 'x', storageKey: 'voicestudio.editor.properties-width', fraction: 0.3, minimum: 240, maximum: 480, reserve: 280 });
+  /** A toolbar button's name, also shown on hover since it has only an icon. */
+  const tool = (label: string) => ({ 'aria-label': label, title: label });
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -577,109 +763,181 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
           <CopyIcon />
           {t('projectActions.save_copy')}
         </Button>
+        {exporting !== null ? (
+          <>
+            {/* The export's percent and time left ride on its Cancel button (DESIGN.md). */}
+            <Button size="sm" variant="outline" onClick={() => abort.current?.abort()}>
+              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" aria-hidden />
+              <BusyLabel label={t('editor.cancel')} progress={exporting} eta={exportEta} />
+            </Button>
+            <JobProgress value={exporting * 100} label={t('editor.exporting')} />
+          </>
+        ) : (
+          <Button size="sm" disabled={!!problem} onClick={() => void exportVideo()}>
+            <DownloadIcon />
+            {t('editor.export')}
+          </Button>
+        )}
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1">
-        <SecondarySidebar title={t('editor.media')} icon={SquarePlayIcon} size="wide" variant="controls">
-          <MediaBin
+        <SecondarySidebar title={t('editor.resources')} icon={SquarePlayIcon} size="wide" variant="controls">
+          <ResourceRail
             project={project}
-            uploading={uploading}
-            onUpload={(files) => void upload(files)}
-            onAddText={() => applySelecting((current) => addText(current, playhead, t('editor.text_default')))}
-            onAddSticker={(id, name) => applySelecting((current) => addSticker(current, playhead, id, name))}
-            onAddTitle={() => setTitleDialog({ ref: null, form: null })}
-            missing={missing}
-            captioning={captioning}
-            onCaptions={() => void autoCaptions()}
-            onAdd={(media, placement) => {
-              applySelecting((current) => insertMedia(current, media, playhead, placement));
-              // Like CapCut, the playhead moves past a clip added to the main track,
-              // so the next one lands after it.
-              const added = placement === 'main' ? latest.current.tracks.main.elements : [];
-              const placed = added.find((element) => 'mediaId' in element && element.mediaId === media.id && element.startTime + element.duration > ticks(playhead));
-              if (placed && media.kind !== 'audio') seek(secondsOf(placed.startTime + placed.duration));
+            actions={{
+              uploading,
+              onUpload: (files) => void upload(files),
+              missing,
+              onAddText: () => applySelecting((current) => addText(current, playhead, t('editor.text_default'))),
+              onAddSticker: (id, name) => applySelecting((current) => addSticker(current, playhead, id, name)),
+              onAddTitle: () => setTitleDialog({ ref: null, form: null }),
+              captioning,
+              onCaptions: () => void autoCaptions(),
+              onAdd: (media, placement) => {
+                applySelecting((current) => insertMedia(current, media, playhead, placement));
+                // Like CapCut, the playhead moves past a clip added to the main track,
+                // so the next one lands after it.
+                const added = placement === 'main' ? latest.current.tracks.main.elements : [];
+                const placed = added.find((element) => 'mediaId' in element && element.mediaId === media.id && element.startTime + element.duration > ticks(playhead));
+                if (placed && media.kind !== 'audio') seek(secondsOf(placed.startTime + placed.duration));
+              },
+              transition: transitionNow,
+              onTransition: (type) => {
+                if (transitionTarget) apply((current) => setTransition(current, transitionTarget, type, DEFAULT_TRANSITION_SECONDS));
+              },
+              filter: filterNow,
+              onFilter: (preset) => apply((current) => pictures.reduce((next, ref) => setParam(next, ref, 'filter.preset', preset), current)),
             }}
           />
         </SecondarySidebar>
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
-          <Notice message={error} tone="error" onDismiss={() => setError(null)} />
-          <Notice message={notice} tone="info" onDismiss={() => setNotice(null)} />
-          <Notice message={saveFailed ? t('editor.save_failed') : null} tone="error" onDismiss={() => setSaveFailed(false)} />
-          <div className="flex min-h-0 flex-1 gap-4">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-2">
-              <canvas
-                ref={canvas}
-                width={width / 2}
-                height={height / 2}
-                className={cn(
-                  'max-h-full max-w-full min-h-0 touch-none rounded-lg bg-black object-contain',
-                  selected && selected.element.type !== 'audio' && 'cursor-move',
-                )}
-                style={{ aspectRatio: `${width} / ${height}` }}
-                aria-label={t('editor.preview')}
-                onPointerDown={moveOnCanvas}
-              />
-            </div>
-            <aside className="w-72 shrink-0 overflow-y-auto pr-1" aria-label={t('editor.properties')}>
-              <PropertiesPanel
-                project={project}
-                selection={selected ? selection : null}
-                playhead={playhead}
-                apply={apply}
-                onEditTitle={(ref) => {
-                  const found = findElement(project, ref);
-                  if (found) setTitleDialog({ ref, form: titleFormOf(found.element) });
-                }}
-              />
-            </aside>
+        <main ref={lower.host as unknown as React.Ref<HTMLElement>} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="absolute inset-x-4 top-3 z-30 flex flex-col gap-2 empty:hidden">
+            <Notice message={error} tone="error" onDismiss={() => setError(null)} />
+            <Notice message={notice} tone="info" onDismiss={() => setNotice(null)} />
+            <Notice message={saveFailed ? t('editor.save_failed') : null} tone="error" onDismiss={() => setSaveFailed(false)} />
           </div>
-          <div className="flex items-center gap-1">
-            <Button size="icon-sm" variant="ghost" aria-label={t(playing ? 'editor.pause' : 'editor.play')} onClick={togglePlay}>
-              <MorphIcon icon={playing ? PauseShape : PlayShape} />
-            </Button>
-            <span className="min-w-28 text-xs tabular-nums text-muted-foreground">
-              {formatTime(playhead)} / {formatTime(length)}
-            </span>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.split')} disabled={!selected} onClick={split}>
-              <ScissorsIcon />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.delete')} disabled={!selected} onClick={remove}>
-              <Trash2Icon />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.undo')} disabled={!history.past.length} onClick={() => travel(undo)}>
-              <Undo2Icon />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.redo')} disabled={!history.future.length} onClick={() => travel(redo)}>
-              <Redo2Icon />
-            </Button>
-            <span className="ml-auto min-w-0 truncate whitespace-nowrap text-xs text-muted-foreground">
-              {t('editor.shortcuts')}
-            </span>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.zoom_out')} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z / 1.5))}>
-              <ZoomOutIcon />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={t('editor.zoom_in')} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z * 1.5))}>
-              <ZoomInIcon />
-            </Button>
-            {exporting !== null ? (
-              <>
-                {/* The export's percent and time left ride on its Cancel button (DESIGN.md). */}
-                <Button size="sm" variant="outline" className="ml-2" onClick={() => abort.current?.abort()}>
-                  <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" aria-hidden />
-                  <BusyLabel label={t('editor.cancel')} progress={exporting} eta={exportEta} />
+          <div ref={side.host} className="flex min-h-0 flex-1">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div ref={stage} className="relative min-h-0 flex-1 overflow-hidden" data-slot="editor-stage">
+                <canvas
+                  ref={canvas}
+                  width={width / 2}
+                  height={height / 2}
+                  className={cn(
+                    'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 touch-none bg-black',
+                    selected && selected.element.type !== 'audio' && 'cursor-move',
+                  )}
+                  style={{ width: fitted.width, height: fitted.height }}
+                  aria-label={t('editor.preview')}
+                  onPointerDown={moveOnCanvas}
+                />
+              </div>
+              <div className="flex h-10 shrink-0 items-center justify-center gap-2 border-t border-border/45 px-3">
+                <Button size="icon-sm" variant="ghost" aria-label={t(playing ? 'editor.pause' : 'editor.play')} onClick={togglePlay}>
+                  <MorphIcon icon={playing ? PauseShape : PlayShape} />
                 </Button>
-                <JobProgress value={exporting * 100} label={t('editor.exporting')} />
-              </>
-            ) : (
-              <Button size="sm" className="ml-2" disabled={!!problem} onClick={() => void exportVideo()}>
-                <DownloadIcon />
-                {t('editor.export')}
-              </Button>
-            )}
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {formatTime(playhead)} / {formatTime(length)}
+                </span>
+              </div>
+            </div>
+            <div
+              className="relative shrink-0 border-l border-border/45"
+              style={{ width: side.size }}
+              data-resizing={side.resizing || undefined}
+            >
+              <div
+                {...side.separatorProps}
+                aria-label={t('editor.resize_properties')}
+                className="group/resize absolute inset-y-0 -left-1 z-20 flex w-2 cursor-col-resize touch-none items-center justify-center outline-none"
+              >
+                <span className="h-10 w-px rounded-full bg-border/0 transition-[height,background-color] group-hover/resize:h-16 group-hover/resize:bg-primary/45 group-focus-visible/resize:h-16 group-focus-visible/resize:bg-primary" />
+              </div>
+              <aside className="h-full overflow-y-auto p-3" aria-label={t('editor.properties')}>
+                {selection.length > 1 ? (
+                  <p className="mb-3 text-xs text-muted-foreground" role="status">
+                    {t('editor.selected_count', { n: selection.length })}
+                  </p>
+                ) : null}
+                <PropertiesPanel
+                  project={project}
+                  selection={selected ? primary : null}
+                  playhead={playhead}
+                  apply={apply}
+                  onEditTitle={(ref) => {
+                    const found = findElement(project, ref);
+                    if (found) setTitleDialog({ ref, form: titleFormOf(found.element) });
+                  }}
+                />
+              </aside>
+            </div>
           </div>
-          <div className="flex h-64 min-h-40 shrink-0 flex-col">
+          <div
+            {...lower.separatorProps}
+            aria-label={t('editor.resize_timeline')}
+            className="group/resize relative z-10 -my-1 flex h-2 shrink-0 cursor-row-resize touch-none items-center justify-center outline-none"
+          >
+            <span className="h-px w-10 rounded-full bg-border/0 transition-[width,background-color] group-hover/resize:w-16 group-hover/resize:bg-primary/45 group-focus-visible/resize:w-16 group-focus-visible/resize:bg-primary" />
+          </div>
+          <div className="flex shrink-0 flex-col gap-1.5 border-t border-border/45 px-3 pt-1.5 pb-3" style={{ height: lower.size }}>
+            <div className="flex items-center gap-0.5" role="toolbar" aria-label={t('editor.timeline_tools')}>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.undo'))} disabled={!history.past.length} onClick={() => travel(undo)}>
+                <Undo2Icon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.redo'))} disabled={!history.future.length} onClick={() => travel(redo)}>
+                <Redo2Icon />
+              </Button>
+              <span className="mx-1.5 h-4 w-px bg-border" aria-hidden />
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.split'))} disabled={!selection.length} onClick={split}>
+                <ScissorsIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.delete_left'))} disabled={!length} onClick={() => removeSide('left')}>
+                <ArrowLeftToLineIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.delete_right'))} disabled={!length} onClick={() => removeSide('right')}>
+                <ArrowRightToLineIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.delete'))} disabled={!selection.length} onClick={remove}>
+                <Trash2Icon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.ripple_delete'))} disabled={!selection.length} onClick={rippleRemove}>
+                <DeleteIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.freeze'))} disabled={freezing || !length} onClick={() => void freeze()}>
+                {freezing ? <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" /> : <SnowflakeIcon />}
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.marker_toggle'))} onClick={toggleMarkerHere}>
+                <BookmarkIcon />
+              </Button>
+              <span className="mx-1.5 h-4 w-px bg-border" aria-hidden />
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.copy'))} disabled={!selection.length} onClick={copy}>
+                <CopyIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.paste'))} onClick={paste}>
+                <ClipboardPasteIcon />
+              </Button>
+              <HelpHint label={t('editor.shortcuts_label')} className="ml-1 size-7">
+                {t('editor.shortcuts')}
+              </HelpHint>
+              <span className="ml-auto min-w-0 truncate text-xs" role="status">
+                {usedMissing ? (
+                  <span className="text-destructive">{t('editor.problem_missing')}</span>
+                ) : problem === 'too_long' ? (
+                  <span className="text-destructive">{t('editor.problem_too_long', { minutes: MAX_EXPORT_SECONDS / 60 })}</span>
+                ) : project.tracks.main.elements.length === 0 ? (
+                  <span className="text-muted-foreground">{t('editor.empty_hint')}</span>
+                ) : null}
+              </span>
+              <Button size="icon-sm" variant="ghost" aria-label={t('editor.zoom_out')} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z / 1.5))}>
+                <ZoomOutIcon />
+              </Button>
+              <Button size="icon-sm" variant="ghost" aria-label={t('editor.zoom_in')} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z * 1.5))}>
+                <ZoomInIcon />
+              </Button>
+            </div>
             <EditorTimeline
               project={project}
               selection={selection}
+              markers={markers}
               playhead={playhead}
               pixelsPerSecond={zoom}
               onZoom={(next) => setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)))}
@@ -693,13 +951,6 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
               }}
             />
           </div>
-          {usedMissing && <p className="text-xs text-destructive">{t('editor.problem_missing')}</p>}
-          {problem === 'too_long' && (
-            <p className="text-xs text-destructive">{t('editor.problem_too_long', { minutes: MAX_EXPORT_SECONDS / 60 })}</p>
-          )}
-          {project.tracks.main.elements.length === 0 && (
-            <p className="text-xs text-muted-foreground">{t('editor.empty_hint')}</p>
-          )}
           <AgentPanel hooks={agentHooks} disabled={busy} confirmImage={confirmImage} />
         </main>
       </div>
