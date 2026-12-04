@@ -155,3 +155,16 @@ def test_router_crud_assets_export_import_and_check(client):
     r = client.post(f"/kits/{kit['id']}/memory", json={"title": "Ep 1", "hook": "Did you know"})
     assert r.json()["memory"][0]["title"] == "Ep 1"
     assert client.get("/kits/0123456789ab").json()["detail"] == "kits:not_found"
+
+
+def test_evkit_import_reads_from_disk_not_memory(kits, tmp_path, monkeypatch):
+    import core.safe_archive as sa
+
+    kit = kits.create(kits.KitBody(name="Disk"))
+    bundle = kits.export_bundle(kit.id, str(tmp_path / "d.evkit"))
+
+    def whole_file_in_memory(*_a, **_k):
+        raise AssertionError("the bundle was read into memory")
+
+    monkeypatch.setattr(sa, "open_bounded_zip", whole_file_in_memory)
+    assert kits.import_bundle(bundle).name == "Disk"

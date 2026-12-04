@@ -84,22 +84,17 @@ def _codex_thread_image(output: str, since: float) -> Optional[str]:
     """The image Codex's built-in tool saved for this run's thread.
 
     Codex 0.169 keeps generated images in ``generated_images/<thread id>/``
-    instead of the working folder; the thread id is in the run's own output,
-    so another Codex session's image is never picked up.
+    instead of the working folder. Only the thread id printed in this run's own
+    output is used, so another Codex session's image is never picked up.
     """
     root = codex_images_root()
     for thread in dict.fromkeys(_UUID.findall(output)):
         image = newest_image(os.path.join(root, thread), since)
         if image:
             return image
-    # No id in the output (another CLI version): accept a thread folder only
-    # when exactly one gained an image during this run.
-    try:
-        folders = [e.path for e in os.scandir(root) if e.is_dir() and e.stat().st_mtime + 2 >= since]
-    except OSError:
-        return None
-    found = [img for img in (newest_image(f, since) for f in folders) if img]
-    return found[0] if len(found) == 1 else None
+    # No thread id in the output: nothing is taken. Guessing from the newest
+    # folder could pull another Codex session's image into the library.
+    return None
 
 
 def agy_brain_root() -> str:
@@ -203,7 +198,7 @@ def run_codex(req: Request, ctx: Context) -> str:
     if not command:
         raise SourceError("not_installed")
     since = time.time()
-    argv = [*command, "exec", "--skip-git-repo-check", "-s", "workspace-write", "--ephemeral",
+    argv = [*command, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral",
             "--color", "never", "-C", req.workdir, "-"]
     if req.references:
         argv += ["-i", *req.references]
@@ -245,7 +240,9 @@ def run_agy(req: Request, ctx: Context) -> str:
     if not command:
         raise SourceError("not_installed")
     since = time.time()
-    argv = [*command, "--mode", "accept-edits", "--input-format", "stream-json",
+    # Plan mode in agy's sandbox: no file edits, terminal restricted; its image
+    # subagent still saves the picture in the conversation's brain folder.
+    argv = [*command, "--mode", "plan", "--sandbox", "--input-format", "stream-json",
             "--output-format", "stream-json", "--disable-slash-commands", "-p="]
     message = json.dumps({"event": "user", "message": {"role": "user", "content": req.prompt}})
     found: dict[str, str] = {}
@@ -276,7 +273,10 @@ def run_agy(req: Request, ctx: Context) -> str:
     deadline = time.monotonic() + AGY_BRAIN_WAIT
     while time.monotonic() < deadline:
         ctx.check()
-        image = newest_image(brain, since) or newest_image(req.workdir, since, exclude=refs)
+        # `.system_generated` holds agy's own logs, including copies of every
+        # image it read (references too); only the picture it saved counts.
+        image = newest_image(brain, since, exclude=os.path.join(brain, ".system_generated"))
+        image = image or newest_image(req.workdir, since, exclude=refs)
         if image:
             return _stable(image, ctx)
         time.sleep(POLL_SECONDS)
@@ -301,7 +301,7 @@ def _comfy(cfg: SourceConfig, method: str, path: str, *, query: str = "", body: 
 
     try:
         response = open_trusted_endpoint(
-            cfg.comfyui_url, method=method, path=path, query=query, timeout=timeout,
+            cfg.comfyui_url, method=method, path=path, query=query, timeout=timeout, routes="comfyui",
             body=json.dumps(body).encode("utf-8") if body is not None else None,
             content_type="application/json" if body is not None else None,
         )

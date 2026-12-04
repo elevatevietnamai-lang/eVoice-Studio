@@ -635,15 +635,14 @@ def export_bundle(kit_id: str, dest: str) -> str:
 
 def import_bundle(bundle_path: str) -> Kit:
     """Add the Kit in an .evkit as a new Kit (new ids for the Kit and assets)."""
-    from core.safe_archive import ArchiveError, copy_member, open_bounded_zip, read_member
+    from core.safe_archive import ArchiveError, copy_member, open_bounded_zip_file, read_member
 
     size = os.path.getsize(bundle_path)
     if size == 0 or size > MAX_EVKIT_BYTES:
         raise KitError("bundle_size", 413)
-    with open(bundle_path, "rb") as handle:
-        data = handle.read()
     try:
-        zf = open_bounded_zip(data, max_members=MAX_ASSETS + 8, max_member_bytes=MAX_ASSET_BYTES,
+        # Read from disk member by member; a 1 GB bundle never sits in memory.
+        zf = open_bounded_zip_file(bundle_path, max_members=MAX_ASSETS + 8, max_member_bytes=MAX_ASSET_BYTES,
                               max_total_bytes=MAX_KIT_BYTES + MAX_KIT_JSON_BYTES)
     except ArchiveError as exc:
         raise KitError("bad_bundle", exc.status) from None

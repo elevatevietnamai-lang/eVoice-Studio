@@ -36,12 +36,18 @@ FAKE_CODEX = textwrap.dedent("""
     prompt = sys.stdin.read()
     workdir = args[args.index("-C") + 1]
     assert args[:2] == ["exec", "--skip-git-repo-check"], args
+    assert args[args.index("-s") + 1] == "read-only", args  # the CLI may not write files
     images = args[args.index("-i") + 1:] if "-i" in args else []
     with open(os.path.join(workdir, "..", "seen.json"), "w") as f:
         json.dump({"args": args, "prompt": prompt, "images": images}, f)
     if "FAIL" in prompt:
         sys.exit(3)
     if "NOTHING" in prompt:
+        sys.exit(0)
+    if "NOID" in prompt:  # an image lands in some thread folder, but no id is printed
+        folder = os.path.join(os.environ["FAKE_CODEX_IMAGES"], "22222222-3333-4444-5555-666666666666")
+        os.makedirs(folder, exist_ok=True)
+        Image.new("RGB", (70, 70), (5, 5, 5)).save(os.path.join(folder, "other-session.png"))
         sys.exit(0)
     if "THREAD" in prompt:  # Codex 0.169: the image tool saves under generated_images/<thread>
         thread = "01a23d75-7a99-7c53-ab8e-2dcee6a5d8ce"
@@ -55,6 +61,7 @@ FAKE_CODEX = textwrap.dedent("""
 
 FAKE_AGY = textwrap.dedent("""
     import json, sys
+    assert sys.argv[1:4] == ["--mode", "plan", "--sandbox"], sys.argv  # no edits, restricted shell
     line = sys.stdin.readline()
     msg = json.loads(line)
     assert msg["event"] == "user"
@@ -169,6 +176,41 @@ def test_codex_image_saved_in_its_thread_folder(env):
     assert done["media"]["width"] == 90
 
 
+def test_codex_never_takes_an_image_from_an_unnamed_thread(env):
+    # Another Codex session may save an image while ours runs: without our own
+    # thread id in the output nothing is taken.
+    client = env["client"]
+    client.put("/images/sources", json={"active": "codex"})
+    job = client.post("/images/generate", json={"source_id": "codex", "prompt": "NOID"}).json()
+    done = _wait(client, job["job_id"])
+    assert (done["status"], done["error"]) == ("failed", "no_image")
+    assert client.get("/images/library").json()["images"] == []
+
+
+def test_settings_page_makes_no_lookup_unless_comfyui_is_selected(env, monkeypatch):
+    import socket
+
+    from services.image_sources import config as cfgmod
+
+    cfg = cfgmod.load_config()
+    cfg.comfyui_workflow = json.dumps({"1": {"inputs": {"text": "{{prompt}}"}}})
+    cfgmod.save_config(cfg)
+    lookups = []
+    real = socket.getaddrinfo
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: lookups.append(a) or real(*a, **k))
+    client = env["client"]
+    for active in ("off", "codex"):
+        cfg.active = active
+        cfgmod.save_config(cfg)
+        state = client.get("/images/sources").json()
+        assert next(s for s in state["sources"] if s["id"] == "comfyui")["available"] is True
+    assert lookups == []
+    cfg.active = "comfyui"
+    cfgmod.save_config(cfg)
+    client.get("/images/sources")
+    assert lookups  # the selected source is checked for real
+
+
 def test_source_change_between_preview_and_generate_is_refused(env):
     client = env["client"]
     client.put("/images/sources", json={"active": "codex"})
@@ -194,8 +236,11 @@ def test_agy_waits_for_late_image_in_brain(env):
 
     def late():  # the CLI exits before its subagent writes the image
         time.sleep(1.5)
-        folder.mkdir(parents=True, exist_ok=True)
+        logs = folder / ".system_generated" / "logs" / "media"
+        logs.mkdir(parents=True, exist_ok=True)
         (folder / "fox_1.jpg").write_bytes(_jpeg())
+        time.sleep(0.2)
+        (logs / "step_6_media_0.png").write_bytes(_png_bytes())  # a newer log copy
 
     threading.Thread(target=late, daemon=True).start()
     job = client.post("/images/generate", json={"source_id": "agy", "prompt": "fox"}).json()

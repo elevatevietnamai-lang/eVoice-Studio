@@ -76,15 +76,23 @@ def valid_openai_base(url: str) -> bool:
     return parts.scheme == "https" or (parts.scheme == "http" and loopback)
 
 
-def comfyui_ready(cfg: SourceConfig) -> tuple[bool, str]:
+def comfyui_ready(cfg: SourceConfig, *, probe: bool = True) -> tuple[bool, str]:
+    """Whether ComfyUI is usable. ``probe=False`` checks only the saved text
+    (no DNS lookup), which is all a source that is not selected gets."""
+    if "{{prompt}}" not in cfg.comfyui_workflow:
+        return False, "comfyui_workflow"
+    if not probe:
+        try:
+            parts = urlsplit(cfg.comfyui_url)
+        except ValueError:
+            return False, "comfyui_url"
+        return (True, "") if parts.scheme in ("http", "https") and parts.hostname else (False, "comfyui_url")
     from services.outbound_http import UnsafeEndpoint, resolve_trusted_endpoint
 
     try:
         resolve_trusted_endpoint(cfg.comfyui_url)
     except UnsafeEndpoint:
         return False, "comfyui_url"
-    if "{{prompt}}" not in cfg.comfyui_workflow:
-        return False, "comfyui_workflow"
     return True, ""
 
 
@@ -109,7 +117,9 @@ def describe_one(source: str, cfg: SourceConfig) -> dict:
             "destination": "OpenAI" if source == "codex" else "Google",
         }
     if source == "comfyui":
-        ok, why = comfyui_ready(cfg)
+        # Resolve the address only for the selected source: with Off (or
+        # another source) loading Settings makes no lookup at all.
+        ok, why = comfyui_ready(cfg, probe=cfg.active == "comfyui")
         return {"id": source, "available": ok, "detail": why, "local": True,
                 "destination": _host(cfg.comfyui_url)}
     ok = bool(openai_key()) and valid_openai_base(cfg.openai_base_url)

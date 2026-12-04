@@ -74,22 +74,32 @@ def resolve_trusted_endpoint(url: str) -> ResolvedEndpoint:
 # sub-path; requests that do name a sub-path must pick from this allowlist
 # so a misconfigured caller cannot route an arbitrary path at a trusted
 # origin. Add new entries only with a documented, well-known inference route.
-_ALLOWED_SUBPATHS: frozenset[str] = frozenset({"tts", "prompt", "view", "interrupt"})
-# ComfyUI's job status route carries the job id (a UUID the server returned).
-_ALLOWED_SUBPATH_PATTERNS = (re.compile(r"^history/[0-9a-f-]{36}$"),)
+_ALLOWED_SUBPATHS: frozenset[str] = frozenset({"tts"})
+# Each caller names the route set it needs, so one caller's routes never open
+# paths for another: remote TTS keeps only ``/tts``; the user's local ComfyUI
+# (image sources) gets its job routes. The status route carries the job id (a
+# UUID the server returned).
+_ROUTE_SETS: dict[str, tuple[frozenset[str], tuple[re.Pattern[str], ...]]] = {
+    "tts": (_ALLOWED_SUBPATHS, ()),
+    "comfyui": (
+        frozenset({"prompt", "view", "interrupt"}),
+        (re.compile(r"^history/[0-9a-f-]{36}$"),),
+    ),
+}
 
 
-def _endpoint_path(requested_path: str) -> str:
-    """Validate ``requested_path`` against the trusted sub-path allowlist.
+def _endpoint_path(requested_path: str, routes: str = "tts") -> str:
+    """Validate ``requested_path`` against the caller's sub-path allowlist.
 
     Returns the URL-encoded path to send. The empty string and ``/`` map to
-    the origin itself; anything else must be in ``_ALLOWED_SUBPATHS``.
+    the origin itself; anything else must be in the ``routes`` set.
     """
     if requested_path in {"", "/"}:
         return "/"
-    if requested_path in _ALLOWED_SUBPATHS or any(
-        pattern.match(requested_path) for pattern in _ALLOWED_SUBPATH_PATTERNS
-    ):
+    if routes not in _ROUTE_SETS:
+        raise UnsafeEndpoint("unknown route set")
+    names, patterns = _ROUTE_SETS[routes]
+    if requested_path in names or any(pattern.match(requested_path) for pattern in patterns):
         return f"/{requested_path}"
     raise UnsafeEndpoint("endpoint path is not on the trusted sub-path allowlist")
 
@@ -127,12 +137,14 @@ def open_trusted_endpoint(
     body: bytes | None = None,
     content_type: str | None = None,
     allowed_statuses: Collection[int] = frozenset(),
+    routes: str = "tts",
 ) -> http.client.HTTPResponse:
     """Open one request without redirects, pinned to the validated DNS answer.
 
     ``path`` defaults to ``""`` (the origin itself) and is restricted to a
-    small allowlist of known inference routes (``/tts``, and ComfyUI's
-    ``/prompt``, ``/history/<id>``, ``/view`` and ``/interrupt``); anything else
+    small allowlist of known inference routes for the caller's ``routes`` set
+    (``"tts"``: ``/tts`` only; ``"comfyui"``: ``/prompt``, ``/history/<id>``,
+    ``/view`` and ``/interrupt``); anything else
     is rejected so a misconfigured caller cannot route an arbitrary path at
     a trusted origin.
 
@@ -148,7 +160,7 @@ def open_trusted_endpoint(
     endpoint = resolve_trusted_endpoint(base_url)
     conn_cls = _PinnedHTTPSConnection if endpoint.scheme == "https" else _PinnedHTTPConnection
     conn = conn_cls(endpoint, timeout)
-    target = _endpoint_path(path)
+    target = _endpoint_path(path, routes)
     if query:
         target += f"?{query}"
     if body is not None and content_type is None:

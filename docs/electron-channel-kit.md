@@ -69,13 +69,13 @@ Shorts top 0.08, bottom 0.18, right 0.13; YouTube bottom 0.10. A Kit format's
 ## Image sources
 
 Settings → Image sources is **Off** by default; with Off nothing is probed,
-started or contacted, and every other feature works.
+started or contacted (not even a DNS lookup of the ComfyUI address), and every other feature works.
 
 | Source | Where the prompt and references go | How it runs |
 |---|---|---|
-| Codex CLI | OpenAI, through the account signed in to the user's Codex CLI | `codex exec --skip-git-repo-check -s workspace-write --ephemeral -C <fresh temp folder> - [-i refs…]`, prompt on stdin; Codex's image tool saves under `$CODEX_HOME/generated_images/<thread id>/` (the thread id comes from the run's own output), and an image written to the work folder is also accepted |
-| Antigravity CLI (`agy`) | Google, through the account signed in to the user's `agy` | `agy --mode accept-edits --input-format stream-json --output-format stream-json -p=` in a fresh temp folder; the `conversation_id` from its output picks `~/.gemini/antigravity-cli/brain/<id>/`, which is polled for up to 5 minutes because the first run can exit before the image is written |
-| ComfyUI | The user's ComfyUI at `127.0.0.1:8188` (loopback, or a network in `OMNIVOICE_TRUSTED_NETWORKS`) | An API-format workflow with `{{prompt}}` (and optionally `{{seed}}`) placeholders |
+| Codex CLI | OpenAI, through the account signed in to the user's Codex CLI | `codex exec --skip-git-repo-check -s read-only --ephemeral -C <fresh temp folder> - [-i refs…]`, prompt on stdin; Codex's image tool saves under `$CODEX_HOME/generated_images/<thread id>/` (only the thread id printed by this run is used, so another Codex session's image is never taken) |
+| Antigravity CLI (`agy`) | Google, through the account signed in to the user's `agy` | `agy --mode plan --sandbox --input-format stream-json --output-format stream-json -p=` in a fresh temp folder (no file edits, restricted terminal); the `conversation_id` from its output picks `~/.gemini/antigravity-cli/brain/<id>/` (its `.system_generated` logs are ignored), which is polled for up to 5 minutes because the first run can exit before the image is written |
+| ComfyUI | The user's ComfyUI at `127.0.0.1:8188` (loopback, or a network in `OMNIVOICE_TRUSTED_NETWORKS`), reached only on its `/prompt`, `/history/<id>`, `/view` and `/interrupt` routes | An API-format workflow with `{{prompt}}` (and optionally `{{seed}}`) placeholders |
 | OpenAI-style API | The base URL the user enters (HTTPS, or HTTP on loopback), with the user's key | `/images/generations`, or `/images/edits` with references; the key is stored encrypted and never returned |
 
 The CLIs are found on `PATH` without a shell: a Windows npm shim is read and its
