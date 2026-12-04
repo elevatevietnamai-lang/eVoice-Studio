@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import {
@@ -43,6 +43,7 @@ import {
   LicenceAcceptanceFooter,
   ModelLicenceGate,
   modelRepoName,
+  useModelDisplayName,
   type AcceptableModel,
 } from './model-licence-acceptance';
 
@@ -210,10 +211,45 @@ describe('model licence acceptance', () => {
     expect(onRevoked).toHaveBeenCalledOnce();
   });
 
-  it('names models without their publisher, preferring the catalogue label', () => {
+  it('names models without their publisher, preferring the catalogue label', async () => {
     expect(modelRepoName('k2-fsa/OmniVoice')).toBe('OmniVoice');
     expect(modelRepoName('eustlb/higgs-audio-v2-tokenizer')).toBe('higgs-audio-v2-tokenizer');
     expect(modelRepoName('solo')).toBe('solo');
+    const client = new QueryClient();
+    const catalogue = vi.fn(async () => ({
+      models: [{ repo_id: 'k2-fsa/OmniVoice', label: 'OmniVoice (k2)' }],
+    }));
+    let names: string[] = [];
+    function Catalogue() {
+      useQuery({ queryKey: ['model-catalogue'], queryFn: catalogue });
+      return null;
+    }
+    function Names() {
+      const name = useModelDisplayName();
+      names = ['k2-fsa/OmniVoice', 'a/b'].map(name);
+      return null;
+    }
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Catalogue />
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() => expect(catalogue).toHaveBeenCalledOnce());
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Catalogue />
+          <Names />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(names).toEqual(['OmniVoice (k2)', 'b']);
+    // Reading names must not stop the catalogue's own observer from refetching.
+    await act(async () => client.invalidateQueries({ queryKey: ['model-catalogue'] }));
+    expect(catalogue).toHaveBeenCalledTimes(2);
+    expect(client.getQueryState(['model-catalogue'])?.status).toBe('success');
   });
 
   it('shows the full licence of every blocked model when another page reports it', async () => {

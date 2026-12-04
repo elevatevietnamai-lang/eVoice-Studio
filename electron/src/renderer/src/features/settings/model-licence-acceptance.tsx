@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { CircleCheckIcon } from 'lucide-react';
 import { Reveal } from '@/components/motion';
 import { useTranslation } from 'react-i18next';
-import { skipToken, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -73,15 +73,16 @@ export function modelRepoName(repoId: string) {
 
 /**
  * Display names for repo ids: the model catalogue's label when it is already
- * cached (this never fetches it), otherwise the repo name without its publisher.
+ * cached, otherwise the repo name without its publisher. It reads the cache
+ * without observing the query, so it never fetches the catalogue or changes
+ * how the catalogue's own observers refetch it.
  */
 export function useModelDisplayName() {
-  const { data } = useQuery<ModelCatalogueResponse>({
-    queryKey: ['model-catalogue'],
-    queryFn: skipToken,
-  });
+  const client = useQueryClient();
   return (repoId: string) =>
-    data?.models.find((model) => model.repo_id === repoId)?.label || modelRepoName(repoId);
+    client
+      .getQueryData<ModelCatalogueResponse>(['model-catalogue'])
+      ?.models.find((model) => model.repo_id === repoId)?.label || modelRepoName(repoId);
 }
 
 async function refreshLicenceQueries(client: ReturnType<typeof useQueryClient>, repoIds: string[]) {
