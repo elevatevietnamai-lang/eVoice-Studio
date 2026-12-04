@@ -249,7 +249,7 @@ describe('versioned model notices', () => {
     await vi.waitFor(() => expect(text()).toContain('Accepted Oct 10, 2026'));
     expect(text()).toContain('v2:cccccc…cccc');
     expect(text()).toContain(en.modelLicense.history);
-    expect(button(en.modelLicense.revoke)).toBeDefined();
+    expect(button(en.modelLicense.revokeShort)).toBeDefined();
   });
 
   it.each([
@@ -434,7 +434,7 @@ describe('engine companion licences', () => {
       ),
     );
     await open();
-    await vi.waitFor(() => expect(text()).toContain('2. test/tokenizer'));
+    await vi.waitFor(() => expect(text()).toContain('2. tokenizertest/tokenizer'));
     const boxes = Array.from(
       document.querySelectorAll('[role="dialog"] input[type="checkbox"]'),
     ) as HTMLInputElement[];

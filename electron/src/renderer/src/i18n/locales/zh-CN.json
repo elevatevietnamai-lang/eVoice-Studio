@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "我已阅读 {{model}} 的许可，并确认我拥有其要求的、适用于我的用途的权利。",
     "acceptAll": "接受 {{count}} 项许可",
     "revokeFor": "撤回对 {{model}} 的接受",
+    "acceptedBadge": "已接受",
+    "revokeShort": "撤回",
+    "gateAcceptedIntro": "你已接受下方每个模型的许可证。撤回接受后，该模型将被禁用，直到你再次接受。",
     "gateIntro": "使用下列每个模型之前，请先接受其许可。请逐一查看，然后勾选对应的复选框。",
     "retryHint": "已接受许可。如有等待中的操作，请重新开始。",
     "detailsFailed": "无法加载许可详情。请关闭此对话框后重试。"

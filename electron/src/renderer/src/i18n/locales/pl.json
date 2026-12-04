@@ -3662,6 +3662,9 @@
     "acceptCheckbox": "Przeczytałem(-am) licencję {{model}} i potwierdzam, że mam prawa, których wymaga ona dla mojego zastosowania.",
     "acceptAll": "Zaakceptuj licencje ({{count}})",
     "revokeFor": "Wycofaj akceptację dla {{model}}",
+    "acceptedBadge": "Zaakceptowano",
+    "revokeShort": "Wycofaj",
+    "gateAcceptedIntro": "Zaakceptowano licencję każdego modelu poniżej. Wycofanie akceptacji blokuje ten model, dopóki nie zaakceptujesz jej ponownie.",
     "gateIntro": "Zaakceptuj licencję każdego z poniższych modeli, zanim go użyjesz. Przejrzyj każdą z nich, a następnie zaznacz jej pole.",
     "retryHint": "Licencje zaakceptowane. Jeśli coś na nie czekało, uruchom to ponownie.",
     "detailsFailed": "Nie udało się wczytać szczegółów licencji. Zamknij to okno i spróbuj ponownie."
