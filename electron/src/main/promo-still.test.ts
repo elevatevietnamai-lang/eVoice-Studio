@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  LIMITS,
   parseStillInput,
   renderStill,
   STILL_TEMPLATES,
@@ -76,4 +78,20 @@ describe('still images', () => {
     expect(calls[0].url).toBe('http://127.0.0.1:1/promo/media');
     expect((calls[0].body.get('file') as File).type).toBe('image/png');
   }, 30_000);
+});
+
+describe('still export form', () => {
+  it('offers the templates and limits main accepts', () => {
+    const source = readFileSync(
+      join(__dirname, '../renderer/src/features/promo/still-export-model.ts'),
+      'utf8',
+    );
+    const templates = /STILL_TEMPLATES = \[([^\]]*)\]/.exec(source)![1].match(/'(\w+)'/g)!;
+    expect(templates.map((name) => name.slice(1, -1)).sort()).toEqual(
+      Object.keys(STILL_TEMPLATES).sort(),
+    );
+    for (const [field, max] of Object.entries(LIMITS)) {
+      expect(source).toContain(`${field}: ${max}`);
+    }
+  });
 });

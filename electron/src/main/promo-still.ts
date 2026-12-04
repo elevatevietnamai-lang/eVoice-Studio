@@ -49,7 +49,7 @@ export class StillInputError extends Error {
 }
 
 const COLOR = /^#[0-9a-f]{6}$/i;
-const LIMITS = { title: 80, subtitle: 140, badge: 24 } as const;
+export const LIMITS = { title: 80, subtitle: 140, badge: 24 } as const;
 
 function text(value: unknown, field: keyof typeof LIMITS): string {
   if (value === undefined) return '';

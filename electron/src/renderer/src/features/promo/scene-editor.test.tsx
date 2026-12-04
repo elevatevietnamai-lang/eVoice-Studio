@@ -282,7 +282,9 @@ describe('SceneEditor', () => {
     expect(screen.queryByText('promo.anim_error_webgl_unavailable')).toBeNull();
     fireEvent.click(screen.getByText('promo.scene_add_shot'));
     await waitFor(() => expect(scenes.render).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText('promo.anim_error_webgl_unavailable')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('promo.anim_error_webgl_unavailable')).toBeTruthy(),
+    );
     const button = (key: string) =>
       (screen.getByText(key).closest('button') as HTMLButtonElement).disabled;
     expect(button('promo.scene_add_shot')).toBe(true);

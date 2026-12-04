@@ -40,7 +40,10 @@ describe('WebGL probe', () => {
     const launched = new Promise<void>((resolve) => (finishLaunch = resolve));
     const launch = vi.fn(async () => {
       await launched;
-      return { close, newPage: async () => ({ evaluate: async () => ({ ok: true, detail: 'x' }) }) };
+      return {
+        close,
+        newPage: async () => ({ evaluate: async () => ({ ok: true, detail: 'x' }) }),
+      };
     });
     const load = async () => ({ puppeteer: { launch }, args: [] as string[] });
     const verdict = await probeWebgl('chrome', 20, load as never);
