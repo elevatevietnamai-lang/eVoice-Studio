@@ -191,7 +191,7 @@ export function AgentPanel({
   return (
     <section
       aria-label={t('editor.agent')}
-      className="absolute right-4 bottom-4 z-20 flex max-h-[min(36rem,calc(100%-2rem))] w-96 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-xl border border-border bg-card p-3 text-sm shadow-xl"
+      className="absolute right-4 bottom-4 z-20 flex max-h-[min(36rem,calc(100%-2rem))] w-96 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-(--card-radius) border border-border bg-card p-3 text-sm shadow-xl"
     >
       <header className="flex items-center gap-2">
         <BotIcon className="size-4" aria-hidden />
@@ -229,40 +229,39 @@ export function AgentPanel({
       ) : provider ? (
         <>
           <p className="text-xs text-muted-foreground">{sends}</p>
-          {entries.length > 0 && (
-            <ol ref={log} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite">
-              {entries.map((entry, index) => (
-                <li
-                  key={index}
-                  className={cn(
-                    'rounded-md px-2 py-1 text-xs',
-                    entry.kind === 'request' && 'self-end bg-primary text-primary-foreground',
-                    entry.kind === 'message' && 'bg-muted',
-                    entry.kind === 'error' && 'text-destructive',
-                    entry.kind === 'call' && 'flex items-center gap-1.5 font-mono',
-                  )}
-                >
-                  {entry.kind === 'call' ? (
-                    <>
-                      {!entry.outcome ? (
-                        <LoaderCircleIcon className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-                      ) : entry.outcome.ok ? (
-                        <CheckIcon className="size-3 shrink-0 text-emerald-600" aria-label={t('editor.agent_call_ok')} />
-                      ) : (
-                        <XIcon className="size-3 shrink-0 text-destructive" aria-label={t('editor.agent_call_failed')} />
-                      )}
-                      <span className="shrink-0">{entry.name}</span>
-                      {entry.outcome && <span className="min-w-0 truncate text-muted-foreground">{summarize(entry.outcome)}</span>}
-                    </>
-                  ) : (
-                    <span className="whitespace-pre-wrap">{entry.text}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
+          {/* Always mounted: empty, the log has no height, so the first entry does not pop it in. */}
+          <ol ref={log} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite">
+            {entries.map((entry, index) => (
+              <li
+                key={index}
+                className={cn(
+                  'rounded-lg px-2 py-1 text-xs',
+                  entry.kind === 'request' && 'self-end bg-primary text-primary-foreground',
+                  entry.kind === 'message' && 'bg-muted',
+                  entry.kind === 'error' && 'text-destructive',
+                  entry.kind === 'call' && 'flex items-center gap-1.5 font-mono',
+                )}
+              >
+                {entry.kind === 'call' ? (
+                  <>
+                    {!entry.outcome ? (
+                      <LoaderCircleIcon className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+                    ) : entry.outcome.ok ? (
+                      <CheckIcon className="size-3 shrink-0 text-emerald-600" aria-label={t('editor.agent_call_ok')} />
+                    ) : (
+                      <XIcon className="size-3 shrink-0 text-destructive" aria-label={t('editor.agent_call_failed')} />
+                    )}
+                    <span className="shrink-0">{entry.name}</span>
+                    {entry.outcome && <span className="min-w-0 truncate text-muted-foreground">{summarize(entry.outcome)}</span>}
+                  </>
+                ) : (
+                  <span className="whitespace-pre-wrap">{entry.text}</span>
+                )}
+              </li>
+            ))}
+          </ol>
           {asking && (
-            <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-md border border-border p-2 text-xs">
+            <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-lg border border-border p-2 text-xs">
               <p className="font-medium">
                 {t(asking.preview.local ? 'editor.agent_image_local' : 'editor.agent_image_remote', {
                   destination: asking.preview.destination,
