@@ -16,6 +16,7 @@ import { apiPath } from '@/lib/api/client';
 import { LOGO_ID } from './scene-model';
 import { STILL_LIMITS, STILL_TEMPLATES, type StillTemplate } from './still-export-model';
 import type { PromoDraft } from './promo-model';
+import { Reveal } from '@/components/motion';
 
 const KNOWN_ERRORS = new Set(['invalid_input', 'local_backend_required']);
 
@@ -195,16 +196,18 @@ export function StillExport({ draft, busy }: { draft: PromoDraft; busy: boolean 
           </a>
         )}
       </div>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
+      <Reveal>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </Reveal>
       {result && (
         <img
           src={apiPath(result.url)}
           alt={t('promo.still_preview_alt')}
-          className="max-h-48 w-auto rounded-md border border-border/60"
+          className="max-h-48 w-auto rounded-lg border border-border/60"
         />
       )}
     </>,
