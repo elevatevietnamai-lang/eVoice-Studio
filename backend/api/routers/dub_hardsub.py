@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import re
+import statistics
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -143,6 +144,13 @@ async def hardsub_frame(job_id: str, t: float = Query(0.0, ge=0.0), width: int =
     return Response(out, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
+def _engine_warning(event: dict, stage: str) -> bytes:
+    """Pass an engine warning (e.g. ``gpu_fallback``) to the UI and the backend log."""
+    code = str(event.get("code") or "engine_warning")
+    logger.warning("hardsub %s: %s (%s)", stage, code, event.get("message", ""))
+    return _sse("warning", {"code": code, "stage": stage, "message": event.get("message", "")})
+
+
 @router.get("/dub/hardsub/ocr-stream/{job_id}", dependencies=[Depends(reject_cross_site_get)])
 async def hardsub_ocr_stream(
     job_id: str,
@@ -176,6 +184,8 @@ async def hardsub_ocr_stream(
                     if event.get("type") == "progress":
                         yield _sse("progress", {"progress": event.get("progress", 0),
                                                 "message": event.get("message", "")})
+                    elif event.get("type") == "warning":
+                        yield _engine_warning(event, "ocr")
                 with open(out, encoding="utf-8") as f:
                     data = json.load(f)
                 os.replace(out, os.path.join(job_dir, CUES_FILE))
@@ -205,6 +215,38 @@ def _join_lines(raw: str) -> str:
             out += " "
         out += line
     return out
+
+
+def _text_line(data: dict) -> dict | None:
+    """Where the read subtitles sit on screen, as fractions of the frame height.
+
+    The median bottom edge and height of each cue's lowest text line: burned
+    translations go there, at that size, instead of the bottom of the region
+    the person scanned, which is usually taller than the text.
+    """
+    try:
+        height = float(data.get("height") or 0)
+    except (TypeError, ValueError):
+        return None
+    if height <= 0:
+        return None
+    bottoms: list[float] = []
+    sizes: list[float] = []
+    for cue in data.get("cues", []):
+        boxes = [b for b in (cue.get("boxes") or [])
+                 if isinstance(b, (list, tuple)) and len(b) == 4]
+        if not boxes:
+            continue
+        low = max(boxes, key=lambda b: float(b[3]))
+        size = float(low[3]) - float(low[1])
+        if size <= 0:
+            continue
+        bottoms.append(float(low[3]) / height)
+        sizes.append(size / height)
+    if not bottoms:
+        return None
+    return {"bottom": round(statistics.median(bottoms), 4),
+            "height": round(statistics.median(sizes), 4)}
 
 
 def _apply_cues(job_id: str, data: dict, top: float, bottom: float) -> list[dict]:
@@ -242,6 +284,11 @@ def _apply_cues(job_id: str, data: dict, top: float, bottom: float) -> list[dict
             job.pop("cast_sources", None)
         hs = dict(job.get("hardsub") or {})
         hs.update(region=[top, bottom], cue_count=len(data.get("cues", [])), ocr_at=time.time())
+        line = _text_line(data)
+        if line:
+            hs["text_line"] = line
+        else:
+            hs.pop("text_line", None)
         job["hardsub"] = hs
         job["source_lang_override"] = job.get("source_lang_override") or "zh"
         dub_pipeline.save_job(job_id, job)
@@ -279,6 +326,8 @@ async def hardsub_clean_stream(job_id: str, method: str = Query("lama", pattern=
                                                 "message": event.get("message", "")})
                     elif kind == "log":
                         yield _sse("log", {"message": event.get("message", "")})
+                    elif kind == "warning":
+                        yield _engine_warning(event, "inpaint")
                 final = os.path.join(job_dir, CLEAN_FILE)
                 os.replace(tmp, final)
                 with dub_pipeline._dub_jobs_lock:

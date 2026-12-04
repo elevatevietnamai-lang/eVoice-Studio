@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Reveal } from '@/components/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BookAIcon, DownloadIcon, PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react';
@@ -200,30 +201,34 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-overview"
         title={t('pronunciation.title')}
-        description={t('pronunciation.help')}
+        help={t('pronunciation.help')}
       >
         <Badge variant="secondary">{rows.length}</Badge>
       </SettingsRow>
-      {(error || entries.isError) && (
-        <div className="p-4">
-          <PipelineFailure
-            fallback={error || describeError(entries.error)}
-            onDismiss={error ? () => setError('') : undefined}
-            action={
-              entries.isError ? (
-                <Button size="sm" variant="ghost" onClick={() => void entries.refetch()}>
-                  {t('common.retry')}
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
-      )}
-      {entries.isPending && (
-        <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
-          {t('common.loading')}
-        </p>
-      )}
+      <Reveal>
+        {(error || entries.isError) && (
+          <div className="p-4">
+            <PipelineFailure
+              fallback={error || describeError(entries.error)}
+              onDismiss={error ? () => setError('') : undefined}
+              action={
+                entries.isError ? (
+                  <Button size="sm" variant="ghost" onClick={() => void entries.refetch()}>
+                    {t('common.retry')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
+      </Reveal>
+      <Reveal>
+        {entries.isPending && (
+          <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
+            {t('common.loading')}
+          </p>
+        )}
+      </Reveal>
       {!entries.isPending && rows.length === 0 && (
         <p className="px-4 py-3 text-sm text-muted-foreground">{t('pronunciation.empty')}</p>
       )}
@@ -260,14 +265,15 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-add"
         title={t('pronunciation.add')}
-        description={t('pronunciation.lang_label')}
+        help={t('pronunciation.lang_label')}
+        layout="stacked"
       >
         <Input
           value={term}
           disabled={busy}
           placeholder={t('pronunciation.term_placeholder')}
           aria-label={t('pronunciation.term')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setTerm(event.target.value)}
         />
         <Input
@@ -275,7 +281,7 @@ export function PronunciationSettings() {
           disabled={busy}
           placeholder={t('pronunciation.replacement_placeholder')}
           aria-label={t('pronunciation.replacement')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setReplacement(event.target.value)}
         />
         <Select
@@ -302,7 +308,7 @@ export function PronunciationSettings() {
           disabled={busy}
           placeholder={t('pronunciation.lang_placeholder')}
           aria-label={t('pronunciation.lang_label')}
-          className="w-40"
+          className="min-w-40 flex-[1_1_14rem]"
           onChange={(event) => setLanguage(event.target.value)}
           onKeyDown={(event) => {
             if (isImeComposing(event)) return;
@@ -320,6 +326,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-test"
         title={t('pronunciation.test_label')}
+        layout="stacked"
         description={globalPreviewHidesScoped ? t('pronunciation.test_global_hint') : undefined}
       >
         <Select
@@ -362,18 +369,20 @@ export function PronunciationSettings() {
           )}
         </p>
       )}
-      {testError && (
-        <div className="p-4">
-          <PipelineFailure
-            fallback={t('pronunciation.test_error') + ' ' + testError}
-            onDismiss={() => setTestError('')}
-          />
-        </div>
-      )}
+      <Reveal>
+        {testError && (
+          <div className="p-4">
+            <PipelineFailure
+              fallback={t('pronunciation.test_error') + ' ' + testError}
+              onDismiss={() => setTestError('')}
+            />
+          </div>
+        )}
+      </Reveal>
       <SettingsRow
         id="pronunciation-backup"
         title={t('pronunciation.backup_title')}
-        description={t('pronunciation.backup_hint')}
+        help={t('pronunciation.backup_hint')}
       >
         <Button variant="outline" disabled={busy} onClick={() => void exportEntries()}>
           <DownloadIcon />
@@ -396,31 +405,35 @@ export function PronunciationSettings() {
           }}
         />
       </SettingsRow>
-      {pendingImport && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
-          <p className="min-w-0 flex-1">
-            {t('pronunciation.import_replace_prompt', { count: rows.length })}
+      <Reveal>
+        {pendingImport && (
+          <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+            <p className="min-w-0 flex-1">
+              {t('pronunciation.import_replace_prompt', { count: rows.length })}
+            </p>
+            <Button disabled={busy} onClick={() => void importEntries(pendingImport, true)}>
+              {t('common.yes')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => void importEntries(pendingImport, false)}
+            >
+              {t('common.no')}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setPendingImport(null)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        )}
+      </Reveal>
+      <Reveal>
+        {notice && (
+          <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
+            {notice}
           </p>
-          <Button disabled={busy} onClick={() => void importEntries(pendingImport, true)}>
-            {t('common.yes')}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => void importEntries(pendingImport, false)}
-          >
-            {t('common.no')}
-          </Button>
-          <Button variant="ghost" disabled={busy} onClick={() => setPendingImport(null)}>
-            {t('common.cancel')}
-          </Button>
-        </div>
-      )}
-      {notice && (
-        <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
-          {notice}
-        </p>
-      )}
+        )}
+      </Reveal>
     </SettingsSection>
   );
 }

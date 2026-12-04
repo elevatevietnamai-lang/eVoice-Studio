@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { readLastSettingsRoute } from '@/lib/settings-route';
+import { parseProjectsSearch } from '@/features/projects/projects-search';
 
 const HomePage = lazyRouteComponent(() => import('@/features/home/home-page'), 'HomePage');
 
@@ -26,6 +27,10 @@ const AudiobookPage = lazyRouteComponent(
   'AudiobookPage',
 );
 const PromoPage = lazyRouteComponent(() => import('@/features/promo/promo-page'), 'PromoPage');
+const VideoEditorPage = lazyRouteComponent(
+  () => import('@/features/video-editor/editor-page'),
+  'VideoEditorPage',
+);
 const ProjectsPage = lazyRouteComponent(
   () => import('@/features/projects/projects-page'),
   'ProjectsPage',
@@ -183,6 +188,7 @@ export const pronunciationRoute = createRoute({
 export const projectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects',
+  validateSearch: parseProjectsSearch,
   component: ProjectsPage,
 });
 export const storiesRoute = createRoute({
@@ -194,6 +200,11 @@ export const promoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/promo',
   component: PromoPage,
+});
+export const videoEditorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/editor',
+  component: VideoEditorPage,
 });
 export const audiobookRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -294,6 +305,7 @@ export const routeTree = rootRoute.addChildren([
   storiesRoute,
   audiobookRoute,
   promoRoute,
+  videoEditorRoute,
   projectsRoute,
   indexRoute,
   cloneRoute,

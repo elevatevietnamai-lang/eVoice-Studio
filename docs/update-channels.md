@@ -5,6 +5,38 @@ VoiceStudio's desktop app follows **Stable** releases unless you opt in to
 update about 10 seconds after launch and every six hours while it stays open;
 **Settings → Updates** also has a manual check. The app never downloads an
 update until you ask, and an available update is only offered, never forced.
+On Windows, **Install & Restart** installs the downloaded version silently into
+the same folder and reopens the app; no Setup window asks for clicks. Copies on
+0.5.7-beta.5 or older still show that window once, for the update that brings
+this change.
+
+Updates come from the GitHub releases of the repository named by
+`"updateRepository"` in `config/app.json`. The eVoice Studio build sets it to
+`elevatevietnamai-lang/eVoice-Studio`, so it never offers upstream VoiceStudio
+installers. A build can also ship with update checks off
+(`"applicationUpdates": false`): it never contacts a release feed, and
+**Settings → Updates** says checks are off and to get new versions from the
+download site.
+
+When no channel has been chosen yet, a beta build (`X.Y.Z-beta.N`) follows
+**Beta** and any other build follows **Stable**. A project whose releases are
+all prereleases has no `latest` release, so Stable would find nothing.
+
+### Publishing a Windows build by hand
+
+A release can update installed copies only if it carries the update manifest
+and blockmap next to the installer. After `bun run dist` at the release
+version (a `-beta.N` version writes `electron-beta-win32-x64.yml`, any other
+writes `electron-stable-win32-x64.yml`), create the GitHub release, then run:
+
+```bash
+python scripts/publish_windows_update_assets.py --tag vX.Y.Z-beta.N
+```
+
+It checks that the manifest matches the tag and the installer's SHA-512, and
+that the `.blockmap` exists. It then uploads all three to the
+`updateRepository` and confirms GitHub lists them. Add `--dry-run` to check
+without uploading.
 
 | Build | Where it comes from | Who it's for |
 |-------|--------------------|--------------|
@@ -36,7 +68,7 @@ There is no separate preview desktop feed. To try changes between betas:
 
 Downloads show transferred size, total size, speed, percentage and ETA, and
 can continue while synthesis, transcription or dubbing work runs. VoiceStudio
-only enables **Restart to update** after the package has downloaded and passed
+only enables **Install & Restart** after the package has downloaded and passed
 the updater's checksum verification, and blocks that restart until active work
 has finished and current drafts are flushed.
 

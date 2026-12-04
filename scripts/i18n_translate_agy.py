@@ -124,7 +124,7 @@ def validate(src: dict[str, str], out: dict) -> tuple[dict[str, str], dict[str, 
             bad[key] = "missing or empty"
         elif placeholders(value) != placeholders(source):
             bad[key] = "placeholders changed"
-        elif re.search(r"```|^\s*\{|</?[a-z]+>", value) and not re.search(r"</?[a-z]+>", source):
+        elif re.search(r"```|^\s*\{(?!\{)|</?[a-z]+>", value) and not re.search(r"</?[a-z]+>", source):
             bad[key] = "markup leaked in"
         elif ("\n" in source) != ("\n" in value):
             bad[key] = "line breaks changed"
@@ -146,7 +146,9 @@ def translate_prompt(code: str, batch: dict[str, str]) -> str:
         f"You are a professional software localizer. Translate these UI strings of a desktop voice-dubbing "
         f"app from English to {LANGUAGES[code]}.\n"
         f"Rules: keep every {{{{placeholder}}}} exactly as written; keep \\n line breaks; be concise (buttons and "
-        f"table headers are narrow); use the natural, standard term a native user expects; the key name shows "
+        f"table headers are narrow); use the natural, standard term a native user expects and plain everyday "
+        f"wording a non-expert understands; keep established technical terms (model and engine names, seed, "
+        f"LoRA, BPM, CFG, ASR, TTS, GPU/CPU, codec and format names) as they are; the key name shows "
         f"the context (keys ending _one/_other/_few/_many are plural forms of the same sentence).\n"
         f"{GLOSSARY}\n"
         f"Return ONLY a JSON object mapping each key to its translation, same keys, no commentary.\n\n"

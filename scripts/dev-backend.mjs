@@ -22,7 +22,7 @@
 // ──────────────────────────────────────────────────────────────────────────
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, watch } from "node:fs";
+import { existsSync, readFileSync, statSync, watch } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -94,6 +94,27 @@ export function isBackendSourceChange(filename) {
   return typeof filename === "string" && filename.toLowerCase().endsWith(".py");
 }
 
+/**
+ * Whether a watcher `change` event means the file's content is newer than the
+ * running backend. On Windows, `fs.watch` also reports a "change" when a file
+ * is only READ: libuv asks NTFS for last-access updates, which Windows keeps
+ * on by default. Every lazy `import` in the backend (the first transcription
+ * imports the ASR stack) then looked like an edit, the wrapper reloaded the
+ * backend, and the task in flight died. Attribute, ACL, antivirus and indexer
+ * touches fire the same event. A file written before the current backend
+ * started is already loaded (or will be, fresh, on import), so only a newer
+ * mtime is an edit; a file that cannot be stat-ed was deleted or moved, which
+ * still reloads. An overwrite that keeps an older mtime (a copy that preserves
+ * timestamps) is not seen; save the file again to reload.
+ */
+export function changedSinceStart(filename, startedAt, statFile = statSync) {
+  try {
+    return statFile(path.join("backend", filename)).mtimeMs > startedAt;
+  } catch {
+    return true;
+  }
+}
+
 /** Mirror backend/core/config.py::get_app_data_dir() so the banner reads the
  *  same omnivoice.log the backend writes. Pure — testable with fake inputs. */
 export function resolveDataDir(env = process.env, platform = process.platform, home = homedir()) {
@@ -163,7 +184,10 @@ export function uvRunArgs(env = process.env) {
 export function createBackendSupervisor({
   spawnBackend = () => spawn("uv", uvRunArgs(), { stdio: "inherit" }),
   watchBackend = (onChange) =>
-    watch("backend", { recursive: true }, (_event, filename) => onChange(filename?.toString())),
+    watch("backend", { recursive: true }, (event, filename) =>
+      onChange(filename?.toString(), event),
+    ),
+  statFile = statSync,
   killBackend = (proc, sig) => killProcessTree(proc, sig),
   schedule = setTimeout,
   cancelSchedule = clearTimeout,
@@ -182,6 +206,8 @@ export function createBackendSupervisor({
   // as "the reload we asked for" instead of "it crashed mid-reload".
   let reloadKillForced = false;
   let watcher = null;
+  // Wall-clock time the current backend was spawned; mtimes are compared to it.
+  let startedAt = -Infinity;
   let crashTimes = [];
   let requestedExitCode = null;
 
@@ -217,8 +243,10 @@ export function createBackendSupervisor({
     }
   }
 
-  function requestReload(filename) {
+  function requestReload(filename, event = "change") {
     if (interrupted || reloadRequested || !isBackendSourceChange(filename)) return;
+    // Filter before scheduling so a read cannot cancel or extend a real reload.
+    if (event === "change" && !changedSinceStart(filename, startedAt, statFile)) return;
     if (reloadTimer !== null) cancelSchedule(reloadTimer);
     reloadTimer = schedule(() => {
       reloadTimer = null;
@@ -252,6 +280,7 @@ export function createBackendSupervisor({
     }
 
     let current;
+    startedAt = now();
     try {
       current = spawnBackend();
     } catch (err) {

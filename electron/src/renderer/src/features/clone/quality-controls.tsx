@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent } from 'react';
+import { HelpHint } from '@/components/help-hint';
 import { AudioWaveformIcon, CheckIcon, ChevronDownIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
@@ -9,6 +10,7 @@ import { useEngines } from '@/hooks/use-engines';
 import { effectiveSamplingSteps, samplingStepRange } from '@/lib/audio/quality';
 import { resetAudioQuality, setCloneSetting, useCloneSettings } from '@/lib/store/clone-settings';
 import { cn } from '@/lib/utils';
+import { segmentedFrameClass } from '@/components/segmented';
 
 const precisions = [16, 24, 32] as const;
 
@@ -81,9 +83,12 @@ export function QualityControls({
         className="w-[min(360px,calc(100vw-32px))] p-0"
       >
         <header className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2">
-          <h3 id={id} className="text-sm font-semibold">
-            {t('cloneQuality.title')}
-          </h3>
+          <span className="flex min-w-0 items-center gap-1">
+            <h3 id={id} className="text-sm font-semibold">
+              {t('cloneQuality.title')}
+            </h3>
+            <HelpHint label={t('cloneQuality.title')}>{t(`cloneQuality.hint${bits}`)}</HelpHint>
+          </span>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-muted-foreground">{t('cloneQuality.nextTake')}</span>
             <Button
@@ -106,7 +111,7 @@ export function QualityControls({
             aria-describedby={`${id}-size`}
             aria-disabled={disabled || undefined}
             onKeyDown={onPresetKey}
-            className="grid grid-cols-3 gap-1 rounded-lg bg-muted/40 p-1 ring-1 ring-border/50"
+            className={cn(segmentedFrameClass, 'grid grid-cols-3')}
           >
             {precisions.map((value, index) => {
               const selected = value === bits;
@@ -123,7 +128,7 @@ export function QualityControls({
                   disabled={disabled}
                   onClick={() => choose(index)}
                   className={cn(
-                    'relative flex min-w-0 flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left outline-none transition-[background-color,box-shadow,color] duration-150 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
+                    'relative flex min-w-0 flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left outline-none transition-[background-color,box-shadow,color] focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60',
                     selected
                       ? 'bg-background text-foreground shadow-sm ring-1 ring-border'
                       : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
@@ -131,17 +136,18 @@ export function QualityControls({
                 >
                   <span className="flex w-full items-center justify-between gap-1 text-xs font-medium">
                     <span className="truncate">{t(`cloneQuality.preset${value}`)}</span>
-                    {selected && <CheckIcon aria-hidden="true" className="size-3 shrink-0 text-primary" />}
+                    {selected && (
+                      <CheckIcon aria-hidden="true" className="size-3 shrink-0 text-primary" />
+                    )}
                   </span>
-                  <span className="truncate font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span className="truncate font-mono text-[11px] tabular-nums text-muted-foreground">
                     {t(`cloneQuality.bits${value}`)}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 px-1 text-xs text-muted-foreground">{t(`cloneQuality.hint${bits}`)}</p>
-          <p id={`${id}-size`} className="mt-0.5 px-1 text-[11px] text-muted-foreground tabular-nums">
+          <p id={`${id}-size`} className="mt-2 px-1 text-[11px] text-muted-foreground tabular-nums">
             {estimatedSize
               ? t('cloneQuality.size', { size: estimatedSize })
               : t('cloneQuality.sizeUnknown')}
@@ -152,16 +158,18 @@ export function QualityControls({
           {stepRange && (
             <div className="space-y-2">
               <div className="flex justify-between gap-2 text-xs">
-                <span id={`${id}-steps`} className="font-medium">
-                  {t('cloneQuality.effort')}
+                <span className="flex min-w-0 items-center gap-1">
+                  <span id={`${id}-steps`} className="font-medium">
+                    {t('cloneQuality.effort')}
+                  </span>
+                  <HelpHint label={t('cloneQuality.effort')}>
+                    {t('cloneQuality.effortHint')}
+                  </HelpHint>
                 </span>
                 <output className="text-primary tabular-nums">{steps}</output>
               </div>
               <Slider
-                thumbProps={{
-                  'aria-labelledby': `${id}-steps`,
-                  'aria-describedby': `${id}-effort`,
-                }}
+                thumbProps={{ 'aria-labelledby': `${id}-steps` }}
                 min={stepRange[0]}
                 max={stepRange[1]}
                 step={1}
@@ -171,20 +179,19 @@ export function QualityControls({
                   setCloneSetting('steps', Array.isArray(value) ? value[0] : value)
                 }
               />
-              <p id={`${id}-effort`} className="text-[11px] text-muted-foreground">
-                {t('cloneQuality.effortHint')}
-              </p>
             </div>
           )}
-          <div className="flex items-start justify-between gap-3 text-xs">
-            <span>
-              <span className="font-medium">{t('cloneQuality.mastering')}</span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span className="flex min-w-0 items-center gap-1">
+              <label htmlFor={`${id}-mastering`} className="block font-medium">
+                {t('cloneQuality.mastering')}
+              </label>
+              <HelpHint label={t('cloneQuality.mastering')}>
                 {t('cloneQuality.masteringHint')}
-              </span>
+              </HelpHint>
             </span>
             <Switch
-              aria-label={t('cloneQuality.mastering')}
+              id={`${id}-mastering`}
               checked={mastering}
               disabled={disabled}
               onCheckedChange={(checked) =>

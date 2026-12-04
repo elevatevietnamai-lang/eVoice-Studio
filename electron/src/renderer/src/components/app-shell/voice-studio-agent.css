@@ -35,7 +35,13 @@
   margin-left: auto;
   border: 1px solid var(--border);
   border-radius: var(--control-radius);
-  padding: 2px;
+  /* 1 px border + 1 px inset around 24 px (xs) buttons: the frame is 28 px, the height of the
+     sm buttons beside it. */
+  padding: 1px;
+}
+.agent-workspace-modes > * {
+  /* Concentric with the 8 px frame, 2 px in. */
+  border-radius: calc(var(--control-radius) - 2px);
 }
 .agent-workspace-details {
   flex-shrink: 0;
@@ -107,18 +113,18 @@
   margin-bottom: 14px;
   padding: 12px 15px;
   border: 1px solid var(--border);
-  border-radius: var(--card-radius) var(--card-radius) var(--card-radius) 4px;
+  /* A message is a card: every corner takes the card radius, like every other card. */
+  border-radius: var(--card-radius);
   background: var(--card);
 }
 .agent-workspace-message.is-user {
   margin-left: auto;
-  border-radius: var(--card-radius) var(--card-radius) 4px var(--card-radius);
   background: color-mix(in srgb, var(--primary) 9%, var(--card));
   border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
 }
 .agent-workspace-speaker {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted-foreground);
   margin-bottom: 5px;
@@ -132,7 +138,7 @@
 .agent-workspace-result {
   display: block;
   margin-top: 7px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted-foreground);
 }
 .agent-workspace-composer {
@@ -147,9 +153,13 @@
   border: 1px solid var(--border);
   background: var(--background);
   border-radius: var(--card-radius);
+  transition:
+    border-color var(--motion-hover) var(--ease-standard),
+    box-shadow var(--motion-hover) var(--ease-standard);
 }
 .agent-workspace-input:focus-within {
   border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
 }
 .agent-workspace-input textarea {
   flex: 1;
@@ -163,9 +173,17 @@
   line-height: 1.6;
   background: transparent;
 }
-.agent-workspace-hint {
+.agent-workspace-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 5px;
-  font-size: 10px;
+  min-width: 0;
+}
+.agent-workspace-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
   color: var(--muted-foreground);
 }
 @container (max-width: 600px) {

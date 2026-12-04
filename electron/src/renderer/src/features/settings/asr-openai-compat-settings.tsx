@@ -1,4 +1,5 @@
 import { CheckCircle2Icon, LoaderCircleIcon, MicIcon, PlugIcon } from 'lucide-react';
+import { Reveal } from '@/components/motion';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -126,22 +127,24 @@ export function AsrOpenAiCompatSettings() {
       <SettingsRow
         id="asr-openai-compat-overview"
         title={t('settings.asr_compat_desc')}
-        description={t('settings.asr_compat_url_hint')}
+        help={t('settings.asr_compat_url_hint')}
       >
         {config.isPending && (
           <LoaderCircleIcon className="size-4 animate-spin text-muted-foreground" />
         )}
       </SettingsRow>
 
-      {(config.isError || error) && (
-        <div className="p-4">
-          <SettingsActionError
-            title={t('modelSettings.failed')}
-            detail={error || describeError(config.error)}
-            onDismiss={error ? () => setError('') : undefined}
-          />
-        </div>
-      )}
+      <Reveal>
+        {(config.isError || error) && (
+          <div className="p-4">
+            <SettingsActionError
+              title={t('modelSettings.failed')}
+              detail={error || describeError(config.error)}
+              onDismiss={error ? () => setError('') : undefined}
+            />
+          </div>
+        )}
+      </Reveal>
 
       <SettingsRow id="asr-openai-compat-url" title={t('settings.llmp_base_url')}>
         <Input
@@ -195,7 +198,7 @@ export function AsrOpenAiCompatSettings() {
       <SettingsRow
         id="asr-openai-compat-test"
         title={t('settings.llmp_test')}
-        description={t('settings.asr_compat_test_hint')}
+        help={t('settings.asr_compat_test_hint')}
       >
         <Button
           variant="outline"

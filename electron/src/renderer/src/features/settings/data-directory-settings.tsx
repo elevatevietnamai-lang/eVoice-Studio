@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Reveal } from '@/components/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowRightIcon, DatabaseIcon, FolderOpenIcon, LoaderCircleIcon } from 'lucide-react';
@@ -81,7 +82,7 @@ export function DataDirectorySettings() {
         <SettingsRow
           id="data-directory"
           title={t('settings.data_directory')}
-          description={t('settings.data_directory_desc')}
+          help={t('settings.data_directory_desc')}
         >
           <DataDirectoryPath />
           {bridge && (
@@ -102,31 +103,35 @@ export function DataDirectorySettings() {
             <DialogTitle>{t('settings.data_move_title')}</DialogTitle>
             <DialogDescription>{t('settings.data_move_desc')}</DialogDescription>
           </DialogHeader>
-          {selection && (
-            <div className="space-y-3 rounded-(--card-radius) border border-border/60 bg-muted/25 p-3.5">
-              <div className="grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
-                <code className="truncate text-xs text-muted-foreground" title={selection.source}>
-                  {selection.source}
-                </code>
-                <ArrowRightIcon className="size-4 text-muted-foreground" />
-                <code className="truncate text-xs" title={selection.target}>
-                  {selection.target}
-                </code>
+          <Reveal>
+            {selection && (
+              <div className="space-y-3 rounded-(--card-radius) border border-border/60 bg-muted/25 p-3.5">
+                <div className="grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <code className="truncate text-xs text-muted-foreground" title={selection.source}>
+                    {selection.source}
+                  </code>
+                  <ArrowRightIcon className="size-4 text-muted-foreground" />
+                  <code className="truncate text-xs" title={selection.target}>
+                    {selection.target}
+                  </code>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t('settings.data_move_summary', {
+                    size: fmtBytes(selection.size_bytes),
+                    count: selection.file_count,
+                  })}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t('settings.data_move_summary', {
-                  size: fmtBytes(selection.size_bytes),
-                  count: selection.file_count,
-                })}
-              </p>
-            </div>
-          )}
-          {busy && stage && (
-            <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <LoaderCircleIcon className="size-4 animate-spin" />
-              {t(`settings.data_move_stage_${stage}`)}
-            </div>
-          )}
+            )}
+          </Reveal>
+          <Reveal>
+            {busy && stage && (
+              <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <LoaderCircleIcon className="size-4 animate-spin" />
+                {t(`settings.data_move_stage_${stage}`)}
+              </div>
+            )}
+          </Reveal>
           <DialogFooter>
             <Button variant="ghost" disabled={busy} onClick={() => setSelection(null)}>
               {t('common.cancel')}
@@ -152,7 +157,7 @@ function DataDirectoryPath() {
   return (
     <code
       title={path}
-      className="min-w-0 max-w-full flex-1 truncate rounded-md border border-border/60 bg-muted/35 px-2.5 py-1.5 text-xs text-muted-foreground @2xl:max-w-[32rem]"
+      className="min-w-0 max-w-full flex-1 truncate rounded-lg border border-border/60 bg-muted/35 px-2.5 py-1.5 text-xs text-muted-foreground @2xl:max-w-[32rem]"
     >
       {path || t('common.loading')}
     </code>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Reveal } from '@/components/motion';
 import {
   DownloadIcon,
   LoaderCircleIcon,
@@ -83,7 +84,7 @@ const nextKey = () => `overlay-${Date.now().toString(36)}-${(overlayCounter += 1
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1 text-xs">
+    <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
       <span className="text-muted-foreground">{label}</span>
       {children}
     </label>
@@ -199,7 +200,7 @@ function TemplatePreview({
   return (
     <div className="space-y-1">
       <div
-        className="relative overflow-hidden rounded-md border border-border/60"
+        className="relative overflow-hidden rounded-lg border border-border/60"
         style={{
           width: boxWidth,
           height: Math.round(height * scale),
@@ -404,11 +405,13 @@ export function AnimatedOverlays({
     return (
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">{t('promo.anim_intro')}</p>
-        {browser.state === 'failed' && (
-          <p className="text-xs text-destructive">
-            {t('promo.anim_failed', { message: browser.message })}
-          </p>
-        )}
+        <Reveal>
+          {browser.state === 'failed' && (
+            <p className="text-xs text-destructive">
+              {t('promo.anim_failed', { message: browser.message })}
+            </p>
+          )}
+        </Reveal>
         {confirming ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs">{t('promo.anim_confirm', { size: mb })}</span>
@@ -551,29 +554,33 @@ export function AnimatedOverlays({
       </div>
       {download()}
       {full && <p className="text-xs text-destructive">{t('promo.anim_too_many')}</p>}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
-      {browser.state === 'ready' && (
-        <div className="flex items-center gap-2">
-          <Button size="sm" disabled={busy || full || !ready} onClick={() => void create()}>
-            {creating ? (
-              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <SparklesIcon />
-            )}
-            {creating ? t('promo.anim_creating', { percent: progress }) : t('promo.anim_create')}
-          </Button>
-          {creating && (
-            <Button size="sm" variant="ghost" onClick={() => void bridge.promo.cancelRender()}>
-              <XIcon />
-              {t('promo.anim_cancel')}
+      <Reveal>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {browser.state === 'ready' && (
+          <div className="flex items-center gap-2">
+            <Button size="sm" disabled={busy || full || !ready} onClick={() => void create()}>
+              {creating ? (
+                <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+              ) : (
+                <SparklesIcon />
+              )}
+              {creating ? t('promo.anim_creating', { percent: progress }) : t('promo.anim_create')}
             </Button>
-          )}
-        </div>
-      )}
+            {creating && (
+              <Button size="sm" variant="ghost" onClick={() => void bridge.promo.cancelRender()}>
+                <XIcon />
+                {t('promo.anim_cancel')}
+              </Button>
+            )}
+          </div>
+        )}
+      </Reveal>
       {draft.overlays.length > 0 && (
         <div className="space-y-1">
           <h3 className="text-xs font-medium">{t('promo.anim_overlays')}</h3>

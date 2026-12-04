@@ -1,4 +1,5 @@
 import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { Reveal } from '@/components/motion';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -13,7 +14,7 @@ import {
 } from '../longform/longform-session';
 import { projectLibrary } from '../longform/project-library';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +32,7 @@ import {
   PencilIcon,
   SaveIcon,
   SearchIcon,
+  SquarePlayIcon,
   TrashIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,17 +69,22 @@ import {
   detachDubProject,
 } from '../dub/dub-session';
 import { projectPayload, type DubProject } from './project-format';
+import type { LibraryKind, ProjectsSearch } from './projects-search';
+import {
+  deleteProject,
+  openProject,
+  readLibrary,
+  recentProjects,
+  renameProject,
+} from '../video-editor/library';
+import { safeStorage } from '../video-editor/project';
 import { RenderDetails, renderRecipe, type RenderRecord } from './render-details';
+import { Checkbox } from '@/components/ui/checkbox';
+import { segmentedFrameClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
-type LibraryKind =
-  | 'dub'
-  | 'stories'
-  | 'audiobooks'
-  | 'profiles'
-  | 'transcripts'
-  | 'history'
-  | 'exports';
 type Filter = 'all' | LibraryKind;
+type ProjectKind = 'dub' | Mode | 'editor';
 
 interface ExportRecord {
   id: string;
@@ -94,7 +101,7 @@ interface LibraryRow {
   name: string;
   subtitle: string;
   updatedAt: number;
-  projectKind?: 'dub' | Mode;
+  projectKind?: ProjectKind;
   profile?: Profile;
   transcript?: TranscriptEntry;
   take?: HistoryItem;
@@ -132,11 +139,21 @@ export function ProjectsPage() {
   const [rename, setRename] = useState('');
   const [name, setName] = useState(session.project?.name || session.filename);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  // The filter is the `?kind=` of the URL, so a feature or a bookmark can open one kind.
+  const { kind: linkedKind } = useSearch({ strict: false }) as ProjectsSearch;
+  const [filter, showFilter] = useState<Filter>(linkedKind ?? 'all');
+  useEffect(() => showFilter(linkedKind ?? 'all'), [linkedKind]);
+  const setFilter = (next: Filter) => {
+    showFilter(next);
+    runRendererTask('Projects filter', () =>
+      navigate({ to: '/projects', search: next === 'all' ? {} : { kind: next }, replace: true }),
+    );
+  };
+  const [editorLibrary, setEditorLibrary] = useState(() => readLibrary());
   const [view, setView] = useState<'grid' | 'list'>('list');
   const [confirm, setConfirm] = useState<{
     id: string;
-    kind: 'dub' | Mode;
+    kind: ProjectKind;
     action: 'open' | 'rename';
   } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -186,6 +203,7 @@ export function ProjectsPage() {
         client.invalidateQueries({ queryKey: ['projects'] }),
         client.invalidateQueries({ queryKey: ['longform-projects'] }),
       ]);
+      setEditorLibrary(readLibrary());
     } catch (error) {
       setError(describeError(error));
     } finally {
@@ -208,7 +226,14 @@ export function ProjectsPage() {
   const apply = () =>
     act(async () => {
       if (!confirm) return;
-      if (confirm.kind !== 'dub') {
+      if (confirm.kind === 'editor') {
+        // The editor keeps its projects on this computer; it opens the library's current one.
+        if (confirm.action === 'rename') renameProject(safeStorage(), confirm.id, rename.trim());
+        else {
+          openProject(safeStorage(), confirm.id);
+          await navigate({ to: '/editor' });
+        }
+      } else if (confirm.kind !== 'dub') {
         if (longformSession.state.active) throw new Error('Longform work is active');
         if (confirm.action === 'rename') await projectLibrary.rename(confirm.id, rename);
         else {
@@ -269,6 +294,8 @@ export function ProjectsPage() {
           if (row.projectKind === 'dub') {
             await apiJson('/projects/' + id, { method: 'DELETE' });
             detachDubProject(row.id);
+          } else if (row.projectKind === 'editor') {
+            deleteProject(safeStorage(), row.id);
           } else if (row.projectKind) {
             await projectLibrary.remove(row.id);
             for (const mode of ['stories', 'audiobook'] as const) {
@@ -287,6 +314,7 @@ export function ProjectsPage() {
         }
       }
       setSelected((current) => new Set([...current].filter((key) => !removed.has(key))));
+      setEditorLibrary(readLibrary());
       setDeletedCount(removed.size);
       setDeleting(failed.length ? failed : null);
       setDeleteError(messages.length ? messages.join('\n') : null);
@@ -328,6 +356,17 @@ export function ProjectsPage() {
         projectKind: project.mode,
         subtitle: t(project.mode === 'stories' ? 'nav.stories' : 'audiobook.title'),
         updatedAt: timestamp(project.updatedAt),
+      });
+    }
+    for (const project of recentProjects(editorLibrary)) {
+      result.push({
+        key: 'editor:' + project.id,
+        id: project.id,
+        name: project.name.trim() || t('editor.untitled'),
+        kind: 'editor',
+        projectKind: 'editor',
+        subtitle: t('editor.title'),
+        updatedAt: project.updatedAt,
       });
     }
     for (const profile of profiles.data || []) {
@@ -394,6 +433,7 @@ export function ProjectsPage() {
     return result.sort((a, b) => b.updatedAt - a.updatedAt);
   }, [
     books.data,
+    editorLibrary,
     exports.data,
     history.data,
     profiles.data,
@@ -409,6 +449,7 @@ export function ProjectsPage() {
       dub: 0,
       stories: 0,
       audiobooks: 0,
+      editor: 0,
       profiles: 0,
       transcripts: 0,
       history: 0,
@@ -432,6 +473,7 @@ export function ProjectsPage() {
     { id: 'dub', label: t('projects.dub_projects'), icon: FilmIcon },
     { id: 'stories', label: t('projects.stories'), icon: AudioLinesIcon },
     { id: 'audiobooks', label: t('projects.audiobooks'), icon: BookOpenIcon },
+    { id: 'editor', label: t('editor.title'), icon: SquarePlayIcon },
     {
       id: 'profiles',
       label: t('projects.voice_profiles'),
@@ -508,7 +550,7 @@ export function ProjectsPage() {
               >
                 <Icon />
                 <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
-                <span className="rounded-md bg-background/45 px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+                <span className="rounded-sm bg-background/45 px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
                   {counts[item.id]}
                 </span>
               </Button>
@@ -525,7 +567,7 @@ export function ProjectsPage() {
                   void save(false);
                 }}
               >
-                <label htmlFor="project-name" className="text-sm font-medium">
+                <label htmlFor="project-name" className="block text-label font-medium">
                   {t('sidebar.save_project')}
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -551,11 +593,13 @@ export function ProjectsPage() {
                     </Button>
                   )}
                 </div>
-                {saved && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {t('app.toast_project_saved')}
-                  </p>
-                )}
+                <Reveal>
+                  {saved && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {t('app.toast_project_saved')}
+                    </p>
+                  )}
+                </Reveal>
               </form>
             )}
             <div className="flex items-center gap-2">
@@ -573,7 +617,7 @@ export function ProjectsPage() {
                   }}
                 />
               </div>
-              <div className="flex rounded-lg border border-border/50 bg-muted/20 p-0.5">
+              <div className={cn(segmentedFrameClass, 'flex')}>
                 <Button
                   size="icon-sm"
                   variant={view === 'grid' ? 'secondary' : 'ghost'}
@@ -594,75 +638,85 @@ export function ProjectsPage() {
                 </Button>
               </div>
             </div>
-            {visible.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={locked}
-                  onClick={() => setSelected(new Set(visible.map((row) => row.key)))}
-                >
-                  {t('projects.select_visible')}
-                </Button>
-                {selectedRows.length > 0 && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={locked}
-                      onClick={() => setSelected(new Set())}
-                    >
-                      {t('common.clear')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={locked}
-                      onClick={() => requestDelete(selectedRows)}
-                    >
-                      <TrashIcon />
-                      {t('projects.delete_selected', { count: selectedRows.length })}
-                    </Button>
-                  </>
-                )}
-              </div>
-            )}
-            {deletedCount > 0 && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {t('projects.deleted_count', { count: deletedCount })}
-              </p>
-            )}
-            {failure && (
-              <PipelineFailure
-                fallback={failure}
-                onDismiss={error ? () => setError(null) : undefined}
-                action={
-                  queryError ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setError(null);
-                        void query.refetch();
-                        void books.refetch();
-                        void profiles.refetch();
-                        void history.refetch();
-                        void exports.refetch();
-                        void renders.refetch();
-                      }}
-                    >
-                      {t('common.retry')}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            )}
-            {loading && rows.length === 0 && <p role="status">{t('common.loading')}</p>}
-            {!loading && visible.length === 0 && (
-              <p className="py-12 text-center text-sm text-muted-foreground">
-                {search ? t('projects.no_matches', { query: search }) : t('projects.empty')}
-              </p>
-            )}
+            <Reveal>
+              {visible.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={locked}
+                    onClick={() => setSelected(new Set(visible.map((row) => row.key)))}
+                  >
+                    {t('projects.select_visible')}
+                  </Button>
+                  {selectedRows.length > 0 && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={locked}
+                        onClick={() => setSelected(new Set())}
+                      >
+                        {t('common.clear')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={locked}
+                        onClick={() => requestDelete(selectedRows)}
+                      >
+                        <TrashIcon />
+                        {t('projects.delete_selected', { count: selectedRows.length })}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
+            </Reveal>
+            <Reveal>
+              {deletedCount > 0 && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t('projects.deleted_count', { count: deletedCount })}
+                </p>
+              )}
+            </Reveal>
+            <Reveal>
+              {failure && (
+                <PipelineFailure
+                  fallback={failure}
+                  onDismiss={error ? () => setError(null) : undefined}
+                  action={
+                    queryError ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setError(null);
+                          void query.refetch();
+                          void books.refetch();
+                          void profiles.refetch();
+                          void history.refetch();
+                          void exports.refetch();
+                          void renders.refetch();
+                        }}
+                      >
+                        {t('common.retry')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )}
+            </Reveal>
+            <Reveal>
+              {loading && rows.length === 0 && <p role="status">{t('common.loading')}</p>}
+            </Reveal>
+            <Reveal>
+              {!loading && visible.length === 0 && (
+                <p className="py-12 text-center text-sm text-muted-foreground">
+                  {search ? t('projects.no_matches', { query: search }) : t('projects.empty')}
+                </p>
+              )}
+            </Reveal>
             <div
               className={
                 view === 'grid'
@@ -678,13 +732,15 @@ export function ProjectsPage() {
                       ? 'projects.stories'
                       : row.kind === 'audiobooks'
                         ? 'projects.audiobooks'
-                        : row.kind === 'profiles'
-                          ? 'projects.voice_profiles'
-                          : row.kind === 'transcripts'
-                            ? 'projects.transcripts'
-                            : row.kind === 'history'
-                              ? 'projects.history'
-                              : 'projects.exports',
+                        : row.kind === 'editor'
+                          ? 'editor.title'
+                          : row.kind === 'profiles'
+                            ? 'projects.voice_profiles'
+                            : row.kind === 'transcripts'
+                              ? 'projects.transcripts'
+                              : row.kind === 'history'
+                                ? 'projects.history'
+                                : 'projects.exports',
                 );
                 return (
                   <article
@@ -696,14 +752,11 @@ export function ProjectsPage() {
                     }
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <input
-                        type="checkbox"
-                        className="size-4 shrink-0 accent-primary"
+                      <Checkbox
                         disabled={locked}
                         aria-label={t('projects.select_item', { name: row.name })}
                         checked={selected.has(row.key)}
-                        onChange={(event) => {
-                          const checked = event.target.checked;
+                        onCheckedChange={(checked) => {
                           setSelected((current) => {
                             const next = new Set(current);
                             if (checked) next.add(row.key);
@@ -720,6 +773,8 @@ export function ProjectsPage() {
                             <FilmIcon className="size-4" />
                           ) : row.kind === 'audiobooks' ? (
                             <BookOpenIcon className="size-4" />
+                          ) : row.kind === 'editor' ? (
+                            <SquarePlayIcon className="size-4" />
                           ) : row.kind === 'profiles' ? (
                             <FingerprintIcon className="size-4" />
                           ) : row.kind === 'transcripts' ? (
@@ -806,6 +861,7 @@ export function ProjectsPage() {
                       {row.take && (
                         <>
                           <AudioPreviewButton
+                            size="icon-sm"
                             src={apiPath('/audio/' + encodeURIComponent(row.take.audio_path))}
                             source={'projects-take-' + row.take.id}
                           />
@@ -830,6 +886,7 @@ export function ProjectsPage() {
                       )}
                       {row.render && (
                         <AudioPreviewButton
+                          size="icon-sm"
                           src={apiPath('/audio/' + encodeURIComponent(row.render.output))}
                           source={'projects-render-' + row.render.job_id}
                         />
@@ -935,14 +992,16 @@ export function ProjectsPage() {
               </li>
             ))}
           </ul>
-          {deleteError && (
-            <p
-              role="alert"
-              className="max-h-32 overflow-y-auto whitespace-pre-wrap text-sm text-destructive"
-            >
-              {deleteError}
-            </p>
-          )}
+          <Reveal>
+            {deleteError && (
+              <p
+                role="alert"
+                className="max-h-32 overflow-y-auto whitespace-pre-wrap text-sm text-destructive"
+              >
+                {deleteError}
+              </p>
+            )}
+          </Reveal>
           <DialogFooter>
             <Button
               ref={cancelDelete}

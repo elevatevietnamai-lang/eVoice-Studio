@@ -1,4 +1,8 @@
-import { DubProjects } from './dub-projects';
+import { Textarea } from '@/components/ui/textarea';
+import { DisclosureHelp, HelpHint, TitleWithHelp } from '@/components/help-hint';
+import { engineAvailabilityText } from '@/lib/engine-availability';
+import { Reveal } from '@/components/motion';
+import { BusyLabel, useEta } from '@/components/busy-label';
 import { Menu } from '@base-ui/react/menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
@@ -31,6 +35,10 @@ import {
   setDubQuality,
   setDubProduction,
   setDubTranslationOptions,
+  researchDubVideo,
+  stopDubResearch,
+  useDubResearching,
+  DUB_RESEARCH_FRAMES,
 } from './dub-session';
 import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
@@ -71,6 +79,7 @@ import {
   Redo2Icon,
   RotateCcwIcon,
   ScissorsIcon,
+  SearchIcon,
   Settings2Icon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
@@ -80,6 +89,7 @@ import {
   UsersRoundIcon,
   WandSparklesIcon,
   XIcon,
+  SquareIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -148,6 +158,9 @@ import {
   skipFailedDubTranslations,
   planDubIncremental,
 } from './dub-session';
+import { Checkbox } from '@/components/ui/checkbox';
+import { menuItemClass, menuPopupClass } from '@/components/menu-popup';
+import { segmentedFrameClass } from '@/components/segmented';
 
 const DEFAULT_TRANSLATION_AGENT_KEY = 'voicestudio.defaultTranslationAgent';
 const LIVE_PREVIEW_KEY = 'voicestudio.dubLivePreview';
@@ -160,6 +173,8 @@ type ArgosPackStatus = {
     source_lang: string;
     target_lang: string;
     installed: boolean;
+    /** Languages the translation passes through; zh → en → vi when Argos has no direct pack. */
+    route?: string[];
   }>;
 };
 
@@ -255,6 +270,8 @@ export function DubPage() {
   const [translationAgents, setTranslationAgents] = useState<RepairAgentInfo[]>([]);
   const [translationAgent, setTranslationAgent] = useState<RepairAgentId>('codex');
   const [translationAgentsLoading, setTranslationAgentsLoading] = useState(true);
+  const researching = useDubResearching();
+  const [researchError, setResearchError] = useState<string | null>(null);
   const [livePreviewEnabled, setLivePreviewEnabled] = useState(() => {
     try {
       return localStorage.getItem(LIVE_PREVIEW_KEY) === '1';
@@ -318,7 +335,8 @@ export function DubPage() {
   const selectedTranslationAgent = availableTranslationAgents.find(
     (agent) => agent.id === translationAgent,
   );
-  const busy = !['idle', 'editing', 'done'].includes(session.phase);
+  // A research run holds the agent slot: translation and generation wait for it.
+  const busy = !['idle', 'editing', 'done'].includes(session.phase) || researching;
   const livePreview = useDubLivePreview({
     enabled: livePreviewEnabled && !busy && !session.recovery,
     language: target,
@@ -557,7 +575,9 @@ export function DubPage() {
     : session.phase === 'preparing'
       ? preparationStageKey(session.event?.type)
       : session.phase === 'transcribing'
-        ? 'dub_workflow.transcribing_audio'
+        ? session.event?.type === 'model_loading'
+          ? 'dub.loading_speech_model'
+          : 'dub_workflow.transcribing_audio'
         : session.phase === 'translating'
           ? 'dub.translating'
           : session.phase === 'cleaning'
@@ -575,6 +595,11 @@ export function DubPage() {
       : Number.isFinite(eventCurrent) && Number.isFinite(eventTotal) && eventTotal > 0
         ? (eventCurrent / eventTotal) * 100
         : null;
+  // A new stage or the next language of a batch starts its own estimate.
+  const progressEta = useEta(progressPercent === null ? null : progressPercent / 100, {
+    running: busy,
+    resetKey: `${stage}|${session.batchProgress?.language ?? ''}`,
+  });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -730,54 +755,60 @@ export function DubPage() {
           </Button>
         )}
       </div>
-      {url && (
-        <details className="space-y-2">
-          <summary className="cursor-pointer text-xs text-muted-foreground">
-            {t('dub.advanced')}
-          </summary>
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span>{t('dub.pull_captions')}</span>
-            <Switch
-              aria-label={t('dub.pull_captions')}
-              checked={fetchSubs}
-              onCheckedChange={setFetchSubs}
-              disabled={busy || cancelling || Boolean(session.recovery)}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">{t('dub.youtube_auth')}</p>
-          <Input
-            type="file"
-            accept=".txt,text/plain"
-            aria-label={t('dub.youtube_cookie_file')}
-            disabled={busy || cancelling || Boolean(session.recovery)}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              setCookieError(Boolean(file && file.size > MAX_COOKIE_EXPORT_BYTES));
-              setCookieFile(file && file.size <= MAX_COOKIE_EXPORT_BYTES ? file : undefined);
-            }}
-          />
-          {cookieFile && (
-            <div className="flex items-center gap-2">
-              <span className="truncate text-xs">{cookieFile.name}</span>
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                aria-label={t('dub.remove_cookie_file')}
-                onClick={() => setCookieFile(undefined)}
-              >
-                {t('common.cancel')}
-              </Button>
+      <Reveal>
+        {url && (
+          <details className="space-y-2">
+            <summary className="cursor-pointer text-xs text-muted-foreground">
+              {t('dub.advanced')}
+            </summary>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span>{t('dub.pull_captions')}</span>
+              <Switch
+                aria-label={t('dub.pull_captions')}
+                checked={fetchSubs}
+                onCheckedChange={setFetchSubs}
+                disabled={busy || cancelling || Boolean(session.recovery)}
+              />
             </div>
-          )}
-          {cookieError && (
-            <p role="alert" className="text-xs text-destructive">
-              {t('dub.cookie_size_error')}
-            </p>
-          )}
-        </details>
-      )}
+            <p className="text-xs text-muted-foreground">{t('dub.youtube_auth')}</p>
+            <Input
+              type="file"
+              accept=".txt,text/plain"
+              aria-label={t('dub.youtube_cookie_file')}
+              disabled={busy || cancelling || Boolean(session.recovery)}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                setCookieError(Boolean(file && file.size > MAX_COOKIE_EXPORT_BYTES));
+                setCookieFile(file && file.size <= MAX_COOKIE_EXPORT_BYTES ? file : undefined);
+              }}
+            />
+            <Reveal>
+              {cookieFile && (
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-xs">{cookieFile.name}</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    aria-label={t('dub.remove_cookie_file')}
+                    onClick={() => setCookieFile(undefined)}
+                  >
+                    {t('common.cancel')}
+                  </Button>
+                </div>
+              )}
+            </Reveal>
+            <Reveal>
+              {cookieError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {t('dub.cookie_size_error')}
+                </p>
+              )}
+            </Reveal>
+          </details>
+        )}
+      </Reveal>
       {url && (
         <Button
           type="submit"
@@ -911,6 +942,17 @@ export function DubPage() {
     const skipped = await translateDubBatch(batchTargets, provider.id);
     if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
   };
+  // Explicit click only: the transcript and frames go to the agent's cloud model.
+  const researchVideo = async () => {
+    if (!selectedTranslationAgent || researching) return;
+    setResearchError(null);
+    try {
+      const brief = await researchDubVideo(selectedTranslationAgent.id, target);
+      if (brief) toast.success(t('dubResearch.done'));
+    } catch (error) {
+      setResearchError(error instanceof Error ? error.message : String(error));
+    }
+  };
   const installArgosLanguagePacks = async () => {
     if (!missingArgosPacks.length || installingArgosPacks) return;
     setInstallingArgosPacks(true);
@@ -1020,15 +1062,13 @@ export function DubPage() {
           icon={FilmIcon}
           size="spacious"
           variant="controls"
-          library={(active) => <DubProjects active={active} />}
-          libraryLabel={t('projects.title')}
           className="flex flex-col gap-2"
         >
           <section
             className={cn(
               'space-y-3 rounded-(--card-radius) border border-border/60 bg-muted/15 p-3 transition-colors',
-              session.jobId && !['idle', 'preparing'].includes(session.phase) && 'rounded-b-md',
-              dragging && 'border-primary/60 bg-primary/5',
+              session.jobId && !['idle', 'preparing'].includes(session.phase) && 'rounded-b-lg',
+              dragging && 'border-foreground/30 bg-accent',
             )}
             onDragEnter={(event) => {
               event.preventDefault();
@@ -1050,7 +1090,7 @@ export function DubPage() {
             }}
           >
             <h2 className="flex items-center gap-2 text-sm font-medium">
-              <span className="grid size-5 place-items-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">
+              <span className="grid size-5 place-items-center rounded-full bg-muted text-[11px] font-semibold text-primary">
                 1
               </span>
               {t('dub.upload_transcribe')}
@@ -1167,9 +1207,15 @@ export function DubPage() {
                   })
                 }
               />
-              <label className="block space-y-2 text-xs">
-                <span>{t('dub.num_speakers_label')}</span>
+              <div className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                <span className="flex min-w-0 items-center gap-1">
+                  <label htmlFor="dub-num-speakers">{t('dub.num_speakers_label')}</label>
+                  <HelpHint label={t('dub.num_speakers_label')}>
+                    {t('dub.num_speakers_help')}
+                  </HelpHint>
+                </span>
                 <Input
+                  id="dub-num-speakers"
                   type="number"
                   min={1}
                   max={20}
@@ -1185,57 +1231,58 @@ export function DubPage() {
                     });
                   }}
                 />
-              </label>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {t('dub.num_speakers_help')}
-              </p>
-              {modelCatalogue.isSuccess && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/35 px-2.5 py-2 text-xs"
-                >
-                  <UsersRoundIcon
-                    className={cn(
-                      'size-3.5 shrink-0',
-                      diarisationReady ? 'text-emerald-500' : 'text-muted-foreground',
+              </div>
+              <Reveal>
+                {modelCatalogue.isSuccess && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/35 px-2.5 py-2 text-xs"
+                  >
+                    <UsersRoundIcon
+                      className={cn(
+                        'size-3.5 shrink-0',
+                        diarisationReady ? 'text-emerald-500' : 'text-muted-foreground',
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      {t('engineSidebar.diarisation')} ·{' '}
+                      {t(
+                        diarisationReady
+                          ? 'modelMaintenance.installed'
+                          : 'modelSettings.unavailable',
+                      )}
+                    </span>
+                    {!diarisationReady && (
+                      <Link
+                        to="/settings/models/$family"
+                        params={{ family: 'diarisation' }}
+                        className={buttonVariants({
+                          variant: 'outline',
+                          size: 'xs',
+                        })}
+                      >
+                        <Settings2Icon />
+                        {t('modelMaintenance.install')}
+                      </Link>
                     )}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    {t('engineSidebar.diarisation')} ·{' '}
-                    {t(
-                      diarisationReady ? 'modelMaintenance.installed' : 'modelSettings.unavailable',
-                    )}
-                  </span>
-                  {!diarisationReady && (
-                    <Link
-                      to="/settings/models/$family"
-                      params={{ family: 'diarisation' }}
-                      className={buttonVariants({
-                        variant: 'outline',
-                        size: 'xs',
-                      })}
-                    >
-                      <Settings2Icon />
-                      {t('modelMaintenance.install')}
-                    </Link>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </Reveal>
             </details>
-            <label className="flex items-start gap-2 rounded-lg border border-border/60 bg-background/35 px-2.5 py-2 text-xs">
+            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/35 px-2.5 py-2 text-xs">
               <Switch
+                id="dub-skip-asr"
                 checked={Boolean(session.hardsubFirst)}
                 disabled={busy || Boolean(session.recovery)}
                 onCheckedChange={(checked) => setDubHardsubFirst(Boolean(checked))}
-                aria-label={t('dub_hardsub.skip_asr')}
               />
-              <span className="space-y-0.5">
-                <span className="block font-medium">{t('dub_hardsub.skip_asr')}</span>
-                <span className="block leading-5 text-muted-foreground">
-                  {t('dub_hardsub.skip_asr_help')}
-                </span>
-              </span>
-            </label>
+              <label htmlFor="dub-skip-asr" className="block font-medium">
+                {t('dub_hardsub.skip_asr')}
+              </label>
+              <HelpHint label={t('dub_hardsub.skip_asr')}>
+                {t('dub_hardsub.skip_asr_help')}
+              </HelpHint>
+            </div>
             <input
               ref={subtitles}
               type="file"
@@ -1263,27 +1310,36 @@ export function DubPage() {
             {session.jobId && !['idle', 'preparing'].includes(session.phase) && (
               <HardsubPanel busy={busy} />
             )}
-            {session.subtitleImport && (
-              <p role="status" className="text-xs leading-5 text-muted-foreground">
-                {t('dub_workflow.imported_cues', {
-                  count: session.subtitleImport.stats.imported,
-                  file: session.subtitleImport.file,
-                })}
-                {(['skipped_malformed', 'dropped_overlap', 'clamped_to_duration'] as const).map(
-                  (key) =>
-                    session.subtitleImport!.stats[key] ? (
-                      <span key={key} className="block">
-                        {t('dub_workflow.' + key, {
-                          count: session.subtitleImport!.stats[key],
-                        })}
-                      </span>
-                    ) : null,
-                )}
-              </p>
-            )}
+            <Reveal>
+              {session.subtitleImport && (
+                <p role="status" className="text-xs leading-5 text-muted-foreground">
+                  {t('dub_workflow.imported_cues', {
+                    count: session.subtitleImport.stats.imported,
+                    file: session.subtitleImport.file,
+                  })}
+                  {(
+                    [
+                      'skipped_malformed',
+                      'dropped_overlap',
+                      'clamped_to_duration',
+                      'timing_issues',
+                    ] as const
+                  ).map(
+                    (key) =>
+                      session.subtitleImport!.stats[key] ? (
+                        <span key={key} className="block">
+                          {t('dub_workflow.' + key, {
+                            count: session.subtitleImport!.stats[key],
+                          })}
+                        </span>
+                      ) : null,
+                  )}
+                </p>
+              )}
+            </Reveal>
           </section>
           {session.jobId && !['idle', 'preparing'].includes(session.phase) && (
-            <section className="-mt-1 space-y-3 rounded-(--card-radius) rounded-t-md border border-border/60 bg-muted/15 p-3">
+            <section className="-mt-1 space-y-3 rounded-(--card-radius) rounded-t-lg border border-border/60 bg-muted/15 p-3">
               <h2 className="flex items-center gap-2 text-sm font-medium">
                 <PlayIcon className="size-4 text-muted-foreground" />
                 {t('dub.preview')}
@@ -1307,7 +1363,7 @@ export function DubPage() {
                   onCanPlay={restorePreviewPosition}
                 />
               )}
-              <div className="flex flex-wrap gap-1 rounded-lg bg-background/35 p-1">
+              <div className={cn(segmentedFrameClass, 'flex flex-wrap')}>
                 <Button
                   size="xs"
                   className="min-w-0 flex-1"
@@ -1336,33 +1392,35 @@ export function DubPage() {
                   </Button>
                 ))}
               </div>
-              {segmentPreview && (
-                <div className="space-y-2 border-t border-border/50 pt-3">
-                  <div className="flex items-center gap-2 text-xs font-medium">
-                    <HeadphonesIcon className="size-3.5 text-primary" />
-                    <span className="mr-auto">{t('dub.live_preview')}</span>
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={t('common.close')}
-                      onClick={() => setSegmentPreview(null)}
-                    >
-                      <XIcon />
-                    </Button>
+              <Reveal>
+                {segmentPreview && (
+                  <div className="space-y-1.5 border-t border-border/50 pt-3">
+                    <div className="flex items-center gap-2 text-xs font-medium">
+                      <HeadphonesIcon className="size-3.5 text-primary" />
+                      <span className="mr-auto">{t('dub.live_preview')}</span>
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label={t('common.close')}
+                        onClick={() => setSegmentPreview(null)}
+                      >
+                        <XIcon />
+                      </Button>
+                    </div>
+                    <WaveformPlayer
+                      key={segmentPreview.url}
+                      src={segmentPreview.url}
+                      source="dub-segment-preview"
+                      compact
+                    />
                   </div>
-                  <WaveformPlayer
-                    key={segmentPreview.url}
-                    src={segmentPreview.url}
-                    source="dub-segment-preview"
-                    compact
-                  />
-                </div>
-              )}
+                )}
+              </Reveal>
             </section>
           )}
           <section className="space-y-3 rounded-(--card-radius) border border-border/60 bg-muted/15 p-3">
             <h2 className="flex items-center gap-2 text-sm font-medium">
-              <span className="grid size-5 place-items-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">
+              <span className="grid size-5 place-items-center rounded-full bg-muted text-[11px] font-semibold text-primary">
                 2
               </span>
               {t('dub.target_language')}
@@ -1396,45 +1454,55 @@ export function DubPage() {
               }
             />
             {dialectOptionsFor(code).length > 0 && (
-              <details className="group space-y-2 border-t border-border/50 pt-2">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <LanguagesIcon className="size-3.5" />
-                  {t('dub.dialect_label')}
-                  <ChevronDownIcon className="ml-auto size-3.5 transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="text-xs leading-5 text-muted-foreground">{t('dub.dialect_title')}</p>
-                <div className="flex flex-wrap gap-1">
-                  <Button
-                    size="xs"
-                    variant={!session.dialect ? 'secondary' : 'ghost'}
-                    disabled={busy || Boolean(session.recovery)}
-                    onClick={() => setDubTranslationOptions({ dialect: undefined })}
-                  >
-                    {t('dub.dialect_default')}
-                  </Button>
-                  {dialectOptionsFor(code).map((dialect) => (
+              <DisclosureHelp label={t('dub.dialect_label')} help={t('dub.dialect_title')}>
+                <details className="group space-y-2 border-t border-border/50 pt-2">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <LanguagesIcon className="size-3.5" />
+                    {t('dub.dialect_label')}
+                    <ChevronDownIcon className="ml-auto size-3.5 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="flex flex-wrap gap-1">
                     <Button
-                      key={dialect}
                       size="xs"
-                      variant={session.dialect === dialect ? 'secondary' : 'ghost'}
+                      variant={!session.dialect ? 'secondary' : 'ghost'}
                       disabled={busy || Boolean(session.recovery)}
-                      onClick={() => setDubTranslationOptions({ dialect })}
+                      onClick={() => setDubTranslationOptions({ dialect: undefined })}
                     >
-                      {dialectLabel(dialect, i18n.language)}
+                      {t('dub.dialect_default')}
                     </Button>
-                  ))}
-                </div>
-              </details>
+                    {dialectOptionsFor(code).map((dialect) => (
+                      <Button
+                        key={dialect}
+                        size="xs"
+                        variant={session.dialect === dialect ? 'secondary' : 'ghost'}
+                        disabled={busy || Boolean(session.recovery)}
+                        onClick={() => setDubTranslationOptions({ dialect })}
+                      >
+                        {dialectLabel(dialect, i18n.language)}
+                      </Button>
+                    ))}
+                  </div>
+                </details>
+              </DisclosureHelp>
             )}
             <div className="space-y-2 border-t border-border/50 pt-2">
-              <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <LanguagesIcon className="size-3.5" />
-                {t('about.translator')}
-              </p>
+              <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <p className="flex items-center gap-2">
+                  <LanguagesIcon className="size-3.5" />
+                  {t('about.translator')}
+                </p>
+                {session.quality === 'agent' && (
+                  <HelpHint label={t('about.translator')}>
+                    {selectedTranslationAgent?.label
+                      ? t('dub.agent_cli_desc', { agent: selectedTranslationAgent.label })
+                      : t('dub.agent_quality_desc')}
+                  </HelpHint>
+                )}
+              </div>
               <div
                 role="group"
                 aria-label={t('about.translator')}
-                className="grid grid-cols-2 gap-1 rounded-lg bg-muted/30 p-1"
+                className={cn(segmentedFrameClass, 'grid grid-cols-2')}
               >
                 <Button
                   size="sm"
@@ -1446,11 +1514,7 @@ export function DubPage() {
                     (!selectedTranslationAgent && !llmAgentReady)
                   }
                   className="h-auto min-w-0 justify-start px-2.5 py-2"
-                  title={
-                    selectedTranslationAgent
-                      ? t('dub.agent_cli_desc', { agent: selectedTranslationAgent.label })
-                      : t('dub.agent_quality_desc')
-                  }
+                  title={t('dub.translate_with_agent')}
                   onClick={() => setDubQuality('agent')}
                 >
                   <WandSparklesIcon className="shrink-0" />
@@ -1471,22 +1535,20 @@ export function DubPage() {
                   </span>
                 </Button>
               </div>
-              {session.quality === 'agent' && (
-                <p className="px-1 text-xs leading-5 text-muted-foreground">
-                  {selectedTranslationAgent?.label
-                    ? t('dub.agent_cli_desc', { agent: selectedTranslationAgent.label })
-                    : t('dub.agent_quality_desc')}
-                </p>
-              )}
             </div>
             {(session.quality === 'agent' || provider?.id === 'openai') && (
-              <div className="space-y-2 border-t border-border/50 pt-3">
-                <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
-                  {t('dubStyle.label')}
-                </label>
-                <textarea
+              <div className="space-y-1.5 border-t border-border/50 pt-3">
+                <span className="flex min-w-0 items-center gap-1">
+                  <label
+                    htmlFor="dub-translation-instructions"
+                    className="block text-label font-medium"
+                  >
+                    {t('dubStyle.label')}
+                  </label>
+                  <HelpHint label={t('dubStyle.label')}>{t('dubStyle.help')}</HelpHint>
+                </span>
+                <Textarea
                   id="dub-translation-instructions"
-                  aria-describedby="dub-translation-instructions-help"
                   rows={4}
                   maxLength={5000}
                   value={session.translationInstructions || ''}
@@ -1494,25 +1556,81 @@ export function DubPage() {
                   onChange={(event) =>
                     setDubTranslationOptions({ translationInstructions: event.target.value })
                   }
-                  className="w-full resize-y rounded-lg border border-input bg-background/40 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  className="resize-y"
                 />
-                <p
-                  id="dub-translation-instructions-help"
-                  className="text-xs leading-5 text-muted-foreground"
-                >
-                  {t('dubStyle.help')}
-                </p>
+                {selectedTranslationAgent && (
+                  <div
+                    data-slot="dub-research"
+                    className="space-y-1.5 rounded-lg border border-border/60 p-2"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {researching ? (
+                        <Button size="sm" variant="outline" onClick={stopDubResearch}>
+                          <SquareIcon />
+                          {t('dubResearch.stop')}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-describedby="dub-research-consent"
+                          disabled={
+                            busy ||
+                            Boolean(session.recovery) ||
+                            !session.jobId ||
+                            !session.segments.length
+                          }
+                          onClick={() => void researchVideo()}
+                        >
+                          <SearchIcon />
+                          {t('dubResearch.button', { agent: selectedTranslationAgent.label })}
+                        </Button>
+                      )}
+                      {researching && (
+                        <span
+                          role="status"
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                        >
+                          <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" />
+                          {t('dubResearch.running')}
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      id="dub-research-consent"
+                      className="text-xs leading-5 text-muted-foreground"
+                    >
+                      {session.inputType === 'video'
+                        ? t('dubResearch.consent', {
+                            agent: selectedTranslationAgent.label,
+                            frames: DUB_RESEARCH_FRAMES,
+                          })
+                        : t('dubResearch.consent_audio', {
+                            agent: selectedTranslationAgent.label,
+                          })}
+                    </p>
+                    <Reveal>
+                      {researchError && (
+                        <p role="alert" className="text-xs leading-5 text-destructive">
+                          {t('dubResearch.failed', { error: researchError })}
+                        </p>
+                      )}
+                    </Reveal>
+                  </div>
+                )}
               </div>
             )}
             {session.quality !== 'agent' && (
               <div className="space-y-2 border-t border-border/50 pt-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <GaugeIcon className="size-3.5" />
-                  {t('settings.translate_quality')}
+                <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <GaugeIcon className="size-3.5" />
+                    {t('settings.translate_quality')}
+                  </span>
+                  <HelpHint label={t('settings.translate_quality')}>
+                    {t('settings.translate_quality_desc')}
+                  </HelpHint>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t('settings.translate_quality_desc')}
-                </p>
                 <div className="flex flex-wrap gap-1">
                   {(['fast', 'autofit', 'cinematic'] as const).map((quality) => (
                     <Button
@@ -1530,64 +1648,73 @@ export function DubPage() {
                 <div className="space-y-2 border-t border-border/50 pt-2">
                   {provider?.id === 'openai' && (
                     <>
-                      <label className="flex items-start justify-between gap-3 text-xs">
-                        <span>
-                          <span className="block font-medium">{t('dub.auto_glossary_label')}</span>
-                          <span className="mt-0.5 block leading-5 text-muted-foreground">
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="flex min-w-0 items-center gap-1">
+                          <label htmlFor="dub-auto-glossary" className="block font-medium">
+                            {t('dub.auto_glossary_label')}
+                          </label>
+                          <HelpHint label={t('dub.auto_glossary_label')}>
                             {t('dub.auto_glossary_title')}
-                          </span>
+                          </HelpHint>
                         </span>
                         <Switch
+                          id="dub-auto-glossary"
                           checked={session.autoGlossary ?? true}
                           disabled={busy || Boolean(session.recovery)}
                           onCheckedChange={(autoGlossary) =>
                             setDubTranslationOptions({ autoGlossary })
                           }
                         />
-                      </label>
-                      <label className="flex items-start justify-between gap-3 text-xs">
-                        <span>
-                          <span className="block font-medium">{t('dub.reflect_label')}</span>
-                          <span className="mt-0.5 block leading-5 text-muted-foreground">
+                      </div>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="flex min-w-0 items-center gap-1">
+                          <label htmlFor="dub-reflect" className="block font-medium">
+                            {t('dub.reflect_label')}
+                          </label>
+                          <HelpHint label={t('dub.reflect_label')}>
                             {t('dub.reflect_title')}
-                          </span>
+                          </HelpHint>
                         </span>
                         <Switch
+                          id="dub-reflect"
                           checked={session.reflectPass ?? true}
                           disabled={busy || Boolean(session.recovery)}
                           onCheckedChange={(reflectPass) =>
                             setDubTranslationOptions({ reflectPass })
                           }
                         />
-                      </label>
+                      </div>
                     </>
                   )}
-                  <label className="flex items-start justify-between gap-3 text-xs">
-                    <span>
-                      <span className="block font-medium">{t('dub.condense_label')}</span>
-                      <span className="mt-0.5 block leading-5 text-muted-foreground">
-                        {t('dub.condense_title')}
-                      </span>
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="flex min-w-0 items-center gap-1">
+                      <label htmlFor="dub-condense" className="block font-medium">
+                        {t('dub.condense_label')}
+                      </label>
+                      <HelpHint label={t('dub.condense_label')}>{t('dub.condense_title')}</HelpHint>
                     </span>
                     <Switch
+                      id="dub-condense"
                       checked={session.condenseSuggest ?? false}
                       disabled={busy || Boolean(session.recovery)}
                       onCheckedChange={(condenseSuggest) =>
                         setDubTranslationOptions({ condenseSuggest })
                       }
                     />
-                  </label>
+                  </div>
                 </div>
               </div>
             )}
-            {session.translationFallback && (
-              <div role="status" className="space-y-2 text-xs text-muted-foreground">
-                <p>{t('dub_workflow.cinematic_no_llm')}</p>
-                <Link to="/settings/models/$family" params={{ family: 'llm' }}>
-                  {t('engineSidebar.llm')}
-                </Link>
-              </div>
-            )}
+            <Reveal>
+              {session.translationFallback && (
+                <div role="status" className="space-y-2 text-xs text-muted-foreground">
+                  <p>{t('dub_workflow.cinematic_no_llm')}</p>
+                  <Link to="/settings/models/$family" params={{ family: 'llm' }}>
+                    {t('engineSidebar.llm')}
+                  </Link>
+                </div>
+              )}
+            </Reveal>
             <Link
               to="/settings/models/$family"
               params={{ family: 'translation' }}
@@ -1601,47 +1728,57 @@ export function DubPage() {
                 {t('modelMaintenance.' + provider.category)}
               </p>
             )}
-            {provider?.id === 'argos' && argosPacks.isError && (
-              <PipelineFailure
-                className="text-xs"
-                fallback={describeError(argosPacks.error)}
-                action={
-                  <Button size="xs" variant="ghost" onClick={() => void argosPacks.refetch()}>
-                    <RotateCcwIcon />
-                    {t('backend.retry')}
-                  </Button>
-                }
-              />
-            )}
-            {provider?.id === 'argos' && missingArgosPacks.length > 0 && (
-              <PipelineFailure
-                className="text-xs"
-                fallback={`${t('modelMaintenance.install')} · ${provider.display_name} · ${missingArgosPacks
-                  .map((pair) => `${pair.source_lang} → ${pair.target_lang}`)
-                  .join(', ')}`}
-                action={
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={installingArgosPacks}
-                    onClick={() => void installArgosLanguagePacks()}
-                  >
-                    {installingArgosPacks ? (
-                      <LoaderCircleIcon className="animate-spin" />
-                    ) : (
-                      <LanguagesIcon />
-                    )}
-                    {t(installingArgosPacks ? 'common.loading' : 'modelMaintenance.install')}
-                  </Button>
-                }
-              />
-            )}
-            {provider && !(provider.ready ?? provider.installed) && (
-              <PipelineFailure
-                className="text-xs"
-                fallback={provider.availability_reason || t('modelSettings.unavailable')}
-              />
-            )}
+            <Reveal>
+              {provider?.id === 'argos' && argosPacks.isError && (
+                <PipelineFailure
+                  className="text-xs"
+                  fallback={describeError(argosPacks.error)}
+                  action={
+                    <Button size="xs" variant="ghost" onClick={() => void argosPacks.refetch()}>
+                      <RotateCcwIcon />
+                      {t('backend.retry')}
+                    </Button>
+                  }
+                />
+              )}
+            </Reveal>
+            <Reveal>
+              {provider?.id === 'argos' && missingArgosPacks.length > 0 && (
+                <PipelineFailure
+                  className="text-xs"
+                  fallback={`${t('modelMaintenance.install')} · ${provider.display_name} · ${missingArgosPacks
+                    .map((pair) =>
+                      (pair.route?.length ? pair.route : [pair.source_lang, pair.target_lang]).join(
+                        ' → ',
+                      ),
+                    )
+                    .join(', ')}`}
+                  action={
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={installingArgosPacks}
+                      onClick={() => void installArgosLanguagePacks()}
+                    >
+                      {installingArgosPacks ? (
+                        <LoaderCircleIcon className="animate-spin" />
+                      ) : (
+                        <LanguagesIcon />
+                      )}
+                      {t(installingArgosPacks ? 'common.loading' : 'modelMaintenance.install')}
+                    </Button>
+                  }
+                />
+              )}
+            </Reveal>
+            <Reveal>
+              {provider && !(provider.ready ?? provider.installed) && (
+                <PipelineFailure
+                  className="text-xs"
+                  fallback={engineAvailabilityText(t, provider) || t('modelSettings.unavailable')}
+                />
+              )}
+            </Reveal>
           </section>
           <CastingBoard
             segments={session.segments}
@@ -1679,7 +1816,11 @@ export function DubPage() {
               )}
               {session.timingStrategy === 'smart_fit' && (
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground">{t('dub.fit_speed_hint')}</p>
+                  <TitleWithHelp
+                    className="text-xs text-muted-foreground"
+                    title={t('dub.timing_smart_fit')}
+                    help={t('dub.fit_speed_hint')}
+                  />
                   {(
                     [
                       {
@@ -1700,7 +1841,10 @@ export function DubPage() {
                   ).map((knob) => {
                     const current = session.fitOptions?.[knob.key] ?? knob.defaultValue;
                     return (
-                      <label key={knob.key} className="block space-y-1 text-xs">
+                      <label
+                        key={knob.key}
+                        className="flex min-w-0 flex-col gap-1.5 text-label font-medium"
+                      >
                         <span className="flex justify-between">
                           <span>{t(knob.label)}</span>
                           <span className="tabular-nums">{current.toFixed(2)}×</span>
@@ -1726,8 +1870,11 @@ export function DubPage() {
                   })}
                 </div>
               )}
-              <p className="text-xs font-medium text-muted-foreground">{t('dub.voice_match')}</p>
-              <p className="text-xs text-muted-foreground">{t('dub.voice_match_title')}</p>
+              <TitleWithHelp
+                className="text-xs text-muted-foreground"
+                title={t('dub.voice_match')}
+                help={t('dub.voice_match_title')}
+              />
               <div className="flex flex-wrap gap-1">
                 {(['per_line', 'consistent'] as const).map((value) => (
                   <Button
@@ -1779,7 +1926,10 @@ export function DubPage() {
                   },
                 ] as const
               ).map((knob) => (
-                <label key={knob.key} className="block space-y-2 text-xs">
+                <label
+                  key={knob.key}
+                  className="flex min-w-0 flex-col gap-1.5 text-label font-medium"
+                >
                   <span className="flex justify-between">
                     <span>{t('clone.' + knob.label)}</span>
                     <span className="tabular-nums">{session[knob.key] ?? knob.defaultValue}</span>
@@ -1801,7 +1951,7 @@ export function DubPage() {
                   />
                 </label>
               ))}
-              <label className="block space-y-2 text-xs">
+              <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
                 <span>{t('dub.style')}</span>
                 <Input
                   value={session.instruct || ''}
@@ -1912,17 +2062,19 @@ export function DubPage() {
                 </Button>
               </div>
             )}
-            {errorMessage && (
-              <PipelineFailure
-                className="mb-4"
-                failure={session.failure}
-                fallback={errorMessage}
-                onDismiss={dismissDubError}
-              />
-            )}
+            <Reveal>
+              {errorMessage && (
+                <PipelineFailure
+                  className="mb-4"
+                  failure={session.failure}
+                  fallback={errorMessage}
+                  onDismiss={dismissDubError}
+                />
+              )}
+            </Reveal>
             {!session.segments.length && (!session.recovery || busy) && (
               <div className="mx-auto flex min-h-[24rem] w-full max-w-5xl flex-col items-center justify-center px-6 text-center">
-                <div className="mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="mb-3 flex size-12 items-center justify-center rounded-lg bg-muted text-foreground">
                   {busy ? (
                     <LoaderCircleIcon className="size-6 animate-spin motion-reduce:animate-none" />
                   ) : (
@@ -1978,7 +2130,7 @@ export function DubPage() {
                           key={number}
                           className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs"
                         >
-                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 font-medium text-primary">
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground">
                             {number}
                           </span>
                           {t(label)}
@@ -1996,7 +2148,7 @@ export function DubPage() {
                   style={{ backgroundColor: 'var(--background)' }}
                 >
                   <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0 rounded-md bg-muted/35 px-2 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+                    <span className="shrink-0 rounded-lg bg-muted/35 px-2 py-1 text-xs font-medium tabular-nums text-muted-foreground">
                       {session.segments.length} {t('dub.segments')}
                     </span>
                     <Button
@@ -2038,7 +2190,7 @@ export function DubPage() {
                           className="w-40 bg-muted/30 sm:w-48"
                         />
                         <span
-                          className="shrink-0 rounded-md bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
+                          className="shrink-0 rounded-lg bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
                           title={`${activeTranslatedCount}/${session.segments.length}`}
                         >
                           {activeTranslatedCount}/{session.segments.length}
@@ -2154,7 +2306,7 @@ export function DubPage() {
                       </Menu.Trigger>
                       <Menu.Portal>
                         <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                          <Menu.Popup className="min-w-52 rounded-(--card-radius) border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                          <Menu.Popup className={cn(menuPopupClass, 'min-w-52 p-1')}>
                             <Menu.Item
                               disabled={!session.jobId}
                               onClick={() =>
@@ -2191,7 +2343,7 @@ export function DubPage() {
                                     ),
                                   )
                               }
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                              className={menuItemClass}
                             >
                               <WandSparklesIcon className="size-4" />
                               {t('dub.clean_up')}
@@ -2227,7 +2379,7 @@ export function DubPage() {
                                     ),
                                   )
                               }
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                              className={menuItemClass}
                             >
                               <AudioWaveformIcon className="size-4" />
                               {t('dub.mirror_delivery')}
@@ -2235,7 +2387,7 @@ export function DubPage() {
                             <Menu.Item
                               disabled={!canRestoreOriginal}
                               onClick={restoreDubSegments}
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                              className={menuItemClass}
                             >
                               <RotateCcwIcon className="size-4" />
                               {t('dub.restore')}
@@ -2243,7 +2395,7 @@ export function DubPage() {
                             {failedTranslationCount > 0 && code && (
                               <Menu.Item
                                 onClick={() => skipFailedDubTranslations(code)}
-                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                className={menuItemClass}
                               >
                                 <XIcon className="size-4" />
                                 {t('dub.skip_failed')}
@@ -2299,129 +2451,152 @@ export function DubPage() {
                   }
                 />
               )}
-              {pasteTranslationOpen && code && session.segments.length > 0 && (
-                <PasteTranslation
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onClose={() => setPasteTranslationOpen(false)}
-                  onApply={(rows) => applyDubTranslationRows(code, rows)}
-                />
-              )}
-              {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
-                <GlossaryPanel
-                  projectId={session.jobId}
-                  sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
-                  targetLang={code}
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  onCountChange={setGlossaryCount}
-                  onClose={() => setGlossaryOpen(false)}
-                />
-              )}
-              {selectedSegmentIds.size > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-(--card-radius) border border-primary/20 bg-primary/5 p-2.5">
-                  <span className="mr-auto flex items-center gap-2 px-1 text-sm font-medium text-primary">
-                    <CheckCheckIcon className="size-4" />
-                    {t('dub.selected_count', {
-                      count: selectedSegmentIds.size,
-                    })}
-                  </span>
-                  <Menu.Root>
-                    <Menu.Trigger
-                      disabled={busy || Boolean(session.recovery)}
-                      className={buttonVariants({
-                        variant: 'outline',
-                        size: 'sm',
+              <Reveal>
+                {pasteTranslationOpen && code && session.segments.length > 0 && (
+                  <PasteTranslation
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onClose={() => setPasteTranslationOpen(false)}
+                    onApply={(rows) => applyDubTranslationRows(code, rows)}
+                  />
+                )}
+              </Reveal>
+              <Reveal>
+                {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
+                  <GlossaryPanel
+                    projectId={session.jobId}
+                    sourceLang={session.sourceLang || session.sourceLanguage || 'auto'}
+                    targetLang={code}
+                    segments={session.segments}
+                    disabled={busy || Boolean(session.recovery)}
+                    onCountChange={setGlossaryCount}
+                    onClose={() => setGlossaryOpen(false)}
+                  />
+                )}
+              </Reveal>
+              <Reveal>
+                {selectedSegmentIds.size > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-(--card-radius) border border-border bg-card p-2.5">
+                    <span className="mr-auto flex items-center gap-2 px-1 text-sm font-medium text-primary">
+                      <CheckCheckIcon className="size-4" />
+                      {t('dub.selected_count', {
+                        count: selectedSegmentIds.size,
                       })}
-                    >
-                      {t('dub.set_voice')}
-                      <ChevronDownIcon />
-                    </Menu.Trigger>
-                    <Menu.Portal>
-                      <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                        <Menu.Popup className="max-h-72 min-w-52 overflow-y-auto rounded-(--card-radius) border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                          <Menu.Item
-                            onClick={() =>
-                              editDubSegments(selectedSegmentIds, {
-                                profile_id: undefined,
-                              })
-                            }
-                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                    </span>
+                    <Menu.Root>
+                      <Menu.Trigger
+                        disabled={busy || Boolean(session.recovery)}
+                        className={buttonVariants({
+                          variant: 'outline',
+                          size: 'sm',
+                        })}
+                      >
+                        {t('dub.set_voice')}
+                        <ChevronDownIcon />
+                      </Menu.Trigger>
+                      <Menu.Portal>
+                        <Menu.Positioner sideOffset={6} align="end" className="z-50">
+                          <Menu.Popup
+                            className={cn(menuPopupClass, 'max-h-72 min-w-52 overflow-y-auto p-1')}
                           >
-                            <RotateCcwIcon className="size-4" />
-                            {t('dub.clear_voice')}
-                          </Menu.Item>
-                          {profiles.data?.map((profile) => (
                             <Menu.Item
-                              key={profile.id}
                               onClick={() =>
                                 editDubSegments(selectedSegmentIds, {
-                                  profile_id: profile.id,
+                                  profile_id: undefined,
                                 })
                               }
-                              className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                              className={menuItemClass}
                             >
-                              {profile.name}
+                              <RotateCcwIcon className="size-4" />
+                              {t('dub.clear_voice')}
                             </Menu.Item>
-                          ))}
-                        </Menu.Popup>
-                      </Menu.Positioner>
-                    </Menu.Portal>
-                  </Menu.Root>
-                  <EngineLanguagePicker
-                    operation="dub"
-                    value={t('dub.set_lang')}
-                    options={targetOptions}
-                    disabled={busy || Boolean(session.recovery)}
-                    onValueChange={(language) => {
-                      const lang = LANG_CODES.find((item) => item.label === language);
-                      if (lang)
+                            {profiles.data?.map((profile) => (
+                              <Menu.Item
+                                key={profile.id}
+                                onClick={() =>
+                                  editDubSegments(selectedSegmentIds, {
+                                    profile_id: profile.id,
+                                  })
+                                }
+                                className={menuItemClass}
+                              >
+                                {profile.name}
+                              </Menu.Item>
+                            ))}
+                          </Menu.Popup>
+                        </Menu.Positioner>
+                      </Menu.Portal>
+                    </Menu.Root>
+                    <EngineLanguagePicker
+                      operation="dub"
+                      value={t('dub.set_lang')}
+                      options={targetOptions}
+                      disabled={busy || Boolean(session.recovery)}
+                      onValueChange={(language) => {
+                        const lang = LANG_CODES.find((item) => item.label === language);
+                        if (lang)
+                          editDubSegments(selectedSegmentIds, {
+                            target_lang: lang.code,
+                          });
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy || Boolean(session.recovery)}
+                      onClick={() =>
                         editDubSegments(selectedSegmentIds, {
-                          target_lang: lang.code,
-                        });
-                    }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy || Boolean(session.recovery)}
-                    onClick={() =>
-                      editDubSegments(selectedSegmentIds, {
-                        target_lang: undefined,
-                      })
-                    }
-                  >
-                    <RotateCcwIcon />
-                    {t('dub.default_lang')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy || Boolean(session.recovery)}
-                    onClick={() => {
-                      deleteDubSegments(selectedSegmentIds);
-                      setSelectedSegmentIds(new Set());
-                    }}
-                  >
-                    <Trash2Icon />
-                    {t('dub.delete_selected')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setSelectedSegmentIds(new Set())}
-                  >
-                    <XIcon />
-                    {t('dub.clear_selection')}
-                  </Button>
-                </div>
-              )}
+                          target_lang: undefined,
+                        })
+                      }
+                    >
+                      <RotateCcwIcon />
+                      {t('dub.default_lang')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy || Boolean(session.recovery)}
+                      onClick={() => {
+                        deleteDubSegments(selectedSegmentIds);
+                        setSelectedSegmentIds(new Set());
+                      }}
+                    >
+                      <Trash2Icon />
+                      {t('dub.delete_selected')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setSelectedSegmentIds(new Set())}
+                    >
+                      <XIcon />
+                      {t('dub.clear_selection')}
+                    </Button>
+                  </div>
+                )}
+              </Reveal>
               {session.segments.length > 0 && (
                 <DubTimeline
+                  media={
+                    session.jobId
+                      ? {
+                          jobId: session.jobId,
+                          video: session.inputType === 'video',
+                          lang: preview === 'original' ? session.tracks[0] : preview,
+                          revision: fingerprintRevision(
+                            session.fingerprintsByLang?.[
+                              preview === 'original' ? session.tracks[0] : preview
+                            ],
+                          ),
+                        }
+                      : undefined
+                  }
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
                   mediaDuration={session.duration}
                   onsets={timelineOnsets.onsets}
+                  onsetSource={timelineOnsets.source}
                   peaks={timelineOnsets.peaks}
                   previewingId={previewingSegmentId}
                   selectedId={selectedSegmentId}
@@ -2435,6 +2610,7 @@ export function DubPage() {
                         }),
                       );
                   }}
+                  onEditText={setEditingSegmentId}
                   onPreviewSegment={(segment) => void previewDubSegment(segment)}
                 />
               )}
@@ -2463,8 +2639,7 @@ export function DubPage() {
                           onFocusCapture={() => setSelectedSegmentId(segment.id)}
                           className={cn(
                             'group/segment relative isolate grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2 px-2 py-3.5 transition-colors after:pointer-events-none after:absolute after:right-2 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-border/50 hover:bg-accent/[0.12] focus-within:bg-muted/[0.16]',
-                            selectedSegmentId === segment.id &&
-                              'bg-(--sidebar-row-selected)',
+                            selectedSegmentId === segment.id && 'bg-(--sidebar-row-selected)',
                           )}
                         >
                           <div
@@ -2473,13 +2648,12 @@ export function DubPage() {
                               selectedSegmentId === segment.id && 'text-foreground',
                             )}
                           >
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={selectedSegmentIds.has(segment.id)}
                               disabled={busy || Boolean(session.recovery)}
                               aria-label={`${t('modelSettings.select')} ${index + 1}`}
-                              className="mt-0.5 size-4 accent-primary"
-                              onChange={() =>
+                              className="mt-0.5"
+                              onCheckedChange={() =>
                                 setSelectedSegmentIds((current) => {
                                   const next = new Set(current);
                                   if (next.has(segment.id)) next.delete(segment.id);
@@ -2543,13 +2717,14 @@ export function DubPage() {
                               )}
                               {(segment.translate_error ||
                                 segment.translate_degraded ||
+                                segment.translate_script_leak ||
                                 segment.plan?.status === 'tight' ||
                                 segment.plan?.status === 'impossible' ||
                                 segment.fit_status?.status === 'overflows') && (
                                 <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
                                   {segment.translate_error && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive"
                                       title={t('segment.translate_error_title', {
                                         error: segment.translate_error,
                                       })}
@@ -2558,9 +2733,20 @@ export function DubPage() {
                                       {t('common.error')}
                                     </span>
                                   )}
+                                  {segment.translate_script_leak && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
+                                      title={t('segment.script_leak_title', {
+                                        chars: segment.translate_script_leak,
+                                      })}
+                                    >
+                                      <AlertCircleIcon className="size-3" />
+                                      {t('segment.script_leak')}
+                                    </span>
+                                  )}
                                   {segment.translate_degraded && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                      className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                                       title={t('segment.translate_degraded_title', {
                                         reason: segment.translate_degraded,
                                       })}
@@ -2571,7 +2757,7 @@ export function DubPage() {
                                   )}
                                   {segment.plan?.status === 'tight' && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                      className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                                       title={t('segment.plan_tight_title', {
                                         est: segment.plan.est_dur_s.toFixed(1),
                                         avail: segment.plan.available_s.toFixed(1),
@@ -2583,7 +2769,7 @@ export function DubPage() {
                                   )}
                                   {segment.plan?.status === 'impossible' && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive"
                                       title={t('segment.plan_impossible_title', {
                                         est: segment.plan.est_dur_s.toFixed(1),
                                         avail: segment.plan.available_s.toFixed(1),
@@ -2598,7 +2784,7 @@ export function DubPage() {
                                   )}
                                   {segment.fit_status?.status === 'overflows' && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive"
                                       title={t('segment.fit_overflows_title', {
                                         seconds: (segment.fit_status.overflow_s || 0).toFixed(1),
                                       })}
@@ -2613,7 +2799,7 @@ export function DubPage() {
                               )}
                               {segment.qc_flagged && (
                                 <span
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                                   title={segment.qc_recognized || t('dub.qc_btn')}
                                 >
                                   <AlertCircleIcon className="size-3" />
@@ -2637,7 +2823,7 @@ export function DubPage() {
                                   aria-pressed={livePreview.liveSegmentId === segment.id}
                                   className={cn(
                                     livePreview.liveSegmentId === segment.id &&
-                                      'bg-primary/10 text-primary',
+                                      'bg-accent text-foreground',
                                   )}
                                   onClick={() =>
                                     livePreviewEnabled
@@ -2665,11 +2851,11 @@ export function DubPage() {
                                   </Menu.Trigger>
                                   <Menu.Portal>
                                     <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                                      <Menu.Popup className="min-w-52 rounded-(--card-radius) border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                                      <Menu.Popup className={cn(menuPopupClass, 'min-w-52 p-1')}>
                                         <Menu.Item
                                           disabled={segment.text.trim().length < 2}
                                           onClick={() => splitAtCursor(segment.id, segment.text)}
-                                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                          className={menuItemClass}
                                         >
                                           <ScissorsIcon className="size-4" />
                                           {t('segmentEditing.split')}
@@ -2677,7 +2863,7 @@ export function DubPage() {
                                         <Menu.Item
                                           disabled={index === 0}
                                           onClick={() => mergeDubSegment(segment.id, 'prev')}
-                                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                          className={menuItemClass}
                                         >
                                           <MergeIcon className="size-4" />
                                           {t('segmentEditing.mergePrevious')}
@@ -2685,14 +2871,14 @@ export function DubPage() {
                                         <Menu.Item
                                           disabled={index === session.segments.length - 1}
                                           onClick={() => mergeDubSegment(segment.id)}
-                                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                          className={menuItemClass}
                                         >
                                           <MergeIcon className="size-4" />
                                           {t('segmentEditing.mergeNext')}
                                         </Menu.Item>
                                         <Menu.Item
                                           onClick={() => insertDubSegment(segment.id)}
-                                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                          className={menuItemClass}
                                         >
                                           <PlusIcon className="size-4" />
                                           {t('segmentEditing.insert')}
@@ -2713,12 +2899,12 @@ export function DubPage() {
                               </div>
                             </div>
                             {editingSegmentId === segment.id ? (
-                              <textarea
+                              <Textarea
                                 data-segment-id={segment.id}
                                 aria-label={t('clone.text_label') + ' ' + (index + 1)}
                                 rows={1}
                                 autoFocus
-                                className="min-h-8 max-h-32 w-full resize-y overflow-y-auto rounded-md border border-input bg-background/35 px-2 py-1 text-sm leading-5 outline-none transition-[background-color,border-color,box-shadow] [field-sizing:content] focus-visible:ring-2 focus-visible:ring-ring"
+                                className="min-h-8 max-h-32 resize-y overflow-y-auto py-1 leading-5"
                                 disabled={busy || Boolean(session.recovery)}
                                 value={segment.text}
                                 onBlur={() => setEditingSegmentId(null)}
@@ -2764,7 +2950,7 @@ export function DubPage() {
                                 data-segment-id={segment.id}
                                 disabled={busy || Boolean(session.recovery)}
                                 className={cn(
-                                  'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
+                                  'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60',
                                   selectedSegmentId === segment.id &&
                                     'bg-background/25 text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_45%,transparent)]',
                                 )}
@@ -2777,7 +2963,7 @@ export function DubPage() {
                               </button>
                             )}
                             {segment.plan?.suggested_text && (
-                              <div className="flex items-center gap-2 rounded-md border border-warning/20 bg-warning/5 p-1.5 text-xs">
+                              <div className="flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/5 p-1.5 text-xs">
                                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                                   {segment.plan.suggested_text}
                                 </span>
@@ -2807,157 +2993,161 @@ export function DubPage() {
                               </div>
                             )}
                             <div className="text-xs">
-                              {expandedSegmentId === segment.id && (
-                                <div
-                                  id={`dub-segment-options-${index}`}
-                                  className="mt-1.5 rounded-lg border border-border/50 bg-muted/20 p-2.5"
-                                >
-                                  <div className="mt-2 flex flex-wrap gap-1">
-                                    {profiles.data?.map((profile) => (
-                                      <Button
-                                        key={profile.id}
-                                        size="xs"
-                                        variant={
-                                          segment.profile_id === profile.id ? 'secondary' : 'ghost'
-                                        }
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onClick={() =>
-                                          editDubSegment(segment.id, {
-                                            profile_id: profile.id,
-                                          })
-                                        }
-                                      >
-                                        {profile.name}
-                                      </Button>
-                                    ))}
-                                  </div>
-                                  <div className="mt-3 grid grid-cols-2 gap-2">
-                                    <label className="space-y-1">
-                                      <span>{t('player.volume')}</span>
+                              <Reveal>
+                                {expandedSegmentId === segment.id && (
+                                  <div
+                                    id={`dub-segment-options-${index}`}
+                                    className="mt-1.5 rounded-lg border border-border/50 bg-muted/20 p-2.5"
+                                  >
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                      {profiles.data?.map((profile) => (
+                                        <Button
+                                          key={profile.id}
+                                          size="xs"
+                                          variant={
+                                            segment.profile_id === profile.id
+                                              ? 'secondary'
+                                              : 'ghost'
+                                          }
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onClick={() =>
+                                            editDubSegment(segment.id, {
+                                              profile_id: profile.id,
+                                            })
+                                          }
+                                        >
+                                          {profile.name}
+                                        </Button>
+                                      ))}
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-2 gap-2">
+                                      <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('player.volume')}</span>
+                                        <Input
+                                          type="number"
+                                          min={0}
+                                          max={2}
+                                          step={0.1}
+                                          value={segment.gain ?? 1}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) => {
+                                            const gain = Number(event.target.value);
+                                            if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
+                                              editDubSegment(segment.id, {
+                                                gain,
+                                              });
+                                          }}
+                                        />
+                                      </label>
+                                      <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('clone.speed')}</span>
+                                        <Input
+                                          type="number"
+                                          min={0.5}
+                                          max={2}
+                                          step={0.05}
+                                          placeholder={String(session.speed ?? 1)}
+                                          value={segment.speed ?? ''}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) => {
+                                            const raw = event.target.value;
+                                            const speed = Number(raw);
+                                            if (
+                                              raw === '' ||
+                                              (Number.isFinite(speed) && speed >= 0.5 && speed <= 2)
+                                            )
+                                              editDubSegment(segment.id, {
+                                                speed: raw === '' ? undefined : speed,
+                                              });
+                                          }}
+                                        />
+                                      </label>
+                                      <label className="col-span-2 flex min-w-0 flex-col gap-1.5 text-label font-medium">
+                                        <span>{t('tools.direction')}</span>
+                                        <Input
+                                          value={segment.direction || ''}
+                                          disabled={busy || Boolean(session.recovery)}
+                                          onChange={(event) =>
+                                            editDubSegment(segment.id, {
+                                              direction: event.target.value,
+                                            })
+                                          }
+                                        />
+                                      </label>
+                                    </div>
+                                    <div className="mt-3 flex gap-2">
                                       <Input
+                                        key={`start:${segment.start}`}
                                         type="number"
+                                        step="0.01"
                                         min={0}
-                                        max={2}
-                                        step={0.1}
-                                        value={segment.gain ?? 1}
+                                        aria-label={t('dubWorkspace.start')}
+                                        defaultValue={segment.start.toFixed(2)}
                                         disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) => {
-                                          const gain = Number(event.target.value);
-                                          if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
-                                            editDubSegment(segment.id, {
-                                              gain,
-                                            });
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') event.currentTarget.blur();
+                                          if (event.key === 'Escape') {
+                                            event.currentTarget.value = segment.start.toFixed(2);
+                                            event.currentTarget.blur();
+                                          }
+                                        }}
+                                        onBlur={(event) => {
+                                          const start = Number(event.target.value);
+                                          if (!Number.isFinite(start)) {
+                                            event.currentTarget.value = segment.start.toFixed(2);
+                                            return;
+                                          }
+                                          const timing = clampSegmentEdit(
+                                            session.segments,
+                                            index,
+                                            'start',
+                                            { start, end: segment.end },
+                                            {
+                                              duration: session.duration || undefined,
+                                            },
+                                          );
+                                          event.currentTarget.value = timing.start.toFixed(2);
+                                          moveResizeDubSegment(segment.id, timing);
                                         }}
                                       />
-                                    </label>
-                                    <label className="space-y-1">
-                                      <span>{t('clone.speed')}</span>
                                       <Input
+                                        key={`end:${segment.end}`}
                                         type="number"
-                                        min={0.5}
-                                        max={2}
-                                        step={0.05}
-                                        placeholder={String(session.speed ?? 1)}
-                                        value={segment.speed ?? ''}
+                                        step="0.01"
+                                        min={segment.start}
+                                        aria-label={t('dubWorkspace.end')}
+                                        defaultValue={segment.end.toFixed(2)}
                                         disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) => {
-                                          const raw = event.target.value;
-                                          const speed = Number(raw);
-                                          if (
-                                            raw === '' ||
-                                            (Number.isFinite(speed) && speed >= 0.5 && speed <= 2)
-                                          )
-                                            editDubSegment(segment.id, {
-                                              speed: raw === '' ? undefined : speed,
-                                            });
+                                        onKeyDown={(event) => {
+                                          if (event.key === 'Enter') event.currentTarget.blur();
+                                          if (event.key === 'Escape') {
+                                            event.currentTarget.value = segment.end.toFixed(2);
+                                            event.currentTarget.blur();
+                                          }
+                                        }}
+                                        onBlur={(event) => {
+                                          const end = Number(event.target.value);
+                                          if (!Number.isFinite(end)) {
+                                            event.currentTarget.value = segment.end.toFixed(2);
+                                            return;
+                                          }
+                                          const timing = clampSegmentEdit(
+                                            session.segments,
+                                            index,
+                                            'end',
+                                            { start: segment.start, end },
+                                            {
+                                              duration: session.duration || undefined,
+                                            },
+                                          );
+                                          event.currentTarget.value = timing.end.toFixed(2);
+                                          moveResizeDubSegment(segment.id, timing);
                                         }}
                                       />
-                                    </label>
-                                    <label className="col-span-2 space-y-1">
-                                      <span>{t('tools.direction')}</span>
-                                      <Input
-                                        value={segment.direction || ''}
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onChange={(event) =>
-                                          editDubSegment(segment.id, {
-                                            direction: event.target.value,
-                                          })
-                                        }
-                                      />
-                                    </label>
+                                    </div>
                                   </div>
-                                  <div className="mt-3 flex gap-2">
-                                    <Input
-                                      key={`start:${segment.start}`}
-                                      type="number"
-                                      step="0.01"
-                                      min={0}
-                                      aria-label={t('dubWorkspace.start')}
-                                      defaultValue={segment.start.toFixed(2)}
-                                      disabled={busy || Boolean(session.recovery)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter') event.currentTarget.blur();
-                                        if (event.key === 'Escape') {
-                                          event.currentTarget.value = segment.start.toFixed(2);
-                                          event.currentTarget.blur();
-                                        }
-                                      }}
-                                      onBlur={(event) => {
-                                        const start = Number(event.target.value);
-                                        if (!Number.isFinite(start)) {
-                                          event.currentTarget.value = segment.start.toFixed(2);
-                                          return;
-                                        }
-                                        const timing = clampSegmentEdit(
-                                          session.segments,
-                                          index,
-                                          'start',
-                                          { start, end: segment.end },
-                                          {
-                                            duration: session.duration || undefined,
-                                          },
-                                        );
-                                        event.currentTarget.value = timing.start.toFixed(2);
-                                        moveResizeDubSegment(segment.id, timing);
-                                      }}
-                                    />
-                                    <Input
-                                      key={`end:${segment.end}`}
-                                      type="number"
-                                      step="0.01"
-                                      min={segment.start}
-                                      aria-label={t('dubWorkspace.end')}
-                                      defaultValue={segment.end.toFixed(2)}
-                                      disabled={busy || Boolean(session.recovery)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter') event.currentTarget.blur();
-                                        if (event.key === 'Escape') {
-                                          event.currentTarget.value = segment.end.toFixed(2);
-                                          event.currentTarget.blur();
-                                        }
-                                      }}
-                                      onBlur={(event) => {
-                                        const end = Number(event.target.value);
-                                        if (!Number.isFinite(end)) {
-                                          event.currentTarget.value = segment.end.toFixed(2);
-                                          return;
-                                        }
-                                        const timing = clampSegmentEdit(
-                                          session.segments,
-                                          index,
-                                          'end',
-                                          { start: segment.start, end },
-                                          {
-                                            duration: session.duration || undefined,
-                                          },
-                                        );
-                                        event.currentTarget.value = timing.end.toFixed(2);
-                                        moveResizeDubSegment(segment.id, timing);
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
+                                )}
+                              </Reveal>
                             </div>
                           </div>
                         </article>
@@ -2978,16 +3168,17 @@ export function DubPage() {
                       ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
                       : ''}
                     {t(stage)}
-                    {progressPercent !== null
-                      ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
-                      : ''}
                   </span>
                   <Button
                     variant="outline"
                     disabled={session.phase === 'importing'}
                     onClick={() => void cancelDub()}
                   >
-                    {t('common.cancel')}
+                    <BusyLabel
+                      label={t('common.cancel')}
+                      progress={progressPercent === null ? null : progressPercent / 100}
+                      eta={progressEta}
+                    />
                   </Button>
                 </>
               ) : (
@@ -3025,13 +3216,10 @@ export function DubPage() {
                         variant={
                           session.agentCli === selectedTranslationAgent.id ? 'default' : 'outline'
                         }
-                        className="rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
+                        className="rounded-r-none"
                         disabled={
                           Boolean(session.recovery) || !session.segments.length || !code || busy
                         }
-                        title={t('dub.agent_cli_desc', {
-                          agent: selectedTranslationAgent.label,
-                        })}
                         onClick={() => void translateTargets(true)}
                       >
                         <WandSparklesIcon />
@@ -3049,14 +3237,19 @@ export function DubPage() {
                                   : 'outline',
                               size: 'icon',
                             }),
-                            'rounded-l-none border-l-0 border-primary/25 bg-primary/[0.06] hover:bg-primary/10',
+                            'rounded-l-none border-l-0',
                           )}
                         >
                           <ChevronDownIcon />
                         </Menu.Trigger>
                         <Menu.Portal>
                           <Menu.Positioner side="top" sideOffset={6} align="end" className="z-50">
-                            <Menu.Popup className="cn-menu-target cn-menu-translucent min-w-44 rounded-(--card-radius) p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none">
+                            <Menu.Popup
+                              className={cn(
+                                menuPopupClass,
+                                'cn-menu-target cn-menu-translucent min-w-44 p-1 surface-glass',
+                              )}
+                            >
                               {availableTranslationAgents.map((agent) => (
                                 <Menu.Item
                                   key={agent.id}
@@ -3068,7 +3261,7 @@ export function DubPage() {
                                       // The selection remains active for this session.
                                     }
                                   }}
-                                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                  className={menuItemClass}
                                 >
                                   <span
                                     className={cn(
@@ -3098,11 +3291,9 @@ export function DubPage() {
                     <Button
                       data-slot="translate-with-agent"
                       variant={session.quality === 'agent' ? 'default' : 'outline'}
-                      className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
                       disabled={
                         Boolean(session.recovery) || !session.segments.length || !code || busy
                       }
-                      title={t('dub.agent_quality_desc')}
                       onClick={() => void translateTargets(true)}
                     >
                       <WandSparklesIcon />

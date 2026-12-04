@@ -53,6 +53,143 @@ logger = logging.getLogger("omnivoice.asr")
 # but valid); override with the env var for very long single files.
 ASR_TRANSCRIBE_TIMEOUT_S = float(os.environ.get("OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S", "300.0"))
 
+#: A whole-file transcribe may take this many seconds per second of audio before it
+#: is treated as stuck. large-v3 on a CPU runs near real time, so twice the audio
+#: (plus a minute of slack) lets a 10-minute recording finish where the flat 300 s
+#: cut it off, while a 1-minute clip keeps the 300 s floor.
+ASR_SECONDS_PER_AUDIO_SECOND = 2.0
+
+
+def asr_timeout_for(audio_seconds: float | None) -> float:
+    """The transcribe budget for a whole file of ``audio_seconds``.
+
+    An explicit ``OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S`` always wins. Otherwise the
+    budget grows with the audio and never drops below the 300 s default.
+    """
+    if os.environ.get("OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S"):
+        return ASR_TRANSCRIBE_TIMEOUT_S
+    try:
+        seconds = float(audio_seconds or 0.0)
+    except (TypeError, ValueError):
+        seconds = 0.0
+    if seconds <= 0 or seconds != seconds:  # unknown or NaN
+        return ASR_TRANSCRIBE_TIMEOUT_S
+    return max(ASR_TRANSCRIBE_TIMEOUT_S, seconds * ASR_SECONDS_PER_AUDIO_SECOND + 60.0)
+
+
+#: Upper bound on ONE model download/load inside a guarded transcribe. The
+#: transcribe budget pauses while a model loads (see ModelLoadTracker), so a
+#: first run's aligner download never eats it; this cap still ends a load
+#: that is genuinely wedged. HF downloads also raise on a dead socket
+#: (HF_HUB_DOWNLOAD_TIMEOUT), so reaching it means something is very wrong.
+ASR_MODEL_LOAD_TIMEOUT_S = float(os.environ.get("OMNIVOICE_ASR_MODEL_LOAD_TIMEOUT_S", "1800.0"))
+
+
+class ModelLoadTracker:
+    """Model loads that ran inside one guarded transcribe call.
+
+    A first run downloads the wav2vec2 aligner (1.27 GB for Chinese) inside the
+    first chunk's ``transcribe()``, because the language is only known there.
+    Counting that against the per-chunk budget timed the chunk out while the
+    download was still progressing. The worker thread marks each load through
+    :func:`model_loading`; the guard excludes that time from the budget and the
+    caller reports the load as its own stage.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._active: tuple[str, str] | None = None
+        self._active_since: float | None = None
+        self._paused_s = 0.0
+        self._started: list[tuple[str, str]] = []
+
+    def begin(self, kind: str, name: str) -> None:
+        with self._lock:
+            self._active = (kind, name)
+            self._active_since = time.monotonic()
+            self._started.append((kind, name))
+
+    def end(self) -> None:
+        with self._lock:
+            if self._active_since is not None:
+                self._paused_s += time.monotonic() - self._active_since
+            self._active = None
+            self._active_since = None
+
+    def active(self) -> tuple[str, str] | None:
+        with self._lock:
+            return self._active
+
+    def active_for(self) -> float:
+        """Seconds the current load has been running (0 when none is)."""
+        with self._lock:
+            if self._active_since is None:
+                return 0.0
+            return time.monotonic() - self._active_since
+
+    def paused_seconds(self) -> float:
+        """Total load time so far, including a load still in progress."""
+        with self._lock:
+            running = (
+                time.monotonic() - self._active_since
+                if self._active_since is not None else 0.0
+            )
+            return self._paused_s + running
+
+    def started_since(self, index: int) -> list[tuple[str, str]]:
+        """Loads begun at or after position ``index`` (for progress events)."""
+        with self._lock:
+            return list(self._started[index:])
+
+
+_load_tracker_local = threading.local()
+
+
+@contextlib.contextmanager
+def model_loading(kind: str, name: str = ""):
+    """Mark a model download/load on this thread's guarded transcribe, if any.
+
+    Outside a guarded call (dictation, preflight) it is a no-op, and it only
+    ever touches the tracker bound to THIS worker thread, so one job's load
+    never pauses another job's budget."""
+    tracker = getattr(_load_tracker_local, "tracker", None)
+    if tracker is None:
+        yield
+        return
+    tracker.begin(kind, str(name or ""))
+    try:
+        yield
+    finally:
+        tracker.end()
+
+
+@contextlib.contextmanager
+def _bind_load_tracker(tracker: ModelLoadTracker):
+    previous = getattr(_load_tracker_local, "tracker", None)
+    _load_tracker_local.tracker = tracker
+    try:
+        yield
+    finally:
+        _load_tracker_local.tracker = previous
+
+
+def _counts_as_model_load(kind: str, loaded, name=lambda self: ""):
+    """Decorate a lazy ``_ensure_*`` loader so a real load pauses the budget.
+
+    ``loaded(self)`` short-circuits the cached case, so a warm call neither
+    pauses the clock nor reports a load stage."""
+    def wrap(fn):
+        import functools
+
+        @functools.wraps(fn)
+        def inner(self, *args, **kwargs):
+            if loaded(self):
+                return fn(self, *args, **kwargs)
+            with model_loading(kind, name(self)):
+                return fn(self, *args, **kwargs)
+        return inner
+    return wrap
+
 
 class ASRTimeoutError(TimeoutError):
     """Raised when a whole-file transcribe exceeds ASR_TRANSCRIBE_TIMEOUT_S.
@@ -148,13 +285,19 @@ def _isolated_engine_hint(streak: int) -> str:
 
 
 async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
-                                 timeout: float = ASR_TRANSCRIBE_TIMEOUT_S,
+                                 timeout: float | None = None,
                                  timeout_env: str = "OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S",
                                  reset_on_timeout: bool = False,
-                                 on_abandon=None):
+                                 on_abandon=None,
+                                 load_tracker: ModelLoadTracker | None = None,
+                                 audio_seconds: float | None = None):
     """Run a blocking transcribe ``fn`` in ``executor`` with a hard wall-clock
     bound. On timeout, raise :class:`ASRTimeoutError` with guidance instead of
     letting the request hang forever.
+
+    A whole-file caller passes ``audio_seconds``: the default budget then grows
+    with the audio (:func:`asr_timeout_for`), so a long recording is not cut off
+    at the flat 300 s. An explicit ``timeout`` is kept as given.
 
     A future cannot cancel the underlying thread, so a timed-out
     in-process CTranslate2/whisperx call still owns its model and device. The
@@ -167,7 +310,15 @@ async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
     longer access its inputs. Queued work cancelled before it starts calls it
     immediately; running work calls it from the worker finalizer. Normal
     completion leaves cleanup with the caller.
+
+    ``timeout`` bounds transcription only: time ``fn`` spends inside
+    :func:`model_loading` (a first-run model download) is excluded, and each
+    such load is bounded by ``ASR_MODEL_LOAD_TIMEOUT_S`` instead. Pass
+    ``load_tracker`` to watch those loads from the caller.
     """
+    if timeout is None:
+        timeout = asr_timeout_for(audio_seconds) if audio_seconds is not None else ASR_TRANSCRIBE_TIMEOUT_S
+    tracker = load_tracker if load_tracker is not None else ModelLoadTracker()
     from services.inference_cancellation import InferenceCancellation
     cancellation = InferenceCancellation()
     loop = asyncio.get_running_loop()
@@ -195,7 +346,7 @@ async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
 
     def _job():
         try:
-            with cancellation.activate():
+            with cancellation.activate(), _bind_load_tracker(tracker):
                 return inner()
         finally:
             with abandon_lock:
@@ -217,15 +368,41 @@ async def run_transcribe_guarded(executor, fn, *, what: str = "ASR",
         if cancelled_before_start or finished:
             _fire_abandon_callback()
 
+    started = time.monotonic()
+    load_timed_out = False
     try:
-        # Shield the wrapper so timeout does not discard our ability to tell a
-        # queued cancellation from a native thread that is still running.
-        result = await asyncio.wait_for(asyncio.shield(fut), timeout=timeout)
+        # asyncio.wait never cancels ``fut``, so a timeout keeps our ability to
+        # tell a queued cancellation from a native thread still running.
+        while True:
+            if tracker.active() is not None:
+                if tracker.active_for() >= ASR_MODEL_LOAD_TIMEOUT_S:
+                    load_timed_out = True
+                    raise asyncio.TimeoutError
+                # Wake periodically to enforce the load cap.
+                wait_s = min(5.0, ASR_MODEL_LOAD_TIMEOUT_S - tracker.active_for())
+            else:
+                spent = time.monotonic() - started - tracker.paused_seconds()
+                wait_s = timeout - spent
+                if wait_s <= 0:
+                    raise asyncio.TimeoutError
+            done, _ = await asyncio.wait({fut}, timeout=max(0.01, wait_s))
+            if done:
+                result = fut.result()
+                break
     except asyncio.CancelledError:
         _abandon()
         raise
     except asyncio.TimeoutError:
         _abandon()
+        if load_timed_out:
+            kind, name = tracker.active() or ("model", "")
+            raise ASRTimeoutError(
+                f"{what}: loading the {kind} model {name} took longer than "
+                f"{ASR_MODEL_LOAD_TIMEOUT_S:.0f}s and was abandoned. Check your "
+                "network connection or the Hugging Face mirror in Settings, then "
+                "retry; the download resumes. (Raise "
+                "OMNIVOICE_ASR_MODEL_LOAD_TIMEOUT_S for a very slow link.)"
+            )
         if reset_on_timeout:
             reset_pool_after_wedge(executor, what=what)
         streak = _note_transcribe_timeout()
@@ -586,9 +763,10 @@ def load_align_model(language_code: str, device: str):
     try:
         import whisperx
 
-        model, metadata = whisperx.load_align_model(
-            language_code=language_code, device=device,
-        )
+        with model_loading("aligner", language_code):
+            model, metadata = whisperx.load_align_model(
+                language_code=language_code, device=device,
+            )
         _ALIGN_CACHE[key] = (model, metadata)
     except Exception as e:  # noqa: BLE001 — missing aligner is normal, not fatal
         logger.info(
@@ -773,6 +951,9 @@ class WhisperXBackend(ASRBackend):
         # and OOM→CPU fallbacks are exhausted.
         self._ensure_asr()
 
+    @_counts_as_model_load(
+        "asr", lambda self: self._asr is not None, lambda self: self._model_name,
+    )
     def _ensure_asr(self):
         if self._asr is not None:
             return
@@ -1148,6 +1329,10 @@ class FasterWhisperBackend(ASRBackend):
             return False, f"faster-whisper failed to load ({type(e).__name__}): {e}"
         return _ctranslate2_cudnn_ok()
 
+    @_counts_as_model_load(
+        "asr", lambda self: self._model is not None,
+        lambda self: getattr(self, "_model_name", "") or "",
+    )
     def _ensure_model(self):
         if self._model is not None:
             return
@@ -1542,6 +1727,9 @@ class PyTorchWhisperBackend(ASRBackend):
         # once during the stream preflight so the real failure is reported once.
         self._ensure_pipe()
 
+    @_counts_as_model_load(
+        "asr", lambda self: self._pipe is not None, lambda self: self._model_name(),
+    )
     def _ensure_pipe(self):
         if self._pipe is not None:
             return
@@ -3411,7 +3599,82 @@ def _try_reference_candidates(
     return ""
 
 
+# ── Reference ASR session ───────────────────────────────────────────────────
+# `get_active_asr_backend()` builds a FRESH instance for the in-process whisper
+# family, so each `transcribe_reference` loaded the model once and then dropped
+# it without `unload()`. Two costs followed. Ranking a long clone reference's
+# 15 s windows paid one full model load per window (five loads for a 66 s clip,
+# ~40 s before synthesis started). The dropped instances never ran
+# `torch.cuda.empty_cache()` either, so their VAD/alignment memory stayed
+# reserved and the next load saw less free VRAM and degraded its precision.
+# A session reuses one loaded instance for every call made inside it and
+# unloads it on exit. Each `transcribe_reference` call opens a session of its
+# own, so a lone call also releases what it loaded.
+_ref_session = threading.local()
+_LOAD_FAILED = object()
+
+
+@contextlib.contextmanager
+def reference_asr_session():
+    """Share one loaded reference recognizer across nested calls, then free it."""
+    if getattr(_ref_session, "backends", None) is not None:
+        yield  # an outer session owns the loaded models
+        return
+    backends: dict = {}
+    _ref_session.backends = backends
+    try:
+        yield
+    finally:
+        _ref_session.backends = None
+        for backend in backends.values():
+            if backend is not _LOAD_FAILED:
+                _release_reference_backend(backend)
+
+
+def _session_active_backend(*, require_installed: bool, release_after: bool) -> ASRBackend:
+    """The active offline recognizer, loaded once per reference session.
+
+    Shared instances (subprocess-isolated engines) are returned as-is and never
+    unloaded here; only fresh in-process instances belong to the session.
+    ``release_after`` callers unload the backend themselves, so it is not kept.
+    """
+    backends = None if release_after else getattr(_ref_session, "backends", None)
+    key = active_backend_id()
+    if backends is not None and key in backends:
+        cached = backends[key]
+        if cached is _LOAD_FAILED:
+            raise RuntimeError("reference ASR failed to load earlier in this session")
+        return cached
+    try:
+        backend = load_active_asr_backend(
+            require_installed=require_installed, defer_pytorch=True,
+        )
+    except Exception:
+        if backends is not None:
+            backends[key] = _LOAD_FAILED  # one failed load per session, not per window
+        raise
+    # PyTorch Whisper comes back unloaded (defer_pytorch) and may wrap the TTS
+    # model's shared pipeline, so it is never the session's to unload.
+    if (
+        backends is not None
+        and not isinstance(backend, PyTorchWhisperBackend)
+        and not getattr(type(backend), "_is_subprocess_isolated", False)
+    ):
+        backends[key] = backend
+    return backend
+
+
 def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str | None:
+    """Transcript of a clone reference clip; see :func:`_transcribe_reference`.
+
+    Runs inside a :func:`reference_asr_session`, so the recognizer it loads is
+    released afterwards unless an outer session keeps it for further clips.
+    """
+    with reference_asr_session():
+        return _transcribe_reference(audio_path, release_after=release_after)
+
+
+def _transcribe_reference(audio_path: str, *, release_after: bool = False) -> str | None:
     """Transcribe a voice-clone reference clip with the active ASR backend.
 
     Voice cloning without a user-supplied transcript used to fall through to
@@ -3450,8 +3713,8 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
         try:
             # `load_*`, not `get_*`: a backend whose shallow probe passes but
             # whose deep import chain is broken must fall through cleanly.
-            backend = load_active_asr_backend(
-                require_installed=not selected_remote, defer_pytorch=True,
+            backend = _session_active_backend(
+                require_installed=not selected_remote, release_after=release_after,
             )
             if not isinstance(backend, PyTorchWhisperBackend):
                 candidates.append(backend)

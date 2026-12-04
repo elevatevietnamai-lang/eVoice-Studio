@@ -6,18 +6,33 @@ import {
   FilmIcon,
   FingerprintIcon,
   FolderIcon,
+  HeartHandshakeIcon,
+  KeyboardIcon,
   LayersIcon,
+  LayoutDashboardIcon,
   LibraryIcon,
+  Maximize2Icon,
   MicIcon,
   MusicIcon,
+  SearchIcon,
+  SettingsIcon,
+  SquarePlayIcon,
   UsersRoundIcon,
   WandSparklesIcon,
   WorkflowIcon,
   WrenchIcon,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  APP_MENU_GROUPS,
+  APP_MENU_PAGES,
+  type AppCommandId,
+  type AppMenuGroup,
+  type AppMenuPath,
+} from '@shared/app-menu';
 import { setWorkspace } from '@/lib/store/workspace';
 
-export type DestinationGroup = 'voice' | 'stories' | 'dub' | 'more' | 'library';
+export type DestinationGroup = AppMenuGroup;
 
 export interface WorkspaceDestination {
   to: string;
@@ -27,7 +42,7 @@ export interface WorkspaceDestination {
   title?: string;
   /** One line under the name, in the menu and on Home. */
   description: string;
-  icon: typeof AudioLinesIcon;
+  icon: LucideIcon;
   group: DestinationGroup;
   /** Shown as a card on Home. */
   home?: boolean;
@@ -35,132 +50,68 @@ export interface WorkspaceDestination {
   activate?: () => void;
 }
 
-const openSaved = () => setWorkspace({ panelCollapsed: false, libraryTab: 'voices' });
+const openSaved = () => setWorkspace({ libraryTab: 'voices' });
 
 /**
- * One list for the menu and for Home, so names, order and descriptions cannot drift apart.
- * The first three entries marked `home` are Home's primary actions.
+ * What only the renderer can add to a page of the shared registry (`@shared/app-menu`): its icon
+ * and what runs before the link is followed. Keyed by path, so a page added to the registry
+ * without an icon fails to compile.
  */
-export const destinations: readonly WorkspaceDestination[] = [
-  {
-    to: '/clone',
-    label: 'nav.clone_short',
-    title: 'nav.clone',
-    description: 'clone.reference_hint',
-    icon: FingerprintIcon,
-    group: 'voice',
-    home: true,
-    activate: openSaved,
-  },
-  {
-    to: '/design',
-    label: 'designWorkspace.title',
-    description: 'homeUi.design',
-    icon: WandSparklesIcon,
-    group: 'voice',
-    home: true,
-  },
-  {
-    to: '/personas',
-    label: 'nav.saved',
-    description: 'homeUi.saved',
-    icon: UsersRoundIcon,
-    group: 'voice',
-    activate: openSaved,
-  },
-  {
-    to: '/gallery',
-    label: 'nav.gallery',
-    description: 'gallery.subtitle',
-    icon: LibraryIcon,
-    group: 'voice',
-    home: true,
-  },
-  {
-    to: '/stories',
-    label: 'nav.stories',
-    description: 'homeUi.stories',
-    icon: AudioLinesIcon,
-    group: 'stories',
-    home: true,
-  },
-  {
-    to: '/audiobook',
-    label: 'audiobook.title',
-    description: 'homeUi.audiobook',
-    icon: BookOpenIcon,
-    group: 'stories',
-    home: true,
-  },
-  {
-    to: '/music',
-    label: 'musicStudio.title',
-    description: 'homeUi.music',
-    icon: MusicIcon,
-    group: 'stories',
-    home: true,
-  },
-  {
-    to: '/dub',
-    label: 'dubWorkspace.title',
-    description: 'homeUi.dub',
-    icon: FilmIcon,
-    group: 'dub',
-    home: true,
-  },
-  {
-    to: '/promo',
-    label: 'promo.title',
-    description: 'promo.description',
-    icon: ClapperboardIcon,
-    group: 'dub',
-  },
-  {
-    to: '/batch',
-    label: 'nav.batch_dub',
-    description: 'homeUi.batch',
-    icon: LayersIcon,
-    group: 'dub',
-  },
-  {
-    to: '/transcriptions',
-    label: 'nav.transcribe',
-    description: 'homeUi.transcribe',
-    icon: MicIcon,
-    group: 'more',
-    home: true,
-  },
-  {
-    to: '/calls',
-    label: 'workflows.title',
-    description: 'workflows.description',
-    icon: WorkflowIcon,
-    group: 'more',
-    home: true,
-  },
-  {
-    to: '/tools',
-    label: 'tools.title',
-    description: 'tools.desc',
-    icon: WrenchIcon,
-    group: 'more',
-    home: true,
-  },
-  {
-    to: '/integrations',
-    label: 'integrationCatalog.title',
-    description: 'integrationCatalog.description',
-    icon: BlocksIcon,
-    group: 'more',
-  },
-  {
-    to: '/projects',
-    label: 'projects.title',
-    description: 'homeUi.projects',
-    icon: FolderIcon,
-    group: 'library',
-  },
-];
+const PAGE_UI: Record<AppMenuPath, { icon: LucideIcon; activate?: () => void }> = {
+  '/clone': { icon: FingerprintIcon, activate: openSaved },
+  '/design': { icon: WandSparklesIcon },
+  '/personas': { icon: UsersRoundIcon, activate: openSaved },
+  '/gallery': { icon: LibraryIcon },
+  '/stories': { icon: AudioLinesIcon },
+  '/audiobook': { icon: BookOpenIcon },
+  '/music': { icon: MusicIcon },
+  '/dub': { icon: FilmIcon },
+  '/editor': { icon: SquarePlayIcon },
+  '/promo': { icon: ClapperboardIcon },
+  '/batch': { icon: LayersIcon },
+  '/transcriptions': { icon: MicIcon },
+  '/calls': { icon: WorkflowIcon },
+  '/tools': { icon: WrenchIcon },
+  '/integrations': { icon: BlocksIcon },
+  '/projects': { icon: FolderIcon },
+};
+
+/** The rail's group icons; the palette and the shortcut sheet head their groups with the name. */
+export const GROUP_ICONS: Record<AppMenuGroup, LucideIcon> = {
+  voice: FingerprintIcon,
+  stories: AudioLinesIcon,
+  dub: FilmIcon,
+  more: WrenchIcon,
+  library: FolderIcon,
+};
+
+/** One icon per app command, in the rail, the palette and the shortcut sheet alike. */
+export const COMMAND_ICONS: Record<AppCommandId, LucideIcon> = {
+  home: LayoutDashboardIcon,
+  'command-palette': SearchIcon,
+  'keyboard-shortcuts': KeyboardIcon,
+  'toggle-full-screen': Maximize2Icon,
+  settings: SettingsIcon,
+  support: HeartHandshakeIcon,
+};
+
+/**
+ * Every page of the shared registry with its icon: the rail, its group menus, Home and the
+ * command palette all read this list, so names, order and icons cannot drift apart.
+ */
+export const destinations: readonly WorkspaceDestination[] = APP_MENU_PAGES.map((page) => ({
+  to: page.path,
+  label: page.key,
+  title: 'title' in page ? page.title : undefined,
+  description: page.description,
+  icon: PAGE_UI[page.path].icon,
+  group: page.group,
+  home: 'home' in page ? page.home : undefined,
+  activate: PAGE_UI[page.path].activate,
+}));
+
+export const groupLabel = (group: AppMenuGroup): string =>
+  APP_MENU_GROUPS.find((entry) => entry.id === group)!.key;
 
 export const inGroup = (group: DestinationGroup) =>
   destinations.filter((destination) => destination.group === group);

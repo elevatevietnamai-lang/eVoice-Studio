@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { HelpHint } from '@/components/help-hint';
+import { Reveal } from '@/components/motion';
 import {
   BookOpenIcon,
   CheckIcon,
@@ -148,21 +150,22 @@ export function GlossaryPanel({
   };
 
   return (
-    <section className="rounded-(--card-radius) border border-primary/20 bg-primary/[0.035]">
+    <section className="rounded-(--card-radius) border border-border bg-card">
       <div className="flex items-start gap-3 border-b border-border/50 px-4 py-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
           <BookOpenIcon className="size-4" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1 self-center">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             {t('glossary.title')}
             <span className="font-normal tabular-nums text-muted-foreground">
               {t('glossary.count', { count: terms.length })}
             </span>
           </h2>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-            {t('dub.glossary_title')}
-          </p>
+          <HelpHint label={t('glossary.title')}>
+            <p>{t('dub.glossary_title')}</p>
+            <p className="mt-1.5">{t('glossary.hint')}</p>
+          </HelpHint>
         </div>
         <Button
           size="sm"
@@ -175,22 +178,26 @@ export function GlossaryPanel({
           {extracting ? <LoaderCircleIcon className="animate-spin" /> : <SparklesIcon />}
           {t('glossary.auto_btn')}
         </Button>
-        <Button size="icon-xs" variant="ghost" aria-label={t('glossary.close')} onClick={onClose}>
+        <Button size="icon-sm" variant="ghost" aria-label={t('glossary.close')} onClick={onClose}>
           <XIcon />
         </Button>
       </div>
       <div className="space-y-3 p-4">
-        {loading && (
-          <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
-            {t('common.loading')}
-          </p>
-        )}
-        {!loading && !terms.length && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {t('glossary.no_terms')}
-          </p>
-        )}
+        <Reveal>
+          {loading && (
+            <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <LoaderCircleIcon className="size-3.5 animate-spin" />
+              {t('common.loading')}
+            </p>
+          )}
+        </Reveal>
+        <Reveal>
+          {!loading && !terms.length && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {t('glossary.no_terms')}
+            </p>
+          )}
+        </Reveal>
         {terms.length > 0 && (
           <div className="divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-background/30">
             {terms.map((term) =>
@@ -314,7 +321,6 @@ export function GlossaryPanel({
             {t('glossary.add_term')}
           </Button>
         </form>
-        <p className="text-xs text-muted-foreground">{t('glossary.hint')}</p>
       </div>
     </section>
   );

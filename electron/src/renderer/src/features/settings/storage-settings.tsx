@@ -1,4 +1,5 @@
 import { HardDriveIcon } from 'lucide-react';
+import { Reveal } from '@/components/motion';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -15,10 +16,7 @@ import { ModelsDirectorySettings } from './models-directory-settings';
 import { ResetSettings } from './reset-settings';
 import { DataDirectorySettings } from './data-directory-settings';
 import { UninstallSettings } from './uninstall-settings';
-import {
-  warningText,
-  type StorageWarning,
-} from '@shared/utils/storageWarnings';
+import { warningText, type StorageWarning } from '@shared/utils/storageWarnings';
 interface Item {
   id: string;
   path?: string;
@@ -85,9 +83,12 @@ export function StorageSettings() {
     <>
       <DataDirectorySettings />
       <ModelsDirectorySettings />
-      <SettingsSection icon={HardDriveIcon} title={t('settings.storage_usage')}>
-        <div className="flex items-center justify-between gap-3 p-4">
-          <p className="text-sm text-muted-foreground">{t('settings.storage_desc')}</p>
+      <SettingsSection
+        icon={HardDriveIcon}
+        title={t('settings.storage_usage')}
+        help={t('settings.storage_desc')}
+      >
+        <div className="flex items-center justify-end gap-3 p-4">
           <Button
             size="sm"
             variant="ghost"
@@ -97,19 +98,23 @@ export function StorageSettings() {
             {t('settings.storage_refresh')}
           </Button>
         </div>
-        {query.isPending && (
-          <p role="status" className="p-4 text-sm">
-            {t('common.loading')}
-          </p>
-        )}
-        {(query.isError || action.error) && (
-          <p role="alert" className="p-4 text-sm text-destructive">
-            {t('common.error')}{' '}
-            <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </p>
-        )}
+        <Reveal>
+          {query.isPending && (
+            <p role="status" className="p-4 text-sm">
+              {t('common.loading')}
+            </p>
+          )}
+        </Reveal>
+        <Reveal>
+          {(query.isError || action.error) && (
+            <p role="alert" className="p-4 text-sm text-destructive">
+              {t('common.error')}{' '}
+              <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
+                {t('common.retry')}
+              </Button>
+            </p>
+          )}
+        </Reveal>
         {query.data?.warnings.map((warning, index) => (
           <p key={index} role="alert" className="p-4 text-sm text-destructive">
             {warningText(t, warning)}
@@ -231,34 +236,38 @@ export function StorageSettings() {
             ) : null}
           </div>
         ))}
-        {confirm && (
-          <div className="space-y-3 p-4">
-            <p className="text-sm">{t('settings.storage_clear_temp_confirm')}</p>
-            <div className="flex gap-2">
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={action.busy}
-                onClick={() => void clear()}
-              >
-                {t('common.confirm')}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={action.busy}
-                onClick={() => setConfirm(false)}
-              >
-                {t('common.cancel')}
-              </Button>
+        <Reveal>
+          {confirm && (
+            <div className="space-y-3 p-4">
+              <p className="text-sm">{t('settings.storage_clear_temp_confirm')}</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={action.busy}
+                  onClick={() => void clear()}
+                >
+                  {t('common.confirm')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={action.busy}
+                  onClick={() => setConfirm(false)}
+                >
+                  {t('common.cancel')}
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
-        {freed != null && (
-          <p role="status" className="p-4 text-sm text-muted-foreground">
-            {t('settings.storage_temp_cleared', { freed: fmtBytes(freed) })}
-          </p>
-        )}
+          )}
+        </Reveal>
+        <Reveal>
+          {freed != null && (
+            <p role="status" className="p-4 text-sm text-muted-foreground">
+              {t('settings.storage_temp_cleared', { freed: fmtBytes(freed) })}
+            </p>
+          )}
+        </Reveal>
       </SettingsSection>
       <SettingsSection icon={HardDriveIcon} title={t('updates.backup_line')}>
         <div className="space-y-2 p-4 text-sm text-muted-foreground">

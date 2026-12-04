@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Reveal } from '@/components/motion';
 import { CrashDetails } from '@/components/crash-details';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -11,10 +12,7 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { logSeverity, stripLogAnsi, type LogSeverity } from '@/lib/log-format';
 import { openRepairAgent } from '@/lib/repair-agent-events';
 import { cn } from '@/lib/utils';
-import {
-  getFrontendLogs,
-  clearFrontendLogs,
-} from '@shared/utils/consoleBuffer';
+import { getFrontendLogs, clearFrontendLogs } from '@shared/utils/consoleBuffer';
 interface LogResponse {
   lines: string[];
   path?: string;
@@ -166,38 +164,42 @@ export function LogSettings() {
           {t('common.open')}
         </Button>
       )}
-      {confirmClear && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/20 bg-warning/5 px-4 py-2 text-sm">
-          <p className="mr-auto">
-            {t(
-              source === 'frontend'
-                ? 'settings.clear_frontend_confirm'
-                : 'settings.clear_backend_confirm',
-            )}
-          </p>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => void clear()}>
-              {t('common.clear')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => setConfirmClear(false)}
-            >
-              {t('common.cancel')}
-            </Button>
+      <Reveal>
+        {confirmClear && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/20 bg-warning/5 px-4 py-2 text-sm">
+            <p className="mr-auto">
+              {t(
+                source === 'frontend'
+                  ? 'settings.clear_frontend_confirm'
+                  : 'settings.clear_backend_confirm',
+              )}
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" disabled={busy} onClick={() => void clear()}>
+                {t('common.clear')}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => setConfirmClear(false)}
+              >
+                {t('common.cancel')}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-      {(failed || query.isError) && (
-        <p
-          role="alert"
-          className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-sm text-destructive"
-        >
-          {t('common.error')}
-        </p>
-      )}
+        )}
+      </Reveal>
+      <Reveal className="shrink-0">
+        {(failed || query.isError) && (
+          <p
+            role="alert"
+            className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-sm text-destructive"
+          >
+            {t('common.error')}
+          </p>
+        )}
+      </Reveal>
       <div
         ref={scroll}
         role="log"

@@ -39,7 +39,7 @@ VoiceStudio/
 │   │   └── setup/               first-run wizard, model download
 │   ├── core/                    config, db, job queue, event bus, auth/CSRF, path security,
 │   │                            opt-in analytics, version, diagnostics
-│   ├── services/                110 modules of business logic — TTS, dubbing pipeline,
+│   ├── services/                117 modules of business logic — TTS, dubbing pipeline,
 │   │                            audio DSP, GPU gateway, engine routing, model lifecycle
 │   ├── engines/                 per-engine adapters: indextts, supertonic3, confucius4,
 │   │                            dots_tts, moss_tts_v15, pockettts, audiocpp,
@@ -113,6 +113,7 @@ VoiceStudio/
 │
 ├── docs/                        ⟵ developer docs, screenshots, branding
 │   ├── ROADMAP.md               where this project is going
+│   ├── EVOICE-ROADMAP.md        eVoice Studio's own track: redesign, distribution, product
 │   ├── STRUCTURE.md             you are here
 │   ├── RELEASING.md             the release checklist — every deployment channel
 │   ├── features.yaml            canonical feature inventory (drives docs-drift.yml)

@@ -8,6 +8,7 @@ import {
   uploadDub,
   setDubProduction,
   setDubFitOptions,
+  setDubHardsubFirst,
   dubSession,
   generateDub,
   resumeDub,
@@ -20,6 +21,7 @@ import {
   insertDubSegment,
   mergeDubSegment,
   moveResizeDubSegment,
+  shiftScaleDubSegments,
   cancelDub,
   dubCancelling,
   redoDubEdit,
@@ -571,6 +573,30 @@ it('passes explicit source language and speaker hints to file and URL analysis',
   }
 });
 
+it('keeps "video has burned-in subtitles" across a new file or link and skips ASR', async () => {
+  for (const upload of [true, false]) {
+    dubSession.setState((current) => ({ ...current, phase: 'idle', recovery: null }));
+    setDubHardsubFirst(true);
+    vi.mocked(apiJson).mockClear().mockResolvedValueOnce({ job_id: 'hardsub', task_id: 'prep' });
+    vi.mocked(consumeTaskStream)
+      .mockClear()
+      .mockImplementation(async (path, emit) => {
+        if (path.startsWith('/tasks')) emit({ type: 'ready' });
+      });
+    if (upload) await uploadDub(new File(['video'], 'clip.mp4', { type: 'video/mp4' }));
+    else await ingestDubUrl('https://example.com/clip.mp4');
+    expect(dubSession.state.hardsubFirst).toBe(true);
+    expect(dubSession.state.phase).toBe('editing');
+    // The transcript comes from the burned-in subtitles, never from speech.
+    expect(consumeTaskStream).not.toHaveBeenCalledWith(
+      expect.stringContaining('/dub/transcribe-stream/'),
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
+  }
+  setDubHardsubFirst(false);
+});
+
 it('uses saved Smart Fit overrides only for Smart Fit generation', async () => {
   for (const strategy of ['smart_fit', 'strict_slot'] as const) {
     dubSession.setState((current) => ({
@@ -939,4 +965,30 @@ it('removing an interrupted run cancels its backend task before clearing the sou
   vi.mocked(apiJson).mockReset();
   await expect(removeDubSource()).resolves.toBe(true);
   expect(apiJson).not.toHaveBeenCalled();
+});
+
+it('re-times the whole track in one undo step', () => {
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    recovery: null,
+    segments: [
+      { id: 'a', start: 1, end: 3, text: 'a', text_original: 'a', qc_measured_start: 4 },
+      { id: 'b', start: 5, end: 7, text: 'b', text_original: 'b' },
+    ],
+  }));
+  clearDubEditHistory();
+  expect(shiftScaleDubSegments(1, 0)).toBe(false);
+  expect(shiftScaleDubSegments(1, 2.5, 9)).toBe(true);
+  expect(dubSession.state.segments).toMatchObject([
+    { id: 'a', start: 3.5, end: 5.5 },
+    { id: 'b', start: 7.5, end: 9 },
+  ]);
+  expect(dubSession.state.segments[0].qc_measured_start).toBeUndefined();
+  expect(dubSession.state.segments[0].speed).toBeUndefined();
+  undoDubEdit();
+  expect(dubSession.state.segments.map((s) => s.start)).toEqual([1, 5]);
+  shiftScaleDubSegments(1.04271, 0);
+  expect(dubSession.state.segments[1]).toMatchObject({ start: 5.214, end: 7.299 });
+  expect(dubSession.state.segments[1].speed).toBeUndefined();
 });

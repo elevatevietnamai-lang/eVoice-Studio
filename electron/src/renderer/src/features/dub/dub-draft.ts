@@ -67,6 +67,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           translations: Object.keys(translations).length ? translations : undefined,
           agent_generated_lang: activeAgentLanguage,
           agent_generated_langs: agentGeneratedLangs.length ? agentGeneratedLangs : undefined,
+          locked: segment.locked === true ? true : undefined,
           translate_error: rejectedProviderOutput
             ? 'translation provider returned invalid output'
             : segment.translate_error,
@@ -175,7 +176,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       quality: ['fast', 'autofit', 'cinematic', 'agent'].includes(value.quality)
         ? value.quality
         : defaults.quality,
-      agentCli: ['codex', 'claude', 'opencode', 'pi'].includes(value.agentCli)
+      agentCli: ['codex', 'claude', 'opencode', 'pi', 'agy'].includes(value.agentCli)
         ? value.agentCli
         : undefined,
       autoGlossary:

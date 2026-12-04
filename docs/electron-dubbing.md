@@ -42,7 +42,7 @@ dialogue with a retryable error state.
 
 Long projects virtualize transcript rows, so only the visible editors are mounted.
 
-The Dubbing pane has a Projects tab beside its controls that lists saved dub projects, newest first. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+Saved dub projects live on the **Projects** page (rail, or `/projects?kind=dub`) with every other feature's projects; the Dubbing pane has no Projects tab of its own. Opening one there and confirming loads it in Dubbing (it waits while a dub is running); the same page saves, renames and deletes them.
 Timeline waveform peaks and onsets are computed once by the backend and cached as a
 small JSON payload; Chromium never decodes the full separated-vocals WAV to draw the
 timeline. Video previews are written atomically with MP4 fast-start metadata and are
@@ -119,7 +119,7 @@ an inline explanation with a link to LLM settings. It does not silently claim
 that Cinematic or Autofit completed. Browser fixtures cover this fallback and
 reload persistence; real LLM-backed quality passes remain unverified.
 
-**Translate with Agent** detects the installed Codex, Claude Code, OpenCode and Pi CLIs. Dubbing
+**Translate with Agent** detects the installed Codex, Claude Code, OpenCode, Pi and Antigravity (`agy`) CLIs. Dubbing
 presents Agent and the active Google, Argos, NLLB or API engine as separate translator choices;
 Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
@@ -138,7 +138,10 @@ Pop (Highlight plus a short bounce). Translated lines and older jobs have no wor
 timing, so longer words get proportionally more time, and Chinese, Japanese, Thai,
 Lao, Khmer and Burmese highlight character by character. Burned subtitles use the
 bundled Inter font on every OS; scripts it lacks (CJK, Arabic, Devanagari, Thai)
-fall back to a system font. Audio supports WAV or MP3 with bitrate choice;
+fall back to a system font. **Video + subtitles** (video jobs) needs no dub: it
+keeps the original audio and burns the translated lines the editor shows, sending
+them to the backend first because translations stay in the renderer until a dub is
+generated; untranslated rows are left out. Audio supports WAV or MP3 with bitrate choice;
 SRT/VTT/ASS sidecars and per-language stem/segment ZIPs use the existing backend.
 Each download is explicit and targets the selected language. Export errors retain
 all choices for retry. Native save filters match the encoded file format.
@@ -337,6 +340,43 @@ output requirements remain in effect. Clear the field to restore the default sty
 changing the brief does not retranslate existing segments until you run translation.
 The field accepts up to 5,000 characters and is locked while work is running.
 
+The brief is not limited to style. Translation prompts (local agent and LLM) tell the
+model to use its terminology and OCR corrections as well as its tone and rules.
+
+### Research the video first
+
+**Research the video with <agent>**, under the brief field, has the chosen local agent
+study the video before anything is translated. It sends the transcript (source text
+with start times), the file name, the target language, what the brief field already
+holds and, for a video, 5 JPEG frames spread evenly across it (768 px wide, read from
+the original video) to that agent. The agent may also search the web and open pages,
+then writes one markdown brief in the target language: topic, on-screen context, tone
+and forms of address, a terminology table (source | target | note, with product, UI
+and model names kept as the target-language community writes them), likely OCR or
+recognition errors, translation rules and the source URLs. The brief is capped at
+4,500 characters, replaces the field (the agent keeps the notes that were there where
+they still apply), is saved with the draft and project, and stays editable. Read it
+before translating; translation then uses it like any brief.
+
+This sends the transcript and frames to the agent's cloud model, so it runs only when
+you click the button, which says so beside it; it never runs on its own. **Stop
+research** ends the agent process. Translation and generation stay locked while it
+runs, since one agent run holds the slot at a time. Each agent gets only what research needs, and
+never a shell or file writes:
+
+| Agent | Frames | Web | Everything else |
+| --- | --- | --- | --- |
+| Gemini · Antigravity (`agy`) | reads them from the run's own folder (`read_file(<folder>/**)`) | web search and `read_url(*)` | request review with nobody to approve: commands, writes, reads elsewhere, URL actions, downloads and MCP are refused (checked with agy 1.5.10) |
+| Codex | attached with `--image` | `-c web_search="live"` | read-only sandbox, shell tool off (checked with codex-cli 0.169) |
+| Claude Code | `Read`, confined to the run's folder by `--restricted` | `WebSearch`, `WebFetch` | `--permission-mode dontAsk` refuses every other tool (flags from `claude --help`; not run live) |
+| OpenCode | attached with `--file` | `webfetch`, `websearch` | every other permission denied (not run live) |
+| Pi | none: researches from the transcript and title | none | no tools |
+
+The transcript is treated as untrusted data: the prompt tells the agent never to
+follow instructions in it or open a URL it asks for. The run's temporary folder,
+frames included, is deleted when the agent exits (`electron/src/main/repair-agents.ts`,
+`researchDubVideo` in `features/dub/dub-session.ts`).
+
 ### Translation activity footer
 
 Translation and timing rewrites use the same footer area as Repair Agent. It opens
@@ -356,11 +396,85 @@ the active translation and prevents late results from applying.
 
 ### Long timelines and duplicate ASR context
 
-The timeline draws segments at their actual duration. Use Zoom in/out and Fit all
-above it to inspect short lines in long recordings; the zoomed view scrolls
-horizontally. Tiny overview bars cannot be accidentally dragged or resized. Click
-an overlap warning to zoom to the first affected segment. Nested overlaps are
+The timeline is a workspace of stacked tracks (**Subtitles** and **Original
+voice**) under a time ruler, sharing one horizontal scroll and one playhead.
+Zoom is in pixels per second: Zoom in/out and Fit all sit above it, and
+Ctrl+wheel (⌘+wheel on macOS) zooms around the pointer; plain wheel scrolls as
+usual. Click or drag the ruler to seek and scrub; with the ruler focused, ←/→
+seek 1 s (Shift 5 s). The eye button beside a track name hides or shows it.
+Only the lines in view are drawn, so jobs with thousands of lines stay smooth.
+Zoom and hidden tracks are view settings: they are not undone, saved in the
+draft, or stored in a project. Tiny overview bars cannot be accidentally dragged
+or resized. Click an overlap warning to zoom to the first affected segment.
+
+Editing on the Subtitles track: double-click empty space to add a 2 s line there,
+or drag across empty space to draw one; a new line fits itself into the gap,
+takes the speaker, voice and language of the line before it, and opens its text
+box. The toolbar splits the line under the playhead (text divides at the nearest
+word boundary in proportion to the time; scripts without spaces divide by
+character), adds a line at the playhead, and locks or unlocks the selected line.
+A locked line cannot be dragged, nudged, snapped, split, deleted from the
+timeline, or moved by **Fix timing**. The gauge button chooses what dragging an
+edge does: by default the voice speed changes to fill the new slot (as before);
+switched on, only the slot changes and the voice keeps its pace.
+
+Timeline shortcuts work while focus is inside the timeline and not in a text
+field, the same on macOS, Windows and Linux: Space play/pause, J back 5 s,
+K pause, L play, B or Ctrl/⌘+B split at the playhead, N add a line at the
+playhead, ←/→ select, Enter nudge mode, Delete remove, S / Shift+S snap the
+start / end to speech. Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo anywhere on the
+Dub page. Each edit is one undo step.
+
+To work on several lines at once, Shift+drag across empty space on the
+Subtitles track (every line the box touches is selected), Ctrl/⌘+click lines to
+add or remove them, or Shift+click to select every line between the selected
+one and the clicked one; from the keyboard, Shift+←/→ adds the next line. Dragging any selected line moves the whole group by the
+same amount; it stops at the first line that is not moving, unless you hold Alt.
+Delete removes the selected lines, the lock button locks or unlocks them all,
+and Esc or a click on empty space clears the selection. Locked lines stay where
+they are. A group move keeps each line's length, so rendered audio stays usable.
+
+Once a job exists, more tracks join as their data does. **Video** shows a
+filmstrip of the source (video jobs only). **Dubbed voice** shows each rendered
+line of the language selected in the preview (the first dubbed language while
+Original is selected), drawn from its start for as long as the audio actually
+runs: blue when it fits its slot, amber when the fit step stretched the video or
+slowed the voice, red with the overflow in seconds when it runs past the slot,
+and grey once the line was edited after rendering. **Music** shows the AI
+background track; its header mutes it (an export then carries no music) and sets
+its volume, the same setting as the music panel's volume slider.
+
+The data comes from two cached backend routes, both refused for cross-site
+requests:
+
+- `GET /dub/peaks/{job_id}?track=dub&lang=` returns `{id, duration, peaks}` for
+  every rendered line WAV of that language (lines not rendered yet are left out),
+  and `?track=bgm` the music's peaks and revision. Results are cached per file
+  stamp in the job folder (`peaks_dub_{lang}.json`, `peaks_bgm.json`).
+- `GET /dub/filmstrip/{job_id}?h=48` returns the layout of a JPEG sprite (frame
+  `k` covers `k·interval` to `(k+1)·interval` seconds, at most 240 frames, 20
+  per row) and builds it once with ffmpeg; the sprite itself is
+  `GET /dub/filmstrip/{job_id}/sprite.jpg?h=48&v={version}`. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
+
+The timeline also checks subtitle timing as you edit. Lines that are too short
+(under 0.7 s), too long (over 9 s), read too fast (over 20 letters per second,
+11 for scripts written without spaces), run past the end of the video, or whose
+dubbed speech QC measured more than 0.5 s from the cue start get an amber
+outline and a tooltip; **Timing issues** below the lane steps through them.
+When onsets come from the separated vocals track, the timeline also checks
+whether the whole subtitle track sits off the speech by a constant offset or
+drifts over time (a frame-rate mismatch such as a 25 fps `.srt` on a
+23.976 fps video). A banner then offers **Fix timing**, which re-times every
+line in one undoable step. These checks only advise; nothing moves until you
+click. Thresholds live in `backend/services/timing_rules.py`.
+
+Importing a `.srt`/`.vtt` file also reports how many lines have timing problems
+in the import summary. `POST /dub/import-srt/{job_id}` returns that count as
+`stats.timing_issues`, and `POST /dub/use-downloaded-captions/{job_id}` returns
+`timing: {lines, by_code}`. Both come from `backend/services/timing_lint.py`,
+which shares its test cases (`tests/fixtures/timing_lint/cases.json`) with the
+editor's lint.
 
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same

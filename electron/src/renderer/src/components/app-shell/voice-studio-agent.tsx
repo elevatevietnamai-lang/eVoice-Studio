@@ -1,4 +1,5 @@
 import { useStore } from '@tanstack/react-store';
+import { Reveal } from '@/components/motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouterState } from '@tanstack/react-router';
@@ -17,12 +18,14 @@ import codexIcon from '@lobehub/icons-static-svg/icons/codex-color.svg';
 import claudeIcon from '@lobehub/icons-static-svg/icons/claudecode-color.svg';
 import openCodeIcon from '@lobehub/icons-static-svg/icons/opencode.svg';
 import piIcon from '@lobehub/icons-static-svg/icons/pi.svg';
+import antigravityIcon from '@lobehub/icons-static-svg/icons/antigravity-color.svg';
 import { getBridge } from '@/components/bridge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getFrontendLogs } from '@shared/utils/consoleBuffer';
 import { agentFeatures, type AgentFeature } from '@shared/agent-workspace';
 import { useBackendStatus } from '@/hooks/use-backend-status';
+import { savedAgentModel } from '@/lib/saved-agent-model';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import {
   DEFAULT_REPAIR_AGENT_KEY,
@@ -41,9 +44,19 @@ import {
 import { translationActivity } from '@/features/dub/translation-activity';
 import { TranslationAgentDock } from './translation-agent-dock';
 import { AgentDockFrame } from './agent-dock-frame';
+import { AgentLauncher } from './agent-launcher';
+import { AgentModelPicker } from './agent-model-picker';
+import { AnimatePresence } from 'motion/react';
 import './voice-studio-agent.css';
+import { Checkbox } from '@/components/ui/checkbox';
 
-const icons = { codex: codexIcon, claude: claudeIcon, opencode: openCodeIcon, pi: piIcon };
+const icons = {
+  codex: codexIcon,
+  claude: claudeIcon,
+  opencode: openCodeIcon,
+  pi: piIcon,
+  agy: antigravityIcon,
+};
 const labels: Record<AgentFeature, string> = {
   repair: 'agentWorkspace.repair',
   setup: 'agentWorkspace.setup',
@@ -89,6 +102,9 @@ export function VoiceStudioAgent() {
   const active = conversation.messages.find((message) => message.id === conversation.activeId);
   const running = active?.status === 'running';
   const selectedAgent = agents.find((agent) => agent.id === selected);
+  // Antigravity never edits a source checkout: with source attached it plans only.
+  const planOnly = Boolean(source && selectedAgent?.sourceDiagnoseOnly);
+  const shownMode = planOnly ? 'diagnose' : mode;
   const canSend = Boolean(
     selectedAgent?.available &&
     conversation.draft.trim() &&
@@ -99,9 +115,10 @@ export function VoiceStudioAgent() {
   // The mount load and the panel-open refresh both scan, and their answers
   // can arrive out of order: an older scan never replaces a newer one.
   const scans = useRef({ issued: 0, applied: 0 });
-  const showAgents = (scan: number, found: RepairAgentInfo[]) => {
+  const showAgents = (scan: number, scanned: RepairAgentInfo[]) => {
     if (scan < scans.current.applied) return;
     scans.current.applied = scan;
+    const found = scanned;
     setAgents(found);
     setSelected((current) =>
       found.some((agent) => agent.id === current && agent.available)
@@ -199,15 +216,18 @@ export function VoiceStudioAgent() {
       setDetails(true);
       return;
     }
+    const runMode = useSource && selectedAgent.sourceDiagnoseOnly ? 'diagnose' : nextMode;
     submitting.current = true;
     setError('');
     const history = conversationHistory();
     const turn = beginAgentTurn(text.trim());
     follow.current = true;
     try {
+      const model = await savedAgentModel(selected);
       const result = await bridge.repair.start({
         agent: selected,
-        mode: nextMode,
+        mode: runMode,
+        ...(model ? { model } : {}),
         workspace: useSource ? 'source' : 'app',
         features,
         report: text.trim(),
@@ -245,24 +265,8 @@ export function VoiceStudioAgent() {
     }
   }
   if (!bridge) return null;
-  if (!open && !running && translation.runs.length) return <TranslationAgentDock />;
-  if (!open)
-    return createPortal(
-      <Button
-        size="icon"
-        variant="secondary"
-        aria-label={t('repairAgent.title')}
-        title={t('repairAgent.title')}
-        onClick={() => setOpen(true)}
-        className="fixed right-3 top-1/2 z-40 size-11 -translate-y-1/2 rounded-full border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg"
-      >
-        <BotIcon />
-        {running && <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />}
-      </Button>,
-      document.body,
-    );
 
-  return (
+  const dock = (
     <AgentDockFrame
       label={t('repairAgent.title')}
       className="agent-workspace"
@@ -324,19 +328,20 @@ export function VoiceStudioAgent() {
         </div>
         <div className="agent-workspace-modes" role="group" aria-label={t('agentWorkspace.mode')}>
           <Button
-            size="sm"
-            variant={mode === 'diagnose' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'diagnose'}
+            size="xs"
+            variant={shownMode === 'diagnose' ? 'secondary' : 'ghost'}
+            aria-pressed={shownMode === 'diagnose'}
             disabled={running}
             onClick={() => setMode('diagnose')}
           >
             {t('agentWorkspace.plan')}
           </Button>
           <Button
-            size="sm"
-            variant={mode === 'fix' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'fix'}
-            disabled={running}
+            size="xs"
+            variant={shownMode === 'fix' ? 'secondary' : 'ghost'}
+            aria-pressed={shownMode === 'fix'}
+            disabled={running || planOnly}
+            title={planOnly ? t('agentWorkspace.plan_only_source') : undefined}
             onClick={() => setMode('fix')}
           >
             {t('agentWorkspace.autopilot')}
@@ -349,7 +354,12 @@ export function VoiceStudioAgent() {
           onClick={() => setDetails((value) => !value)}
         >
           {t('agentWorkspace.features')}
-          <ChevronDownIcon />
+          <ChevronDownIcon
+            className={cn(
+              'transition-[rotate] duration-200 motion-reduce:transition-none',
+              details && 'rotate-180',
+            )}
+          />
         </Button>
       </div>
       <div
@@ -364,66 +374,69 @@ export function VoiceStudioAgent() {
             follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
         }}
       >
-        {details && (
-          <div className="agent-workspace-details studio-scrollbar">
-            <div
-              className="agent-workspace-feature-list"
-              role="group"
-              aria-label={t('agentWorkspace.features')}
-            >
-              {agentFeatures.map((feature) => (
-                <Button
-                  key={feature}
-                  size="xs"
-                  variant={features.includes(feature) ? 'secondary' : 'outline'}
-                  aria-pressed={features.includes(feature)}
-                  disabled={running}
-                  onClick={() =>
-                    setFeatures((current) =>
-                      current.includes(feature)
-                        ? current.filter((item) => item !== feature)
-                        : [...current, feature],
-                    )
-                  }
-                >
-                  {t(labels[feature])}
-                </Button>
-              ))}
-            </div>
-            <label className="agent-workspace-source">
-              <input
-                type="checkbox"
-                checked={source}
-                disabled={running}
-                onChange={(event) => setSource(event.target.checked)}
-              />
-              <WrenchIcon className="size-3.5" />
-              {t('agentWorkspace.source')}
-            </label>
-            {source && (
-              <div className="flex items-center gap-2 text-xs">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={running}
-                  onClick={() => void chooseWorkspace()}
-                >
-                  <FolderOpenIcon />
-                  {t('settings.models_dir_choose')}
-                </Button>
-                <span className="truncate" title={workspace.path}>
-                  {workspace.path || t('repairAgent.noSource')}
-                </span>
+        <Reveal>
+          {details && (
+            <div className="agent-workspace-details studio-scrollbar">
+              <div
+                className="agent-workspace-feature-list"
+                role="group"
+                aria-label={t('agentWorkspace.features')}
+              >
+                {agentFeatures.map((feature) => (
+                  <Button
+                    key={feature}
+                    size="xs"
+                    variant={features.includes(feature) ? 'secondary' : 'outline'}
+                    aria-pressed={features.includes(feature)}
+                    disabled={running}
+                    onClick={() =>
+                      setFeatures((current) =>
+                        current.includes(feature)
+                          ? current.filter((item) => item !== feature)
+                          : [...current, feature],
+                      )
+                    }
+                  >
+                    {t(labels[feature])}
+                  </Button>
+                ))}
               </div>
-            )}
-            <details>
-              <summary>{t('repairAgent.contextNotice')}</summary>
-              <pre className="agent-workspace-diagnostics">
-                {backend.logTail.slice(-40).join('\n')}
-              </pre>
-            </details>
-          </div>
-        )}
+              <label className="agent-workspace-source">
+                <Checkbox
+                  checked={source}
+                  disabled={running}
+                  onCheckedChange={(checked) => setSource(checked)}
+                />
+                <WrenchIcon className="size-3.5" />
+                {t('agentWorkspace.source')}
+              </label>
+              <Reveal>
+                {source && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={running}
+                      onClick={() => void chooseWorkspace()}
+                    >
+                      <FolderOpenIcon />
+                      {t('settings.models_dir_choose')}
+                    </Button>
+                    <span className="truncate" title={workspace.path}>
+                      {workspace.path || t('repairAgent.noSource')}
+                    </span>
+                  </div>
+                )}
+              </Reveal>
+              <details>
+                <summary>{t('repairAgent.contextNotice')}</summary>
+                <pre className="agent-workspace-diagnostics">
+                  {backend.logTail.slice(-40).join('\n')}
+                </pre>
+              </details>
+            </div>
+          )}
+        </Reveal>
         {conversation.messages.length === 0 ? (
           <div className="agent-workspace-welcome">
             <p>{t('agentWorkspace.welcome')}</p>
@@ -490,11 +503,13 @@ export function VoiceStudioAgent() {
           if (canSend) void send();
         }}
       >
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
+        <Reveal>
+          {error && (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </Reveal>
         <div className="agent-workspace-input">
           <textarea
             aria-label={t('agentWorkspace.placeholder')}
@@ -531,10 +546,38 @@ export function VoiceStudioAgent() {
             </Button>
           )}
         </div>
-        <p className="agent-workspace-hint">
-          {t(mode === 'fix' ? 'agentWorkspace.autopilot_hint' : 'agentWorkspace.plan_hint')}
-        </p>
+        <div className="agent-workspace-footer">
+          <AgentModelPicker agent={selected} disabled={running} />
+          <p className="agent-workspace-hint">
+            {t(
+              planOnly
+                ? 'agentWorkspace.plan_only_source'
+                : shownMode === 'fix'
+                  ? 'agentWorkspace.autopilot_hint'
+                  : 'agentWorkspace.plan_hint',
+            )}
+          </p>
+        </div>
       </form>
     </AgentDockFrame>
+  );
+
+  // The dock opens by height under the page and the launcher scales in, instead of one
+  // replacing the other in a single frame (DESIGN.md, motion by function).
+  const view = open ? 'agent' : !running && translation.runs.length ? 'translation' : 'launcher';
+  return (
+    <>
+      <Reveal className="shrink-0">
+        {view === 'agent' ? dock : view === 'translation' ? <TranslationAgentDock /> : null}
+      </Reveal>
+      {createPortal(
+        <AnimatePresence>
+          {view === 'launcher' && (
+            <AgentLauncher key="agent-launcher" running={running} onOpen={() => setOpen(true)} />
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </>
   );
 }

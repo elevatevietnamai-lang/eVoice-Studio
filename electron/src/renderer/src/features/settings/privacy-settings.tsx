@@ -1,4 +1,5 @@
 import { ShieldCheckIcon } from 'lucide-react';
+import { Reveal } from '@/components/motion';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -89,14 +90,16 @@ function PrivacyToggle({ kind }: { kind: 'watermark' | 'analytics' }) {
           }
         />
       </SettingsRow>
-      {(query.isError || action.error) && (
-        <p role="alert" className="px-4 pb-3 text-sm text-destructive">
-          {t('common.error')}{' '}
-          <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </p>
-      )}
+      <Reveal>
+        {(query.isError || action.error) && (
+          <p role="alert" className="px-4 pb-3 text-sm text-destructive">
+            {t('common.error')}{' '}
+            <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </p>
+        )}
+      </Reveal>
     </div>
   );
 }
@@ -133,12 +136,15 @@ export function HistoryRetention() {
     else void save();
   };
   return (
-    <SettingsSection icon={ShieldCheckIcon} title={t('settings.history_retention')}>
-      <p className="p-4 text-sm text-muted-foreground">{t('settings.history_retention_help')}</p>
+    <SettingsSection
+      icon={ShieldCheckIcon}
+      title={t('settings.history_retention')}
+      help={t('settings.history_retention_help')}
+    >
       <SettingsRow
         id="retention-cap"
         title={t('settings.history_retention_cap')}
-        description={t('settings.history_retention_cap_hint', { count: query.data?.default })}
+        help={t('settings.history_retention_cap_hint', { count: query.data?.default })}
       >
         <form
           className="flex gap-2"
@@ -168,42 +174,48 @@ export function HistoryRetention() {
           </Button>
         </form>
       </SettingsRow>
-      {confirm && (
-        <div className="space-y-3 p-4">
-          <p className="text-sm">{t('settings.history_retention_help')}</p>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={action.busy || !valid}
-              onClick={() => void save()}
-            >
-              {t('common.confirm')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={action.busy}
-              onClick={() => setConfirm(false)}
-            >
-              {t('common.cancel')}
-            </Button>
+      <Reveal>
+        {confirm && (
+          <div className="space-y-3 p-4">
+            <p className="text-sm">{t('settings.history_retention_help')}</p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={action.busy || !valid}
+                onClick={() => void save()}
+              >
+                {t('common.confirm')}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={action.busy}
+                onClick={() => setConfirm(false)}
+              >
+                {t('common.cancel')}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-      {(query.isError || action.error) && (
-        <p role="alert" className="p-4 text-sm text-destructive">
-          {t('common.error')}{' '}
-          <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </p>
-      )}
-      {action.saved && (
-        <p role="status" className="p-4 text-sm text-muted-foreground">
-          {t('settings.history_retention_saved')}
-        </p>
-      )}
+        )}
+      </Reveal>
+      <Reveal>
+        {(query.isError || action.error) && (
+          <p role="alert" className="p-4 text-sm text-destructive">
+            {t('common.error')}{' '}
+            <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {action.saved && (
+          <p role="status" className="p-4 text-sm text-muted-foreground">
+            {t('settings.history_retention_saved')}
+          </p>
+        )}
+      </Reveal>
     </SettingsSection>
   );
 }

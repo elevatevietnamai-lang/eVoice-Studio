@@ -9,12 +9,16 @@ import {
   guardAgentProcessStreams,
   launchArgs,
   launchEnv,
+  repairLaunchArgs,
   openCodePromptArgs,
   parseDubAgentTranslations,
   repairDiagnosticContext,
   requestPrompt,
   resolveCmdShim,
   translationLaunchArgs,
+  translationStdin,
+  AGY_PERMISSION_KINDS,
+  AGY_TRANSLATION_SETTINGS,
 } from './repair-agents';
 
 const NPM_DIR = 'C:\\Users\\me\\AppData\\Roaming\\npm';
@@ -250,6 +254,15 @@ describe('packaged app repair sessions', () => {
     expect(args).not.toContain('acceptEdits');
   });
 
+  it('runs the model picked in the dock, and the CLI default when none is', () => {
+    const picked = repairLaunchArgs('claude', 'fix', true, 'C:\\temp\\mcp.json', 'sonnet');
+    expect(picked.slice(0, -2)).toEqual(launchArgs('claude', 'fix', true, 'C:\\temp\\mcp.json'));
+    expect(picked.slice(-2)).toEqual(['--model', 'sonnet']);
+    expect(repairLaunchArgs('codex', 'diagnose', false, undefined, '')).toEqual(
+      launchArgs('codex', 'diagnose'),
+    );
+  });
+
   it('does not broadly auto-approve checkout-free OpenCode operations', () => {
     const args = launchArgs('opencode', 'fix', true, 'C:\\temp\\mcp.json');
 
@@ -404,4 +417,119 @@ it('repair agent env strips account bridge vars and other backend-only capabilit
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+// Lines below are verbatim shapes printed by `agy --output-format stream-json` (Antigravity CLI).
+describe('Antigravity translation agent', () => {
+  const agyRequest = {
+    agent: 'agy' as const,
+    purpose: 'translate' as const,
+    targetLanguage: 'Vietnamese',
+    segments: [
+      { id: '1', sourceText: 'Good morning', start: 0, end: 1 },
+      { id: '2', sourceText: 'Thank you', start: 1, end: 2 },
+    ],
+  };
+
+  it('reads the prompt from stdin and keeps every tool denied', () => {
+    const args = translationLaunchArgs('agy');
+    expect(args).toEqual(expect.arrayContaining(['--input-format', 'stream-json', '-p=']));
+    // `-p` without `=` would take the next flag as the prompt.
+    expect(args).not.toContain('-p');
+    expect(args).not.toContain('--dangerously-skip-permissions');
+    const settings = JSON.parse(args[args.indexOf('--settings') + 1]);
+    expect(settings).toEqual(AGY_TRANSLATION_SETTINGS);
+    expect(settings.toolPermission).toBe('strict');
+    expect(settings.agentMode).toBe('');
+    // Browser tools have no rule kind of their own, so every kind agy 1.5.10's
+    // rule parser accepts is denied.
+    const kinds = [
+      'command',
+      'unsandboxed',
+      'read_file',
+      'write_file',
+      'read_url',
+      'execute_url',
+      'download_url',
+      'mcp',
+    ];
+    expect([...AGY_PERMISSION_KINDS].sort()).toEqual([...kinds].sort());
+    for (const kind of kinds) expect(settings.permissions.deny).toContain(`${kind}(*)`);
+    // `/browser` and other slash commands stay off in print mode.
+    expect(args).toContain('--disable-slash-commands');
+
+    const line = translationStdin('agy', 'Translate {"x":1}\nnow');
+    expect(line.endsWith('\n')).toBe(true);
+    expect(line.trim().split('\n')).toHaveLength(1);
+    expect(JSON.parse(line)).toEqual({
+      event: 'user',
+      message: { role: 'user', content: 'Translate {"x":1}\nnow' },
+    });
+    expect(translationStdin('codex', 'plain')).toBe('plain');
+  });
+
+  it('parses the final result response, not the streamed deltas', () => {
+    const answer = JSON.stringify({
+      translations: [
+        { id: '1', text: 'Chào buổi sáng' },
+        { id: '2', text: 'Cảm ơn' },
+      ],
+    });
+    const output = [
+      '{"event":"init","conversation_id":"c","init":{"tools":["run_command"],"permission_mode":"strict"}}',
+      JSON.stringify({
+        event: 'step_update',
+        step_update: { step_type: 'agent_response', text_delta: answer.slice(0, 20) },
+      }),
+      JSON.stringify({
+        event: 'result',
+        result: { conversation_id: 'c', status: 'SUCCESS', response: answer + '\n', num_turns: 1 },
+      }),
+    ].join('\n');
+    expect(agentProviderFailure(output)).toBeNull();
+    expect(parseDubAgentTranslations(output, agyRequest).translations).toEqual([
+      { id: '1', text: 'Chào buổi sáng' },
+      { id: '2', text: 'Cảm ơn' },
+    ]);
+  });
+
+  it('classifies quota, sign-in and model errors from the result event', () => {
+    const failure = (error: string) =>
+      agentProviderFailure(
+        JSON.stringify({ event: 'result', result: { status: 'ERROR', response: '', error } }),
+      )?.name;
+    expect(
+      failure(
+        'Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 119h52m10s.',
+      ),
+    ).toBe('AgentRateLimitError');
+    expect(failure('Print mode: not authenticated')).toBe('AgentAuthenticationError');
+    expect(failure('model "nope" not found')).toBe('AgentModelError');
+    expect(failure('stream input message is missing the "event" field')).toBeUndefined();
+    expect(
+      agentProviderFailure(
+        JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: 'ok' } }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('Gemini model on agent translation', () => {
+  const request = {
+    agent: 'agy' as const,
+    purpose: 'translate' as const,
+    targetLanguage: 'Vietnamese',
+    segments: [{ id: '1', sourceText: 'Hello', start: 0, end: 1 }],
+  };
+
+  it('accepts a Gemini model id or none', () => {
+    expect(() => dubTranslationPrompt({ ...request, model: 'gemini-3.8-flash-low' })).not.toThrow();
+    expect(() => dubTranslationPrompt({ ...request, model: '' })).not.toThrow();
+    expect(() => dubTranslationPrompt(request)).not.toThrow();
+  });
+
+  it('refuses a model that could become a CLI flag', () => {
+    for (const model of ['--dangerously-skip-permissions', '-p', 'a b', 'x'.repeat(201)])
+      expect(() => dubTranslationPrompt({ ...request, model })).toThrow(/Invalid agent model/);
+  });
 });

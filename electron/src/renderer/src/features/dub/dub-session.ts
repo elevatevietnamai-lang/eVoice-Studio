@@ -10,10 +10,12 @@ import { projectSession, type DubProject } from '../projects/project-format';
 import { DUB_DRAFT_KEY, restoreDubDraft } from './dub-draft';
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
-import { apiJson, ApiError } from '@/lib/api/client';
+import { apiFetch, apiJson, ApiError } from '@/lib/api/client';
 import { queryClient } from '@/lib/query';
+import { savedAgentModel } from '@/lib/saved-agent-model';
 import { cachedTtsLanguagesSupported } from '@/lib/language-options';
 import { tr } from '@/lib/i18n-text';
+import { toast } from 'sonner';
 import { describeDubTranslationError } from './translation-error';
 import { beginAppActivity } from '@/lib/app-activity';
 import { recordActionBreadcrumb } from '@/lib/report-breadcrumb';
@@ -42,7 +44,12 @@ import {
   partsFor,
   type SegmentPart,
 } from '@shared/utils/segmentParts';
-import { commitMoveResize } from '@shared/utils/timeline';
+import {
+  LINT_MAX_CPS_NO_SPACE,
+  MIN_SEG_DUR,
+  commitMoveResize,
+  readingSpeed,
+} from '@shared/utils/timeline';
 import type { PasteTranslationRow } from '@shared/utils/pasteTranslations';
 import type {
   DubAgentTranslationRequest,
@@ -80,6 +87,8 @@ export interface DubSegment {
   translate_errors?: Record<string, string>;
   translation_skipped?: boolean;
   translate_degraded?: string;
+  /** Han/kana/Hangul the translation left in a non-CJK target line. */
+  translate_script_leak?: string;
   translate_literal?: string;
   translate_critique?: string;
   rate_ratio?: number;
@@ -100,6 +109,8 @@ export interface DubSegment {
     stretch_ratio?: number;
     audio_rate?: number;
   };
+  /** Locked on the timeline: not dragged, nudged, split or re-timed by mistake. */
+  locked?: boolean;
   /** Set only on untouched Agent translations; direct edits clear it. */
   agent_generated_lang?: string;
   /** Every stored translation that still contains untouched Agent output. */
@@ -333,6 +344,33 @@ export const setDubQuality = (quality: DubSession['quality']) => {
   if (['idle', 'editing', 'done'].includes(dubSession.state.phase) && !dubSession.state.recovery)
     patch({ quality, ...(quality === 'agent' ? {} : { agentCli: undefined }) });
 };
+/** Production preferences a new source inherits from the previous one. One
+ * list for every reset path (new file, new link, discarded recovery, removed
+ * source) so a newly added option cannot be kept by one path and silently
+ * dropped by another, as ``hardsubFirst`` was. */
+export function carriedDubPreferences(current: DubSession): Partial<DubSession> {
+  return {
+    target: current.target,
+    multiTargets: current.multiTargets,
+    quality: current.quality,
+    agentCli: current.agentCli,
+    autoGlossary: current.autoGlossary,
+    reflectPass: current.reflectPass,
+    condenseSuggest: current.condenseSuggest,
+    dialect: current.dialect,
+    translationInstructions: current.translationInstructions,
+    timingStrategy: current.timingStrategy,
+    voiceMatch: current.voiceMatch,
+    sourceLanguage: current.sourceLanguage,
+    numSpeakers: current.numSpeakers,
+    fitOptions: current.fitOptions,
+    steps: current.steps,
+    guidance: current.guidance,
+    speed: current.speed,
+    instruct: current.instruct,
+    hardsubFirst: current.hardsubFirst,
+  };
+}
 export const setDubHardsubFirst = (hardsubFirst: boolean) => {
   if (['idle', 'editing', 'done'].includes(dubSession.state.phase) && !dubSession.state.recovery)
     patch({ hardsubFirst });
@@ -519,6 +557,7 @@ const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
     delete next.rate_error;
     delete next.translate_error;
     delete next.translate_degraded;
+    delete next.translate_script_leak;
     delete next.translate_literal;
     delete next.translate_critique;
     if (segment.agent_generated_lang && next.agent_generated_langs) {
@@ -651,6 +690,7 @@ export function restoreDubSegments() {
       text === segment.text &&
       !segment.translate_error &&
       !segment.translate_degraded &&
+      !segment.translate_script_leak &&
       !segment.translation_skipped
     )
       return segment;
@@ -659,6 +699,7 @@ export function restoreDubSegments() {
       text,
       translate_error: undefined,
       translate_degraded: undefined,
+      translate_script_leak: undefined,
       translation_skipped: undefined,
     });
   });
@@ -697,18 +738,68 @@ const trimmedTextRange = (text: string, from: number, to: number) => {
 };
 
 export function splitDubSegment(id: string, cursorPosition: number) {
+  const segment = dubSession.state.segments.find((item) => item.id === id);
+  const text = segment?.text || '';
+  if (!segment || text.length < 2) return;
+  const position = Math.max(1, Math.min(cursorPosition, text.length - 1));
+  splitDubSegmentAt(
+    id,
+    position,
+    segment.start + (segment.end - segment.start) * (position / text.length),
+  );
+}
+
+/**
+ * Nearest word boundary to `position`. Scripts written without spaces cut
+ * anywhere; a single word in any other script stays whole on the left.
+ */
+const wordBoundary = (text: string, position: number) => {
+  if (readingSpeed(text, 1).limit === LINT_MAX_CPS_NO_SPACE) return position;
+  let best = -1;
+  for (let index = 1; index < text.length; index += 1) {
+    if (/\s/.test(text[index]) && !/\s/.test(text[index - 1])) {
+      if (best < 0 || Math.abs(index - position) < Math.abs(best - position)) best = index;
+    }
+  }
+  return best < 0 ? text.length : best;
+};
+
+/**
+ * Split a line at a time (the playhead). The words divide in proportion to
+ * the time on each side, moved to the nearest word boundary. Returns the id
+ * of the second half, or null when `time` is too close to either edge.
+ */
+export function splitDubSegmentAtTime(id: string, time: number): string | null {
+  const segment = dubSession.state.segments.find((item) => item.id === id);
+  if (
+    !segment ||
+    segment.locked ||
+    !Number.isFinite(time) ||
+    time - segment.start < MIN_SEG_DUR ||
+    segment.end - time < MIN_SEG_DUR
+  )
+    return null;
+  const text = segment.text || '';
+  const ratio = (time - segment.start) / (segment.end - segment.start);
+  const position =
+    text.length < 2
+      ? text.length
+      : wordBoundary(text, Math.max(1, Math.min(text.length - 1, Math.round(text.length * ratio))));
+  return splitDubSegmentAt(id, position, +time.toFixed(3), true) ? `${id}_b` : null;
+}
+
+function splitDubSegmentAt(id: string, position: number, midpoint: number, allowEmpty = false) {
   const segments = dubSession.state.segments;
   const index = segments.findIndex((segment) => segment.id === id);
-  if (index < 0) return;
+  if (index < 0) return false;
   const segment = segments[index];
   const text = segment.text || '';
-  if (text.length < 2) return;
-  const position = Math.max(1, Math.min(cursorPosition, text.length - 1));
-  const midpoint = segment.start + (segment.end - segment.start) * (position / text.length);
   const parts = partsFor(segment);
   const leftRange = trimmedTextRange(text, 0, position);
   const rightRange = trimmedTextRange(text, position, text.length);
-  if (!leftRange.text || !rightRange.text) return;
+  if (!allowEmpty && (!leftRange.text || !rightRange.text)) return false;
+  const taken = new Set(segments.map((item) => item.id));
+  if (taken.has(`${segment.id}_a`) || taken.has(`${segment.id}_b`)) return false;
   const left = invalidateQc(
     applyAttribution(
       {
@@ -743,7 +834,66 @@ export function splitDubSegment(id: string, cursorPosition: number) {
       attributionAt(parts, rightRange.from),
     ) as DubSegment,
   );
-  commitSegmentEdit([...segments.slice(0, index), left, right, ...segments.slice(index + 1)]);
+  return commitSegmentEdit([
+    ...segments.slice(0, index),
+    left,
+    right,
+    ...segments.slice(index + 1),
+  ]);
+}
+
+/**
+ * Add an empty line covering [start, end] wherever it falls in time, shrunk
+ * to the gap between its neighbours. It inherits the speaker, voice and
+ * language of the line before it (or after, at the very start). Returns the
+ * new id, or null when the gap is shorter than the minimum slot.
+ */
+export function addDubSegmentAt(start: number, end: number, duration = Infinity): string | null {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  const segments = dubSession.state.segments;
+  const from = Math.max(0, Math.min(start, end));
+  const index = segments.findIndex((segment) => segment.start > from);
+  const at = index < 0 ? segments.length : index;
+  const previous = segments[at - 1];
+  const next = segments[at];
+  if (previous && previous.end > from + MIN_SEG_DUR) return null;
+  const slotStart = Math.max(from, previous?.end ?? 0);
+  const limit = Math.min(next?.start ?? Infinity, Number.isFinite(duration) ? duration : Infinity);
+  const slotEnd = Math.min(Math.max(start, end), limit);
+  if (!(slotEnd - slotStart >= MIN_SEG_DUR)) return null;
+  const source = previous || next;
+  const created: DubSegment = {
+    id: nextSegmentId(
+      segments.map((segment) => segment.id),
+      source?.id,
+    ),
+    start: +slotStart.toFixed(3),
+    end: +slotEnd.toFixed(3),
+    text: '',
+    text_original: '',
+  };
+  for (const field of ['speaker_id', 'profile_id', 'target_lang'] as const) {
+    if (source?.[field] !== undefined) created[field] = source[field];
+  }
+  return commitSegmentEdit([...segments.slice(0, at), created, ...segments.slice(at)])
+    ? created.id
+    : null;
+}
+
+/** Lock or unlock lines against timeline edits. One undo step. */
+export function setDubSegmentsLocked(ids: ReadonlySet<string>, locked: boolean) {
+  const segments = dubSession.state.segments;
+  if (!segments.some((segment) => ids.has(segment.id) && Boolean(segment.locked) !== locked))
+    return false;
+  return commitSegmentEdit(
+    segments.map((segment) => {
+      if (!ids.has(segment.id)) return segment;
+      const next = { ...segment };
+      if (locked) next.locked = true;
+      else delete next.locked;
+      return next;
+    }),
+  );
 }
 
 export function mergeDubSegment(id: string, direction: 'prev' | 'next' = 'next') {
@@ -774,11 +924,21 @@ export function mergeDubSegment(id: string, direction: 'prev' | 'next' = 'next')
   commitSegmentEdit([...segments.slice(0, index), merged, ...segments.slice(index + 2)]);
 }
 
-export function moveResizeDubSegment(id: string, timing: { start: number; end: number }) {
+/**
+ * Move or resize a line. By default a resize changes the speech speed to
+ * fill the new slot (`commitMoveResize`); `keepSpeed` changes only the slot,
+ * so the voice keeps its pace and the fit step pads or trims around it.
+ */
+export function moveResizeDubSegment(
+  id: string,
+  timing: { start: number; end: number },
+  options: { keepSpeed?: boolean } = {},
+) {
   const segments = dubSession.state.segments;
   const segment = segments.find((item) => item.id === id);
   if (
     !segment ||
+    segment.locked ||
     !Number.isFinite(timing.start) ||
     !Number.isFinite(timing.end) ||
     timing.start < 0 ||
@@ -790,13 +950,81 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
     segments.map((item) =>
       item.id === id
         ? invalidateQc({
-            ...(commitMoveResize(item, timing) as DubSegment),
+            ...(options.keepSpeed
+              ? { ...item, start: +timing.start.toFixed(3), end: +timing.end.toFixed(3) }
+              : (commitMoveResize(item, timing) as DubSegment)),
             agent_generated_lang: undefined,
             agent_generated_langs: undefined,
           })
         : item,
     ),
   );
+}
+
+/**
+ * Move several lines together by `delta` seconds as one undo step — the
+ * timeline's group drag. Locked lines stay put. Each line keeps its length,
+ * so it stays a move and keeps its rendered audio fresh. The caller clamps
+ * `delta` (see `groupMoveBounds`); a line pushed outside [0, duration] here
+ * is left where it was.
+ */
+export function moveDubSegmentsBy(ids: ReadonlySet<string>, delta: number, duration = Infinity) {
+  if (!ids.size || !Number.isFinite(delta) || Math.abs(delta) < 0.0005) return false;
+  const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+  let changed = false;
+  const next = dubSession.state.segments.map((segment) => {
+    if (!ids.has(segment.id) || segment.locked) return segment;
+    const start = +(segment.start + delta).toFixed(3);
+    const end = +(segment.end + delta).toFixed(3);
+    if (start < 0 || end > limit) return segment;
+    changed = true;
+    return invalidateQc({
+      ...segment,
+      start,
+      end,
+      agent_generated_lang: undefined,
+      agent_generated_langs: undefined,
+    });
+  });
+  if (!changed) return false;
+  // Alt-drag may move a group past its neighbours; keep the list in time order.
+  return commitSegmentEdit(
+    next
+      .map((segment, index) => ({ segment, index }))
+      .sort((a, b) => a.segment.start - b.segment.start || a.index - b.index)
+      .map(({ segment }) => segment),
+  );
+}
+
+/**
+ * Re-time every line as start' = scale·start + offset — the fix for a whole
+ * subtitle track that sits off the speech (a constant offset, or frame-rate
+ * drift). One undo step. A pure shift keeps each line's length, so it stays
+ * a move and keeps rendered audio fresh; a scale changes the slots the
+ * source timing was wrong about, without stamping a user speed change.
+ * A line that clamping would collapse (pushed past 0 or the video end)
+ * keeps its old timing and may then overlap; the timing lint flags it.
+ * Locked lines keep their timing.
+ */
+export function shiftScaleDubSegments(scale: number, offset: number, duration = Infinity) {
+  if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) return false;
+  if (scale === 1 && offset === 0) return false;
+  const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+  const next: DubSegment[] = [];
+  for (const segment of dubSession.state.segments) {
+    if (segment.locked) {
+      next.push(segment);
+      continue;
+    }
+    const start = Math.min(Math.max(0, scale * segment.start + offset), limit);
+    const end = Math.min(Math.max(0, scale * segment.end + offset), limit);
+    if (end - start < MIN_SEG_DUR) {
+      next.push(segment);
+      continue;
+    }
+    next.push(invalidateQc({ ...segment, start: +start.toFixed(3), end: +end.toFixed(3) }));
+  }
+  return commitSegmentEdit(next);
 }
 
 export function applyDubQc(
@@ -1009,24 +1237,7 @@ export async function uploadDub(file: File) {
       : 'video';
   dubSession.setState((current) => ({
     ...initial,
-    target: current.target,
-    multiTargets: current.multiTargets,
-    quality: current.quality,
-    agentCli: current.agentCli,
-    autoGlossary: current.autoGlossary,
-    reflectPass: current.reflectPass,
-    condenseSuggest: current.condenseSuggest,
-    dialect: current.dialect,
-    translationInstructions: current.translationInstructions,
-    timingStrategy: current.timingStrategy,
-    voiceMatch: current.voiceMatch,
-    sourceLanguage: current.sourceLanguage,
-    numSpeakers: current.numSpeakers,
-    fitOptions: current.fitOptions,
-    steps: current.steps,
-    guidance: current.guidance,
-    speed: current.speed,
-    instruct: current.instruct,
+    ...carriedDubPreferences(current),
     jobId,
     filename: file.name,
     inputType,
@@ -1064,24 +1275,7 @@ export async function ingestDubUrl(value: string, cookieFile?: File, fetchSubs =
   const jobId = crypto.randomUUID();
   dubSession.setState((current) => ({
     ...initial,
-    target: current.target,
-    multiTargets: current.multiTargets,
-    quality: current.quality,
-    agentCli: current.agentCli,
-    autoGlossary: current.autoGlossary,
-    reflectPass: current.reflectPass,
-    condenseSuggest: current.condenseSuggest,
-    dialect: current.dialect,
-    translationInstructions: current.translationInstructions,
-    timingStrategy: current.timingStrategy,
-    voiceMatch: current.voiceMatch,
-    sourceLanguage: current.sourceLanguage,
-    numSpeakers: current.numSpeakers,
-    fitOptions: current.fitOptions,
-    steps: current.steps,
-    guidance: current.guidance,
-    speed: current.speed,
-    instruct: current.instruct,
+    ...carriedDubPreferences(current),
     jobId,
     filename: url,
     inputType: 'video',
@@ -1112,6 +1306,8 @@ export async function ingestDubUrl(value: string, cookieFile?: File, fetchSubs =
   });
 }
 
+export { savedAgentModel };
+
 async function runLocalTranslationAgent(
   request: DubAgentTranslationRequest,
   signal: AbortSignal,
@@ -1137,7 +1333,12 @@ async function runLocalTranslationAgent(
   });
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const result = await bridge.translate({ ...request, requestId: id });
+    const model = request.model ?? (await savedAgentModel(request.agent));
+    const result = await bridge.translate({
+      ...request,
+      requestId: id,
+      ...(model ? { model } : {}),
+    });
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const texts = new Map(result.translations.map((row) => [row.id, row.text]));
     updateTranslationRun(id, {
@@ -1159,6 +1360,120 @@ async function runLocalTranslationAgent(
   } finally {
     unsubscribe?.();
     signal.removeEventListener('abort', stop);
+  }
+}
+
+/** Frames a research run sends: few enough to stay cheap, spread across the video. */
+export const DUB_RESEARCH_FRAMES = 5;
+
+/** Evenly spaced frame times, away from the very first and last frame. */
+export function researchFrameTimes(duration: number, count = DUB_RESEARCH_FRAMES): number[] {
+  if (!(duration > 0) || count < 1) return [];
+  return Array.from({ length: count }, (_, index) =>
+    Number((((index + 0.5) / count) * duration).toFixed(2)),
+  );
+}
+
+/** The agent's error without Electron's "Error invoking remote method" wrapper. */
+export function researchErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/^Error invoking remote method '[^']+':\s*(?:\w*Error:\s*)?/, '');
+}
+
+let researchController: AbortController | null = null;
+
+/** Whether a video research run is in flight: outlives the page, which locks its controls on it. */
+export const dubResearchState = new Store({ running: false });
+export const useDubResearching = () => useStore(dubResearchState, (state) => state.running);
+
+/** Stops a running research: the agent process is terminated in Electron main. */
+export function stopDubResearch(): void {
+  researchController?.abort();
+}
+
+/**
+ * Research the video before translating: the chosen agent reads the transcript
+ * and a few frames, searches the web and writes a translation brief, which
+ * replaces the brief field (the agent keeps the old notes where they still
+ * apply). This sends the transcript and frames to the agent's cloud model, so
+ * it runs only from an explicit click, never on its own.
+ */
+export async function researchDubVideo(
+  agent: RepairAgentId,
+  targetLanguage: string,
+  onLog?: (text: string) => void,
+): Promise<string | null> {
+  const bridge = window.voicestudio?.repair;
+  if (!bridge?.research) throw new Error('LOCAL_TRANSLATION_AGENT_UNAVAILABLE');
+  const snapshot = dubSession.state;
+  if (
+    !snapshot.jobId ||
+    !snapshot.segments.length ||
+    snapshot.recovery ||
+    !['idle', 'editing', 'done'].includes(snapshot.phase) ||
+    researchController
+  )
+    return null;
+  const controller = new AbortController();
+  researchController = controller;
+  dubResearchState.setState(() => ({ running: true }));
+  const stop = () => void bridge.stopTranslation().catch(() => {});
+  controller.signal.addEventListener('abort', stop, { once: true });
+  const requestId = `research-${crypto.randomUUID()}`;
+  const unsubscribe = bridge.onTranslationEvent?.((event) => {
+    if (event.requestId === requestId) onLog?.(event.text);
+  });
+  const finishActivity = beginAppActivity('translation');
+  try {
+    const frames: Array<{ seconds: number; jpeg: Uint8Array }> = [];
+    if (snapshot.inputType === 'video') {
+      for (const seconds of researchFrameTimes(snapshot.duration || 0)) {
+        try {
+          const response = await apiFetch(
+            `/dub/hardsub/frame/${encodeURIComponent(snapshot.jobId)}?t=${seconds}&width=768`,
+            { signal: controller.signal },
+          );
+          frames.push({ seconds, jpeg: new Uint8Array(await response.arrayBuffer()) });
+        } catch (error) {
+          if (controller.signal.aborted) throw error;
+          // A frame that cannot be read is skipped; the transcript still carries the run.
+        }
+      }
+    }
+    if (controller.signal.aborted) return null;
+    const model = await savedAgentModel(agent);
+    const result = await bridge.research({
+      requestId,
+      agent,
+      ...(model ? { model } : {}),
+      title: snapshot.filename,
+      sourceLanguage: snapshot.sourceLang || snapshot.sourceLanguage || undefined,
+      targetLanguage,
+      existingNotes: snapshot.translationInstructions?.trim() || undefined,
+      transcript: snapshot.segments.map((segment) => ({
+        start: segment.start,
+        end: segment.end,
+        text: segment.text_original || segment.text,
+      })),
+      frames,
+    });
+    if (controller.signal.aborted) return null;
+    const current = dubSession.state;
+    // The source changed while the agent worked: the brief belongs to another video.
+    if (current.jobId !== snapshot.jobId) return null;
+    patch({ translationInstructions: result.brief });
+    return result.brief;
+  } catch (error) {
+    if (controller.signal.aborted) return null;
+    throw new Error(researchErrorMessage(error));
+  } finally {
+    finishActivity();
+    unsubscribe?.();
+    controller.signal.removeEventListener('abort', stop);
+    if (researchController === controller) {
+      researchController = null;
+      dubResearchState.setState(() => ({ running: false }));
+    }
   }
 }
 
@@ -1215,6 +1530,7 @@ export async function translateDubWithAgent(
             translate_error: undefined,
             translate_errors: Object.keys(translateErrors).length ? translateErrors : undefined,
             translate_degraded: undefined,
+            translate_script_leak: undefined,
             translation_skipped: undefined,
             translate_literal: undefined,
             translate_critique: undefined,
@@ -1290,6 +1606,7 @@ export async function translateDub(
           text: string;
           error?: string;
           degraded?: string;
+          script_leak?: string;
           literal?: string;
           critique?: string;
           rate_ratio?: number;
@@ -1372,6 +1689,7 @@ export async function translateDub(
             translate_error: row?.error,
             translate_errors: Object.keys(translateErrors).length ? translateErrors : undefined,
             translate_degraded: row?.degraded,
+            translate_script_leak: row?.error ? undefined : row?.script_leak,
             translation_skipped: undefined,
             translate_literal: row?.literal,
             translate_critique: row?.critique,
@@ -1869,24 +2187,7 @@ export function discardDubRecovery(): void {
   clearDubEditHistory();
   dubSession.setState(() => ({
     ...initial,
-    target: current.target,
-    multiTargets: current.multiTargets,
-    quality: current.quality,
-    agentCli: current.agentCli,
-    autoGlossary: current.autoGlossary,
-    reflectPass: current.reflectPass,
-    condenseSuggest: current.condenseSuggest,
-    dialect: current.dialect,
-    translationInstructions: current.translationInstructions,
-    timingStrategy: current.timingStrategy,
-    voiceMatch: current.voiceMatch,
-    sourceLanguage: current.sourceLanguage,
-    numSpeakers: current.numSpeakers,
-    fitOptions: current.fitOptions,
-    steps: current.steps,
-    guidance: current.guidance,
-    speed: current.speed,
-    instruct: current.instruct,
+    ...carriedDubPreferences(current),
     exportOptions: current.exportOptions,
   }));
   persist();
@@ -1911,24 +2212,7 @@ export function resetDubSession(): boolean {
   clearDubEditHistory();
   dubSession.setState(() => ({
     ...initial,
-    target: current.target,
-    multiTargets: current.multiTargets,
-    quality: current.quality,
-    agentCli: current.agentCli,
-    autoGlossary: current.autoGlossary,
-    reflectPass: current.reflectPass,
-    condenseSuggest: current.condenseSuggest,
-    dialect: current.dialect,
-    translationInstructions: current.translationInstructions,
-    timingStrategy: current.timingStrategy,
-    voiceMatch: current.voiceMatch,
-    sourceLanguage: current.sourceLanguage,
-    numSpeakers: current.numSpeakers,
-    fitOptions: current.fitOptions,
-    steps: current.steps,
-    guidance: current.guidance,
-    speed: current.speed,
-    instruct: current.instruct,
+    ...carriedDubPreferences(current),
     exportOptions: current.exportOptions,
   }));
   persist();
@@ -2018,6 +2302,9 @@ export type HardsubProgress = (progress: number, message: string) => void;
 function hardsubEvent(event: TaskEvent, onProgress?: HardsubProgress) {
   if (event.type === 'progress' && onProgress)
     onProgress(Number(event.progress) || 0, String(event.message || ''));
+  // The engine runs, but onnxruntime dropped the GPU and works on the CPU (much slower).
+  if (event.type === 'warning' && event.code === 'gpu_fallback')
+    toast.warning(tr('dub_hardsub.gpu_fallback'), { id: 'hardsub-gpu-fallback' });
   if (event.type === 'error') {
     const failure = publicFailureFromEvent(event, 'On-screen subtitle task failed');
     patch({ failure });
