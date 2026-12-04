@@ -9,11 +9,12 @@ metadata and the backend fallback mirror it.
 ## [Unreleased]
 
 **Highlights**
+
 - Explanations across the app open from a "?" beside each title
 - One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
 - **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
-- Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video
-- Custom scene renders start 45 seconds sooner
+- Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video, and start rendering 45 seconds sooner
+- New Channel page keeps each brand's look, voice and rules in one Channel Kit, with optional illustrations in its style
 
 ### Changed
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
@@ -36,10 +37,16 @@ metadata and the backend fallback mirror it.
 - Write with AI knows the bundled motion libraries and the rules that keep a scene frame-exact (#114)
 - 3D scenes check that this computer can draw WebGL before rendering; when it cannot, 3D scenes turn off with a notice (#114)
 - Promo **Still images** export a thumbnail, story poster or square PNG with Satori and the bundled fonts, on this computer (#114)
+- Channel Kit: logos, colours, fonts, motion, brand voice, characters, tone, products, formats, captions and legal lines, stored on this computer (#116)
+- Share a Channel Kit as an `.evkit` file; importing checks every file and gives it new ids (#116)
+- Read a brand guideline (PDF, Markdown, text) into a draft Kit with your LLM provider and keep the sections you choose (#116)
+- Local brand check: off-Kit colours and fonts, logo clear space, text under platform buttons, missing CTA, disclaimer or AI label, non-brand voice (#116)
+- Settings → Image sources: see the exact prompt and destination, then save the result to the media library labelled as an AI image (#116)
 
 ### Docs
 - The Dub background music guide no longer mentions a separate ACE-Step UI server: it uses the built-in music engine (#106)
 - Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`) (#107)
+- `docs/electron-channel-kit.md` covers the Channel Kit, `.evkit`, the brand check, image sources and their API (#116)
 
 ### Fixed
 - The model licence dialog has one main button and looks the same on Windows, macOS and Linux: Close is no longer stretched, each accepted model gets its own **Withdraw** beside its name instead of a wide footer button, models show their names rather than repo ids, and once everything is accepted the title, text and icon say so (#121)

@@ -18,6 +18,7 @@ import { UsageSettings } from './usage-settings';
 import { OpenApiSettings } from './openapi-settings';
 import { DiagnosticsSettings } from './diagnostics-settings';
 import { ModelSettings } from './model-settings';
+import { ImageSourceSettings } from './image-source-settings';
 import { familyIcons, modelFamilies } from './model-family';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { runRendererTask } from '@/lib/global-error-recovery';
@@ -51,6 +52,7 @@ import {
   StethoscopeIcon,
   HeartHandshakeIcon,
   ClipboardCheckIcon,
+  ImageIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -127,6 +129,13 @@ const extraSettings = [
     Icon: WifiIcon,
     Component: NetworkSettings,
     fields: ['settings.network', 'settings.proxy'],
+  },
+  {
+    to: '/settings/image-sources',
+    label: 'imageSources.title',
+    Icon: ImageIcon,
+    Component: ImageSourceSettings,
+    fields: ['imageSources.title', 'imageSources.source'],
   },
   {
     to: '/settings/sharing',
