@@ -148,7 +148,7 @@ export function parseProject(raw: string | null | undefined): EditorProject | nu
       shape: EDITOR_SHAPES.includes(saved.shape as EditorShape) ? (saved.shape as EditorShape) : base.shape,
       fps: saved.fps === 60 ? 60 : 30,
       media: Array.isArray(saved.media) ? saved.media : [],
-      markers: markersOf(saved),
+      ...(Array.isArray(saved.markers) ? { markers: markersOf(saved) } : {}),
       tracks: {
         main: { ...base.tracks.main, ...saved.tracks.main, id: MAIN_TRACK_ID },
         overlay: Array.isArray(saved.tracks.overlay) ? saved.tracks.overlay : [],

@@ -410,9 +410,13 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
     if (moveTo !== playhead) seek(moveTo);
   };
 
+  const [canPaste, setCanPaste] = useState(() => clipboard !== null);
   const copy = () => {
     const board = copyElements(latest.current, selection);
-    if (board) clipboard = board;
+    if (board) {
+      clipboard = board;
+      setCanPaste(true);
+    }
     return !!board;
   };
 
@@ -755,13 +759,12 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
         <h1 className="text-sm font-medium">{t('editor.title')}</h1>
         <span className="min-w-0 truncate text-sm text-muted-foreground">{project.name.trim() || t('editor.untitled')}</span>
         {/* Opening, renaming and deleting projects happens on the Projects page. */}
-        <Button size="sm" variant="ghost" className="ml-auto" onClick={libraryActions.create}>
+        {/* Icon buttons, so the header keeps room for the app search beside Export. */}
+        <Button size="icon-sm" variant="ghost" className="ml-auto" {...tool(t('editor.project_new'))} onClick={libraryActions.create}>
           <PlusIcon />
-          {t('editor.project_new')}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => libraryActions.duplicate(doc.id)}>
+        <Button size="icon-sm" variant="ghost" {...tool(t('projectActions.save_copy'))} onClick={() => libraryActions.duplicate(doc.id)}>
           <CopyIcon />
-          {t('projectActions.save_copy')}
         </Button>
         {exporting !== null ? (
           <>
@@ -912,7 +915,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
               <Button size="icon-sm" variant="ghost" {...tool(t('editor.copy'))} disabled={!selection.length} onClick={copy}>
                 <CopyIcon />
               </Button>
-              <Button size="icon-sm" variant="ghost" {...tool(t('editor.paste'))} onClick={paste}>
+              <Button size="icon-sm" variant="ghost" {...tool(t('editor.paste'))} disabled={!canPaste} onClick={paste}>
                 <ClipboardPasteIcon />
               </Button>
               <HelpHint label={t('editor.shortcuts_label')} className="ml-1 size-7">

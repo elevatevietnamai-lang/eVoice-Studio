@@ -98,17 +98,17 @@ export function ResourceRail({ project, actions }: { project: EditorProject; act
       className="-mx-1 flex min-h-0 flex-row items-start gap-3"
       data-slot="editor-resource-rail"
     >
-      <TabsList aria-label={t('editor.resources')} className="sticky top-0 w-16 shrink-0 gap-1">
+      <TabsList aria-label={t('editor.resources')} className="sticky top-0 w-[4.75rem] shrink-0 gap-1">
         {RESOURCE_TABS.map((value) => {
           const Icon = ICONS[value];
           return (
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-col gap-1 px-1 py-2 text-[11px] leading-tight group-data-vertical/tabs:justify-center group-data-vertical/tabs:py-2"
+              className="h-auto flex-col gap-1 px-0 py-2 text-[11px] leading-tight group-data-vertical/tabs:justify-center group-data-vertical/tabs:py-2"
             >
               <Icon aria-hidden />
-              <span className="w-full truncate text-center">{t(`editor.tab_${value}`)}</span>
+              <span className="w-full text-center whitespace-normal">{t(`editor.tab_${value}`)}</span>
             </TabsTrigger>
           );
         })}
@@ -181,6 +181,7 @@ export function ResourceRail({ project, actions }: { project: EditorProject; act
                   key={type}
                   size="sm"
                   variant={actions.transition === type ? 'secondary' : 'outline'}
+                  className="h-auto min-h-8 py-1.5 leading-tight whitespace-normal"
                   aria-pressed={actions.transition === type}
                   disabled={actions.transition === null}
                   onClick={() => actions.onTransition(type)}
@@ -200,6 +201,7 @@ export function ResourceRail({ project, actions }: { project: EditorProject; act
                   key={preset}
                   size="sm"
                   variant={actions.filter === preset ? 'secondary' : 'outline'}
+                  className="h-auto min-h-8 py-1.5 leading-tight whitespace-normal"
                   aria-pressed={actions.filter === preset}
                   disabled={actions.filter === null}
                   onClick={() => actions.onFilter(preset)}

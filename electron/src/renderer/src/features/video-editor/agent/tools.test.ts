@@ -132,6 +132,26 @@ describe('runTool', () => {
     expect((await runTool('transition.set', { clip_id: 'a.mp4', type: 'fade', expected_revision: 3 }, ctx)).ok).toBe(true);
   });
 
+  it('duplicates, deletes a side, ripple deletes and sets markers', async () => {
+    const { ctx, state } = editor(start());
+    const add = await runTool('clip.add', { media_id: 'a.mp4', expected_revision: 0 }, ctx);
+    const clip = (add.result as { clip_id: string }).clip_id;
+    const copy = await runTool('clip.duplicate', { clip_ids: [clip], time: 0, expected_revision: 1 }, ctx);
+    expect((copy.result as { clip_ids: string[] }).clip_ids).toHaveLength(1);
+    expect(state.project.tracks.main.elements).toHaveLength(2);
+    const side = await runTool('clip.delete_side', { clip_ids: [clip], time: projectSeconds(state.project) - 1, side: 'right', expected_revision: 2 }, ctx);
+    expect(side.ok).toBe(true);
+    const ripple = await runTool('clip.ripple_delete', { clip_ids: [clip], expected_revision: 3 }, ctx);
+    expect(ripple.ok).toBe(true);
+    expect(state.project.tracks.main.elements).toHaveLength(1);
+    const marker = await runTool('marker.add', { time: 1.5, expected_revision: 4 }, ctx);
+    const id = (marker.result as { marker_id: string }).marker_id;
+    const view = (await runTool('project.get', {}, ctx)).result as { markers: { id: string; time: number }[] };
+    expect(view.markers).toEqual([{ id, time: 1.5 }]);
+    expect((await runTool('marker.remove', { marker_id: id, expected_revision: 5 }, ctx)).ok).toBe(true);
+    expect((await runTool('marker.remove', { marker_id: id, expected_revision: 6 }, ctx)).error).toMatch(/not_found/);
+  });
+
   it('refuses unknown commands and bad arguments without throwing', async () => {
     const { ctx } = editor(start());
     expect((await runTool('rm.rf', {}, ctx)).error).toMatch(/unknown_command/);

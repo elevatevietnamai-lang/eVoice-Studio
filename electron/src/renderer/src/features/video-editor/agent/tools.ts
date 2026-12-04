@@ -14,8 +14,14 @@ import type { AnimationPath } from '@/lib/opencut/vendor/animation/types';
 import { MAIN_TRACK_ID, SHAPE_SIZE, allTracks, findMedia, projectSeconds, secondsOf, type EditorMedia, type EditorProject, type ElementRef } from '../project';
 import {
   addCaptions,
+  addMarker,
   addText,
+  copyElements,
   deleteElement,
+  deleteSide,
+  pasteElements,
+  removeMarker,
+  rippleDeleteElements,
   insertMedia,
   moveElement,
   setKeyframe,
@@ -160,6 +166,13 @@ function clipRef(project: EditorProject, args: Args, key = 'clip_id'): ElementRe
   );
 }
 
+function clipRefs(project: EditorProject, args: Args): ElementRef[] {
+  const ids = args.clip_ids;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200) throw new ToolError('bad_args', 'clip_ids must list 1–200 clip ids');
+  const refs = ids.map((id) => clipRef(project, { clip_id: id }));
+  return refs.filter((ref, index) => refs.findIndex((other) => other.elementId === ref.elementId) === index);
+}
+
 function element(project: EditorProject, ref: ElementRef) {
   const track = allTracks(project).find((item) => item.id === ref.trackId)!;
   return track.elements.find((item) => item.id === ref.elementId)!;
@@ -276,6 +289,56 @@ const TOOLS: ToolSpec[] = [
     properties: { clip_id: clipId },
     required: ['clip_id'],
     run: async (args, project) => ({ project: deleteElement(project, clipRef(project, args)) }),
+  },
+  {
+    name: 'clip.ripple_delete',
+    description: 'Delete clips and close the gaps they leave on their tracks (later clips on the same track move left).',
+    properties: { clip_ids: { type: 'array', items: clipId } },
+    required: ['clip_ids'],
+    run: async (args, project) => ({ project: rippleDeleteElements(project, clipRefs(project, args)) }),
+  },
+  {
+    name: 'clip.delete_side',
+    description: 'Delete the part of each clip left or right of a timeline time (clips the time does not cross are left alone).',
+    properties: { clip_ids: { type: 'array', items: clipId }, time: seconds, side: { type: 'string', enum: ['left', 'right'] } },
+    required: ['clip_ids', 'time', 'side'],
+    run: async (args, project) => {
+      const result = deleteSide(project, clipRefs(project, args), num(args, 'time', { min: 0 }), pick(args, 'side', ['left', 'right']));
+      if (result.project === project) throw new ToolError('bad_args', 'time is not inside any of the clips');
+      return { project: result.project, result: { playhead: result.playhead } };
+    },
+  },
+  {
+    name: 'clip.duplicate',
+    description: 'Copy clips to a timeline time, keeping their spacing. Main-track clips are inserted there; others land on a free track.',
+    properties: { clip_ids: { type: 'array', items: clipId }, time: seconds },
+    required: ['clip_ids', 'time'],
+    run: async (args, project) => {
+      const board = copyElements(project, clipRefs(project, args))!;
+      const pasted = pasteElements(project, board, num(args, 'time', { min: 0 }));
+      return { project: pasted.project, result: { clip_ids: pasted.refs.map((ref) => ref.elementId) } };
+    },
+  },
+  {
+    name: 'marker.add',
+    description: 'Put a marker on the ruler at a timeline time (a beat, a cue to come back to).',
+    properties: { time: seconds },
+    required: ['time'],
+    run: async (args, project) => {
+      const added = addMarker(project, num(args, 'time', { min: 0 }));
+      return { project: added.project, result: { marker_id: added.id } };
+    },
+  },
+  {
+    name: 'marker.remove',
+    description: 'Remove a marker by its id from project.get.',
+    properties: { marker_id: { type: 'string' } },
+    required: ['marker_id'],
+    run: async (args, project) => {
+      const next = removeMarker(project, str(args, 'marker_id'));
+      if (next === project) throw new ToolError('not_found', 'no such marker');
+      return { project: next };
+    },
   },
   {
     name: 'clip.keep_ranges',
