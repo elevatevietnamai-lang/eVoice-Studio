@@ -62,6 +62,7 @@ import {
 import { AnimatedOverlays } from './animated-overlays';
 import { SceneEditor } from './scene-editor';
 import { SceneWriter } from './scene-writer';
+import { StillExport } from './still-export';
 import { sceneShapeMismatch } from './scene-model';
 import { useMissingMedia } from './missing-media';
 
@@ -166,9 +167,7 @@ function MediaPicker({
       >
         {missing ? <FileXIcon className="text-destructive" /> : <Icon />}
         <span className="truncate">{media ? media.name : label}</span>
-        {missing && (
-          <span className="shrink-0 text-destructive">{t('promo.media_missing')}</span>
-        )}
+        {missing && <span className="shrink-0 text-destructive">{t('promo.media_missing')}</span>}
       </Button>
       {media && (
         <Button
@@ -839,6 +838,7 @@ export function PromoPage() {
               }))
             }
           />
+          <StillExport draft={effective} busy={busy} />
         </main>
       </div>
     </div>
