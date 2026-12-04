@@ -26,6 +26,7 @@ import {
 import { KitEditor } from './kit-editor';
 import { GuidelineImport } from './guideline-import';
 import { ImageGenerator } from './image-generator';
+import { Reveal } from '@/components/motion';
 
 const KNOWN_ERRORS = new Set([
   'bad_bundle',
@@ -269,7 +270,9 @@ export function ChannelKitPage() {
             <div className="mx-auto flex max-w-md flex-col items-center gap-3 pt-16 text-center">
               <PaletteIcon className="size-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">{t('channelKit.description_long')}</p>
-              {message && <p role="alert" className="text-sm text-destructive">{message.text}</p>}
+              <Reveal>
+                {message && <p role="alert" className="text-sm text-destructive">{message.text}</p>}
+              </Reveal>
               <Button type="button" disabled={busy} onClick={() => void create()}>
                 <PlusIcon />
                 {t('channelKit.new_kit')}
