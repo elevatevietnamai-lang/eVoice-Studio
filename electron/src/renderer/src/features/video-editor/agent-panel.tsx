@@ -229,38 +229,37 @@ export function AgentPanel({
       ) : provider ? (
         <>
           <p className="text-xs text-muted-foreground">{sends}</p>
-          {entries.length > 0 && (
-            <ol ref={log} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite">
-              {entries.map((entry, index) => (
-                <li
-                  key={index}
-                  className={cn(
-                    'rounded-lg px-2 py-1 text-xs',
-                    entry.kind === 'request' && 'self-end bg-primary text-primary-foreground',
-                    entry.kind === 'message' && 'bg-muted',
-                    entry.kind === 'error' && 'text-destructive',
-                    entry.kind === 'call' && 'flex items-center gap-1.5 font-mono',
-                  )}
-                >
-                  {entry.kind === 'call' ? (
-                    <>
-                      {!entry.outcome ? (
-                        <LoaderCircleIcon className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-                      ) : entry.outcome.ok ? (
-                        <CheckIcon className="size-3 shrink-0 text-emerald-600" aria-label={t('editor.agent_call_ok')} />
-                      ) : (
-                        <XIcon className="size-3 shrink-0 text-destructive" aria-label={t('editor.agent_call_failed')} />
-                      )}
-                      <span className="shrink-0">{entry.name}</span>
-                      {entry.outcome && <span className="min-w-0 truncate text-muted-foreground">{summarize(entry.outcome)}</span>}
-                    </>
-                  ) : (
-                    <span className="whitespace-pre-wrap">{entry.text}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
+          {/* Always mounted: empty, the log has no height, so the first entry does not pop it in. */}
+          <ol ref={log} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite">
+            {entries.map((entry, index) => (
+              <li
+                key={index}
+                className={cn(
+                  'rounded-lg px-2 py-1 text-xs',
+                  entry.kind === 'request' && 'self-end bg-primary text-primary-foreground',
+                  entry.kind === 'message' && 'bg-muted',
+                  entry.kind === 'error' && 'text-destructive',
+                  entry.kind === 'call' && 'flex items-center gap-1.5 font-mono',
+                )}
+              >
+                {entry.kind === 'call' ? (
+                  <>
+                    {!entry.outcome ? (
+                      <LoaderCircleIcon className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+                    ) : entry.outcome.ok ? (
+                      <CheckIcon className="size-3 shrink-0 text-emerald-600" aria-label={t('editor.agent_call_ok')} />
+                    ) : (
+                      <XIcon className="size-3 shrink-0 text-destructive" aria-label={t('editor.agent_call_failed')} />
+                    )}
+                    <span className="shrink-0">{entry.name}</span>
+                    {entry.outcome && <span className="min-w-0 truncate text-muted-foreground">{summarize(entry.outcome)}</span>}
+                  </>
+                ) : (
+                  <span className="whitespace-pre-wrap">{entry.text}</span>
+                )}
+              </li>
+            ))}
+          </ol>
           {asking && (
             <div role="alertdialog" aria-label={t('editor.agent_image_title')} className="flex flex-col gap-2 rounded-lg border border-border p-2 text-xs">
               <p className="font-medium">
