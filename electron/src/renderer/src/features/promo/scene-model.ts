@@ -166,8 +166,10 @@ export function sceneShot(media: PromoMedia, key: string, seconds: number): Prom
 }
 
 /** Problems that stop a preview or a render; mirrors `blocking` in main. */
+/** Warnings that never stop a save or a render; mirrors WARNINGS in main/promo-scenes.ts. */
+export const WARNING_CODES: ReadonlySet<string> = new Set(['timer_animation', 'needs_webgl']);
 export const blockingProblems = (problems: readonly PromoSceneProblem[]) =>
-  problems.filter((problem) => problem.code !== 'timer_animation');
+  problems.filter((problem) => !WARNING_CODES.has(problem.code));
 
 /** Same scene content, ignoring the saved id: used to tell unsaved edits. */
 export const sameScene = (a: PromoScene | null, b: PromoScene | null) =>

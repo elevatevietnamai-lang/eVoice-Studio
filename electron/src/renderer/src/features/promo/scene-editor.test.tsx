@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({
 
 import { tokenize } from './code-editor';
 import { emptyDraft } from './promo-model';
-import { SceneEditor } from './scene-editor';
+import { SceneEditor, WEBGL_OFF_KEY } from './scene-editor';
 import {
   assetName,
   assetProblem,
@@ -40,6 +40,7 @@ const starter = starterScene({
 afterEach(() => {
   cleanup();
   delete (window as { voicestudio?: unknown }).voicestudio;
+  sessionStorage.clear();
   vi.useRealTimers();
 });
 
@@ -264,6 +265,36 @@ describe('SceneEditor', () => {
       (screen.getByText('promo.scene_add_overlay').closest('button') as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(scenes.render).not.toHaveBeenCalled();
+  });
+
+  it('turns 3D scenes off, with a notice, once the render finds no WebGL', async () => {
+    const scenes = bridge({
+      preview: vi.fn(async () => ({
+        ok: true,
+        url: 'promo-scene://preview/bb',
+        problems: [{ code: 'needs_webgl', detail: 'three' }],
+      })),
+      render: vi.fn(async () => ({ ok: false, code: 'webgl_unavailable' })),
+    });
+    render(<SceneEditor {...props()} />);
+    await waitFor(() => expect(scenes.preview).toHaveBeenCalled());
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    expect(screen.queryByText('promo.anim_error_webgl_unavailable')).toBeNull();
+    fireEvent.click(screen.getByText('promo.scene_add_shot'));
+    await waitFor(() => expect(scenes.render).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText('promo.anim_error_webgl_unavailable')).toBeTruthy());
+    const button = (key: string) =>
+      (screen.getByText(key).closest('button') as HTMLButtonElement).disabled;
+    expect(button('promo.scene_add_shot')).toBe(true);
+    expect(button('promo.scene_add_overlay')).toBe(true);
+    expect(sessionStorage.getItem(WEBGL_OFF_KEY)).toBe('1');
+
+    // Later editors keep the notice; a scene without 3D still renders.
+    cleanup();
+    bridge();
+    render(<SceneEditor {...props()} />);
+    expect(screen.getByText('promo.anim_error_webgl_unavailable')).toBeTruthy();
+    await waitFor(() => expect(button('promo.scene_add_shot')).toBe(false));
   });
 
   it('saves the scene and lists it', async () => {
