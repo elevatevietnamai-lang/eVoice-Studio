@@ -47,6 +47,7 @@ metadata and the backend fallback mirror it.
 - Plan for the dubbing timeline editor and subtitle timing checks (`docs/adr/dub-timeline-editor-plan.md`) (#107)
 
 ### Fixed
+- Page headers keep the search field beside their buttons instead of over them, so its shortcut hint is no longer cut off (#123)
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
 - Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - The keyboard-shortcut sheet opens at its full width instead of squeezing labels onto several lines, and lists the dubbing timeline's keys (Space, J, K, L, B, N, Delete, S) (#115)
