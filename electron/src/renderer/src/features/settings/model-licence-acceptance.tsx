@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { CircleCheckIcon } from 'lucide-react';
 import { Reveal } from '@/components/motion';
 import { useTranslation } from 'react-i18next';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { platformFamily, type PlatformFamily } from '@/components/bridge';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import {
@@ -20,6 +20,7 @@ import {
   type ModelLicenceDetails,
   type ModelLicenceRequirement,
 } from './model-license-contract';
+import type { ModelCatalogueResponse } from './model-catalogue-query';
 import { ModelLicenseIcon } from './model-license-icon';
 import {
   LICENCE_DIALOG_SURFACE,
@@ -30,20 +31,13 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 
 /**
- * Button row per platform convention: macOS puts the default action rightmost
- * with Cancel beside it, Windows (Fluent) uses equal-width buttons with the
- * primary action first, Linux (GNOME/KDE) right-aligns Cancel then the action.
- * Rendered below the dialog's scroll region so it is always visible.
+ * One action row on every platform (DESIGN.md: default behaviour is identical
+ * on macOS, Windows and Linux): right-aligned, buttons at their natural width,
+ * the secondary action before the single primary one. Rendered below the
+ * dialog's scroll region so it is always visible.
  */
-function footerActionsClass(platform: PlatformFamily) {
-  const base =
-    'flex shrink-0 flex-col-reverse gap-2 border-t border-border px-8 py-4 sm:flex-row sm:items-center ' +
-    // Fluent dialogs put the actions on their own tinted command area.
-    (platform === 'windows' ? 'bg-muted' : 'bg-popover');
-  if (platform === 'windows') return cn(base, 'sm:flex-row-reverse [&>button]:sm:flex-1');
-  if (platform === 'mac') return cn(base, 'sm:justify-end [&>button]:sm:min-w-24');
-  return cn(base, 'sm:flex-wrap sm:justify-end');
-}
+export const LICENCE_ACTIONS_CLASS =
+  'flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-popover px-8 py-4 sm:flex-row sm:items-center sm:justify-end';
 
 /** A model the footer can accept: what the user is shown is what gets recorded. */
 export interface AcceptableModel {
@@ -72,6 +66,24 @@ export function toAcceptable(
   };
 }
 
+/** The model's name without its publisher: `k2-fsa/OmniVoice` → `OmniVoice`. */
+export function modelRepoName(repoId: string) {
+  return repoId.split('/').filter(Boolean).pop() ?? repoId;
+}
+
+/**
+ * Display names for repo ids: the model catalogue's label when it is already
+ * cached (this never fetches it), otherwise the repo name without its publisher.
+ */
+export function useModelDisplayName() {
+  const { data } = useQuery<ModelCatalogueResponse>({
+    queryKey: ['model-catalogue'],
+    queryFn: skipToken,
+  });
+  return (repoId: string) =>
+    data?.models.find((model) => model.repo_id === repoId)?.label || modelRepoName(repoId);
+}
+
 async function refreshLicenceQueries(client: ReturnType<typeof useQueryClient>, repoIds: string[]) {
   await Promise.all([
     client.invalidateQueries({ queryKey: ['model-catalogue'] }),
@@ -81,15 +93,42 @@ async function refreshLicenceQueries(client: ReturnType<typeof useQueryClient>, 
   ]);
 }
 
+/** Model name with its exact repo id beneath, so the user sees what is recorded. */
+function ModelName({ model }: { model: AcceptableModel }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span
+        aria-hidden="true"
+        className="flex items-center gap-1.5 font-medium text-foreground"
+      >
+        <ModelLicenseIcon
+          category={modelLicenseCategory(model.category)}
+          className="size-3.5 shrink-0"
+        />
+        <span
+          data-model-label={model.label}
+          className="break-all after:content-[attr(data-model-label)]"
+        />
+      </span>
+      {model.label !== model.repo_id && (
+        <span className="block break-all text-xs text-muted-foreground">{model.repo_id}</span>
+      )}
+    </span>
+  );
+}
+
 /**
  * Use-time licence acceptance. VoiceStudio is not the licensor and cannot grant
  * model access, so the user confirms, separately for every model, that they hold
  * the rights its licence needs. Each acceptance records the exact terms
- * fingerprint the user was shown, with a timestamp, on the backend.
+ * fingerprint the user was shown, with a timestamp, on the backend. Accepted
+ * models get their own row with a withdraw action, so the footer keeps a single
+ * primary action.
  */
 export function LicenceAcceptanceFooter({
   models,
   onAccepted,
+  onRevoked,
   onClose,
   closeDisabled,
   children,
@@ -97,13 +136,13 @@ export function LicenceAcceptanceFooter({
   children?: ReactNode;
   models: AcceptableModel[];
   onAccepted?: () => void;
+  onRevoked?: () => void;
   onClose: () => void;
   closeDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const baseId = useId();
-  const platform = platformFamily();
   const pending = models.filter((m) => m.required && !m.accepted);
   const accepted = models.filter((m) => m.required && m.accepted);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -157,6 +196,7 @@ export function LicenceAcceptanceFooter({
         method: 'POST',
         body: JSON.stringify({ repo_id: repoId }),
       });
+      onRevoked?.();
     } catch {
       setError('failed');
     } finally {
@@ -169,11 +209,7 @@ export function LicenceAcceptanceFooter({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {children}
-        <div
-          data-licence-acceptance
-          data-platform={platform}
-          className="space-y-4 border-t border-border px-8 py-5"
-        >
+        <div data-licence-acceptance className="space-y-4 border-t border-border px-8 py-5">
           {pending.length > 0 && (
             <>
               <p className="text-sm leading-relaxed text-foreground/85">
@@ -199,11 +235,10 @@ export function LicenceAcceptanceFooter({
                           id={id}
                           checked={checkedModel}
                           disabled={busy}
-                          onCheckedChange={(checked) => {
-                            const value = checked;
+                          onCheckedChange={(value) => {
                             setChecked((prev) => ({ ...prev, [model.repo_id]: value }));
                           }}
-                          className={cn('mt-0.5', platform === 'windows' && 'rounded-[4px]')}
+                          className="mt-0.5"
                         />
                         <span className="min-w-0 flex-1 space-y-0.5">
                           <span
@@ -230,6 +265,36 @@ export function LicenceAcceptanceFooter({
               </ul>
             </>
           )}
+          {accepted.length > 0 && (
+            <ul
+              data-licence-accepted
+              className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border"
+            >
+              {accepted.map((model) => (
+                <li
+                  key={model.repo_id}
+                  data-accepted-model={model.repo_id}
+                  className="flex items-center gap-3 px-3 py-2.5 text-sm"
+                >
+                  <ModelName model={model} />
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                    <CircleCheckIcon aria-hidden="true" className="size-3.5" />
+                    {t('modelLicense.acceptedBadge')}
+                  </span>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={busy}
+                    aria-label={t('modelLicense.revokeFor', { model: model.label })}
+                    onClick={() => void revoke(model.repo_id)}
+                  >
+                    {t('modelLicense.revokeShort')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           <Reveal>
             {error && (
               <p role="alert" className="text-sm text-destructive">
@@ -241,35 +306,16 @@ export function LicenceAcceptanceFooter({
           </Reveal>
         </div>
       </div>
-      <div data-licence-actions className={footerActionsClass(platform)}>
-        {accepted.map((model) => (
-          <Button
-            key={model.repo_id}
-            variant="outline"
-            className="h-auto min-h-8 sm:me-auto"
-            disabled={busy}
-            onClick={() => void revoke(model.repo_id)}
-          >
-            <span className="whitespace-normal">
-              {models.length > 1
-                ? t('modelLicense.revokeFor', { model: model.label })
-                : t('modelLicense.revoke')}
-            </span>
-          </Button>
-        ))}
+      <div data-licence-actions className={LICENCE_ACTIONS_CLASS}>
         <Button
-          variant={platform === 'linux' ? 'ghost' : 'outline'}
+          variant={pending.length > 0 ? 'outline' : 'default'}
           disabled={busy || closeDisabled}
           onClick={onClose}
         >
           {t('common.close')}
         </Button>
         {pending.length > 0 && (
-          <Button
-            className={platform === 'linux' ? 'min-w-40' : undefined}
-            disabled={!allChecked || busy}
-            onClick={() => void accept()}
-          >
+          <Button disabled={!allChecked || busy} onClick={() => void accept()}>
             {pending.length > 1
               ? t('modelLicense.acceptAll', { count: pending.length })
               : t('modelLicense.accept')}
@@ -283,7 +329,7 @@ export function LicenceAcceptanceFooter({
 /** App-level dialog for a `model_licence_required` error from any feature. */
 export function ModelLicenceGate() {
   const { t } = useTranslation();
-  const platform = platformFamily();
+  const displayName = useModelDisplayName();
   const [models, setModels] = useState<ModelLicenceRequirement[] | null>(null);
   const [done, setDone] = useState(false);
 
@@ -317,7 +363,7 @@ export function ModelLicenceGate() {
   // fallback until they load (or if they fail).
   const acceptable: AcceptableModel[] = (models ?? []).map((model, index) => {
     const acceptance = queries[index]?.data?.acceptance;
-    return toAcceptable(model.repo_id, {
+    return toAcceptable(displayName(model.repo_id), {
       repo_id: model.repo_id,
       fingerprint: acceptance?.fingerprint ?? model.fingerprint,
       required: acceptance?.required ?? true,
@@ -325,6 +371,10 @@ export function ModelLicenceGate() {
       category: acceptance?.category ?? model.category,
     });
   });
+  // Accepted once this dialog recorded it, or once the live details say every
+  // model is accepted; withdrawing one (onRevoked) clears `done` again.
+  const allAccepted =
+    done || (acceptable.length > 0 && acceptable.every((m) => !m.required || m.accepted));
 
   return (
     <Dialog open={!!models} onOpenChange={(open) => !open && close()}>
@@ -333,34 +383,23 @@ export function ModelLicenceGate() {
         className={cn(
           // Tall and wide: the licence text is the content, so give it the room.
           'flex h-[min(48rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl',
-          platform === 'mac' ? 'rounded-(--card-radius)' : 'rounded-lg',
           LICENCE_DIALOG_SURFACE,
         )}
-        data-platform={platform}
+        data-licence-state={allAccepted ? 'accepted' : 'pending'}
       >
-        <DialogHeader
-          className={cn('px-8 pt-6 pb-4', platform === 'mac' && 'items-center text-center')}
-        >
-          <div
-            className={cn(
-              'flex gap-3',
-              platform === 'mac' ? 'flex-col items-center' : 'items-start',
+        <DialogHeader data-licence-header className="px-8 pt-6 pb-4">
+          <div className="flex items-start gap-3">
+            {allAccepted ? (
+              <CircleCheckIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-success" />
+            ) : (
+              <ModelLicenseIcon category="conditions" className="mt-0.5 size-5 shrink-0" />
             )}
-          >
-            <ModelLicenseIcon
-              category="conditions"
-              className={platform === 'mac' ? 'size-8' : 'mt-1 size-6 shrink-0'}
-            />
             <div className="min-w-0 space-y-1">
-              <DialogTitle
-                className={
-                  platform === 'windows' ? 'text-xl font-semibold' : 'text-base font-semibold'
-                }
-              >
-                {t(done ? 'modelLicense.acceptedTitle' : 'modelLicense.requiredTitle')}
+              <DialogTitle>
+                {t(allAccepted ? 'modelLicense.acceptedTitle' : 'modelLicense.requiredTitle')}
               </DialogTitle>
               <DialogDescription className="leading-snug">
-                {t('modelLicense.gateIntro')}
+                {t(allAccepted ? 'modelLicense.gateAcceptedIntro' : 'modelLicense.gateIntro')}
               </DialogDescription>
             </div>
           </div>
@@ -369,6 +408,7 @@ export function ModelLicenceGate() {
           <LicenceAcceptanceFooter
             models={acceptable}
             onAccepted={() => setDone(true)}
+            onRevoked={() => setDone(false)}
             onClose={close}
           >
             <div className="space-y-3 px-8 pb-4">
@@ -382,8 +422,9 @@ export function ModelLicenceGate() {
                   </p>
                 )}
               </Reveal>
-              {(models ?? []).map((model, index) => {
+              {models.map((model, index) => {
                 const query = queries[index];
+                const name = displayName(model.repo_id);
                 const view = <ModelLicenceView details={query?.data} infoFallback={undefined} />;
                 const body = query?.isError ? (
                   <p className="text-sm text-destructive">{t('modelLicense.detailsFailed')}</p>
@@ -394,17 +435,23 @@ export function ModelLicenceGate() {
                 ) : (
                   view
                 );
-                return models && models.length > 1 ? (
+                return models.length > 1 ? (
                   <LicenceSection
                     key={model.repo_id}
-                    title={`${index + 1}. ${model.repo_id}`}
+                    title={`${index + 1}. ${name}`}
+                    detail={model.repo_id}
                     defaultOpen={index === 0}
                   >
                     {body}
                   </LicenceSection>
                 ) : (
                   <div key={model.repo_id} className="space-y-2">
-                    <h3 className="break-all font-semibold">{model.repo_id}</h3>
+                    <h3 className="font-semibold">
+                      {name}
+                      <span className="ms-2 break-all text-xs font-normal text-muted-foreground">
+                        {model.repo_id}
+                      </span>
+                    </h3>
                     {body}
                   </div>
                 );

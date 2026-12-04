@@ -3660,6 +3660,9 @@
     "acceptCheckbox": "He leído la licencia de {{model}} y confirmo que tengo los derechos que exige para mi uso.",
     "acceptAll": "Aceptar {{count}} licencias",
     "revokeFor": "Retirar la aceptación de {{model}}",
+    "acceptedBadge": "Aceptada",
+    "revokeShort": "Retirar",
+    "gateAcceptedIntro": "Aceptaste la licencia de cada modelo de abajo. Si retiras una aceptación, ese modelo queda bloqueado hasta que vuelvas a aceptarla.",
     "gateIntro": "Acepta la licencia de cada modelo de abajo antes de usarlo. Revisa cada una y marca su casilla.",
     "retryHint": "Licencias aceptadas. Si algo estaba esperando, vuelve a iniciarlo.",
     "detailsFailed": "No se pudieron cargar los detalles de la licencia. Cierra este diálogo e inténtalo de nuevo."

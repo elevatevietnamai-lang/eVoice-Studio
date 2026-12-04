@@ -38,7 +38,13 @@ vi.mock('@/components/external-link', () => ({
   ),
 }));
 import { ApiError } from '@/lib/api/client';
-import { LicenceAcceptanceFooter, ModelLicenceGate, type AcceptableModel } from './model-licence-acceptance';
+import {
+  LICENCE_ACTIONS_CLASS,
+  LicenceAcceptanceFooter,
+  ModelLicenceGate,
+  modelRepoName,
+  type AcceptableModel,
+} from './model-licence-acceptance';
 
 const gated: ModelLicenceRequirement = {
   repo_id: 'test/noncommercial',
@@ -125,15 +131,33 @@ describe('model licence acceptance', () => {
     expect(acceptAll.disabled).toBe(false);
   });
 
-  it.each([
-    ['MacIntel', 'mac'],
-    ['Win32', 'windows'],
-    ['Linux x86_64', 'linux'],
-  ])('follows the %s design language for the action row', async (nav, family) => {
-    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(nav);
-    await render(<LicenceAcceptanceFooter models={[pending('a/one')]} onClose={() => {}} />);
-    expect(document.querySelector('[data-licence-acceptance]')?.getAttribute('data-platform')).toBe(family);
-    vi.restoreAllMocks();
+  it.each([['MacIntel'], ['Win32'], ['Linux x86_64']])(
+    'draws the same action row on %s: one primary, nothing stretched, no withdrawals',
+    async (nav) => {
+      vi.spyOn(navigator, 'platform', 'get').mockReturnValue(nav);
+      await render(
+        <LicenceAcceptanceFooter
+          models={[pending('a/one', 'One'), { ...pending('b/two', 'Two'), accepted: true }]}
+          onClose={() => {}}
+        />,
+      );
+      const row = document.querySelector('[data-licence-actions]')!;
+      expect(row.className).toBe(LICENCE_ACTIONS_CLASS);
+      expect(row.className).not.toMatch(/flex-1|flex-row-reverse|bg-muted/);
+      const labels = Array.from(row.querySelectorAll('button')).map((b) => b.textContent);
+      expect(labels).toEqual([en.common.close, en.modelLicense.accept]);
+      vi.restoreAllMocks();
+    },
+  );
+
+  it('makes Close the primary action once nothing is pending', async () => {
+    await render(
+      <LicenceAcceptanceFooter models={[{ ...pending('a/one', 'One'), accepted: true }]} onClose={() => {}} />,
+    );
+    const row = document.querySelector('[data-licence-actions]')!;
+    const buttons = Array.from(row.querySelectorAll('button'));
+    expect(buttons.map((b) => b.textContent)).toEqual([en.common.close]);
+    expect(buttons[0].className).toContain('bg-primary');
   });
 
   it('records each model separately with the fingerprint it showed', async () => {
@@ -159,17 +183,37 @@ describe('model licence acceptance', () => {
     expect(onAccepted).not.toHaveBeenCalled();
   });
 
-  it('can withdraw an acceptance', async () => {
+  it('withdraws from the accepted model\'s own row, named by display name', async () => {
     mock.api.mockResolvedValue({ accepted: false });
+    const onRevoked = vi.fn();
     await render(
-      <LicenceAcceptanceFooter models={[{ ...pending(gated.repo_id), accepted: true }]} onClose={() => {}} />,
+      <LicenceAcceptanceFooter
+        models={[{ ...pending(gated.repo_id, 'Noncommercial'), accepted: true }]}
+        onRevoked={onRevoked}
+        onClose={() => {}}
+      />,
     );
     expect(boxes()).toHaveLength(0);
-    await act(async () => button(en.modelLicense.revoke)!.click());
+    const row = document.querySelector(`[data-accepted-model="${gated.repo_id}"]`)!;
+    expect(row.textContent).toContain(en.modelLicense.acceptedBadge);
+    const withdraw = row.querySelector('button')!;
+    expect(withdraw.textContent).toBe(en.modelLicense.revokeShort);
+    expect(withdraw.getAttribute('aria-label')).toBe(
+      en.modelLicense.revokeFor.replace('{{model}}', 'Noncommercial'),
+    );
+    expect(document.querySelector('[data-licence-actions]')!.textContent).toBe(en.common.close);
+    await act(async () => withdraw.click());
     expect(mock.api).toHaveBeenCalledWith('/models/licenses/revoke', {
       method: 'POST',
       body: JSON.stringify({ repo_id: gated.repo_id }),
     });
+    expect(onRevoked).toHaveBeenCalledOnce();
+  });
+
+  it('names models without their publisher, preferring the catalogue label', () => {
+    expect(modelRepoName('k2-fsa/OmniVoice')).toBe('OmniVoice');
+    expect(modelRepoName('eustlb/higgs-audio-v2-tokenizer')).toBe('higgs-audio-v2-tokenizer');
+    expect(modelRepoName('solo')).toBe('solo');
   });
 
   it('shows the full licence of every blocked model when another page reports it', async () => {
@@ -209,29 +253,61 @@ describe('model licence acceptance', () => {
     expect(text()).toContain(en.modelLicense.sectionAllows);
     expect(document.querySelector('a[href="https://example.invalid/test/tokenizer"]')).not.toBeNull();
     expect(boxes()).toHaveLength(2);
+    expect(Array.from(document.querySelectorAll('summary')).map((el) => el.textContent)).toEqual(
+      expect.arrayContaining(['1. noncommercialtest/noncommercial', '2. tokenizertest/tokenizer']),
+    );
+    expect(Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.includes('test/'))).toBe(false);
   });
 
   it('says the licences are accepted once they are, without assuming an action ran', async () => {
-    mock.api.mockImplementation(async (path: string) =>
-      path === '/models/licenses/accept'
-        ? { accepted: true }
-        : {
-            repo_id: gated.repo_id,
-            info: { license: gated.license, credit: 'Holder', license_category: gated.category },
-            acceptance: { ...gated, required: true, accepted: false, state: 'not_accepted' },
-            history: [],
-          },
-    );
+    let accepted = false;
+    mock.api.mockImplementation(async (path: string) => {
+      if (path === '/models/licenses/accept') return { accepted: (accepted = true) };
+      if (path === '/models/licenses/revoke') return { accepted: (accepted = false) };
+      return {
+        repo_id: gated.repo_id,
+        info: { license: gated.license, credit: 'Holder', license_category: gated.category },
+        acceptance: { ...gated, required: true, accepted, state: accepted ? 'accepted' : 'not_accepted' },
+        history: [],
+      };
+    });
     await render(<ModelLicenceGate />);
     await act(async () => {
       window.dispatchEvent(new CustomEvent(MODEL_LICENCE_REQUIRED_EVENT, { detail: [gated] }));
     });
     await vi.waitFor(() => expect(boxes()).toHaveLength(1));
     expect(text()).toContain(en.modelLicense.gateIntro);
+    expect(document.querySelector('[data-licence-state]')?.getAttribute('data-licence-state')).toBe('pending');
     await act(async () => boxes()[0].click());
     await act(async () => button(en.modelLicense.accept)!.click());
     await vi.waitFor(() => expect(text()).toContain(en.modelLicense.acceptedTitle));
     expect(text()).not.toContain(en.modelLicense.requiredTitle);
     expect(text()).toContain(en.modelLicense.retryHint);
+    // The subtitle and icon follow the state: no "tick its box" once accepted.
+    expect(text()).toContain(en.modelLicense.gateAcceptedIntro);
+    expect(text()).not.toContain(en.modelLicense.gateIntro);
+    expect(document.querySelector('[data-licence-header] [data-license-category]')).toBeNull();
+    // Withdrawing puts the dialog back into the pending state.
+    await vi.waitFor(() => expect(button(en.modelLicense.revokeShort)).toBeDefined());
+    await act(async () => button(en.modelLicense.revokeShort)!.click());
+    await vi.waitFor(() => expect(text()).toContain(en.modelLicense.requiredTitle));
+    expect(text()).toContain(en.modelLicense.gateIntro);
+    await vi.waitFor(() => expect(boxes()).toHaveLength(1));
+  });
+
+  it('opens already accepted when every model is, without a stale request title', async () => {
+    mock.api.mockImplementation(async () => ({
+      repo_id: gated.repo_id,
+      info: { license: gated.license, credit: 'Holder', license_category: gated.category },
+      acceptance: { ...gated, required: true, accepted: true, state: 'accepted' },
+      history: [],
+    }));
+    await render(<ModelLicenceGate />);
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(MODEL_LICENCE_REQUIRED_EVENT, { detail: [gated] }));
+    });
+    await vi.waitFor(() => expect(text()).toContain(en.modelLicense.acceptedTitle));
+    expect(text()).toContain(en.modelLicense.gateAcceptedIntro);
+    expect(boxes()).toHaveLength(0);
   });
 });

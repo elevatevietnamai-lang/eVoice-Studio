@@ -14,7 +14,11 @@ import {
 import { apiJson } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { ModelLicenseIcon } from './model-license-icon';
-import { LicenceAcceptanceFooter, toAcceptable } from './model-licence-acceptance';
+import {
+  LicenceAcceptanceFooter,
+  toAcceptable,
+  useModelDisplayName,
+} from './model-licence-acceptance';
 import {
   LICENCE_DIALOG_SURFACE,
   LicenceSection,
@@ -59,6 +63,7 @@ export function ModelLicense({
   companions?: ModelLicenceAcceptance[];
 }) {
   const { t } = useTranslation();
+  const displayName = useModelDisplayName();
   const acknowledgementId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
@@ -352,7 +357,9 @@ export function ModelLicense({
           <LicenceAcceptanceFooter
             models={[
               ...(currentAcceptance ? [toAcceptable(label, currentAcceptance)] : []),
-              ...currentCompanions.map((companion) => toAcceptable(companion.repo_id, companion)),
+              ...currentCompanions.map((companion) =>
+                toAcceptable(displayName(companion.repo_id), companion),
+              ),
             ]}
             onClose={close}
             closeDisabled={busy === 'commit'}
@@ -362,13 +369,17 @@ export function ModelLicense({
                 mainView
               ) : (
                 <>
-                  <LicenceSection title={`1. ${label}`} defaultOpen>
+                  <LicenceSection title={`1. ${label}`} detail={repoId} defaultOpen>
                     {mainView}
                   </LicenceSection>
                   {companions.map((companion, index) => {
                     const query = companionDetails[index];
                     return (
-                      <LicenceSection key={companion.repo_id} title={`${index + 2}. ${companion.repo_id}`}>
+                      <LicenceSection
+                        key={companion.repo_id}
+                        title={`${index + 2}. ${displayName(companion.repo_id)}`}
+                        detail={companion.repo_id}
+                      >
                         {query?.isError ? (
                           <p role="alert" className="text-sm text-destructive">
                             {t('modelLicense.detailsFailed')}

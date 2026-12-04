@@ -3658,6 +3658,9 @@
     "acceptCheckbox": "Ich habe die Lizenz von {{model}} gelesen und bestätige, dass ich die Rechte habe, die sie für meine Nutzung verlangt.",
     "acceptAll": "{{count}} Lizenzen akzeptieren",
     "revokeFor": "Annahme für {{model}} zurückziehen",
+    "acceptedBadge": "Akzeptiert",
+    "revokeShort": "Zurückziehen",
+    "gateAcceptedIntro": "Du hast die Lizenz jedes Modells unten akzeptiert. Wenn du eine Zustimmung zurückziehst, wird das Modell gesperrt, bis du erneut zustimmst.",
     "gateIntro": "Akzeptiere die Lizenz jedes unten aufgeführten Modells, bevor du es verwendest. Prüfe jede einzelne und setze dann das jeweilige Häkchen.",
     "retryHint": "Lizenzen akzeptiert. Falls etwas darauf gewartet hat, starte es erneut.",
     "detailsFailed": "Die Lizenzdetails konnten nicht geladen werden. Schließe diesen Dialog und versuche es erneut."
