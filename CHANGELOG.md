@@ -15,8 +15,11 @@ metadata and the backend fallback mirror it.
 - **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
 - Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video, and start rendering 45 seconds sooner
 - New Channel page keeps each brand's look, voice and rules in one Channel Kit, with optional illustrations in its style
+- The video editor saves projects as files, opens Promo drafts and has an Agent that edits from a request in words
 
 ### Changed
+- Video editor projects are saved as files in the data folder; projects from browser storage move over on first open (#117)
+- Video editor exports up to 10 minutes (was 5) (#117)
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
 - The application menu, command palette and keyboard-shortcut sheet list the same pages and commands as the rail, with the same names, icons, groups and shortcuts; the palette gains Video editor, Promo video, Integrations, Support and Full screen, and the menu gains **Keyboard shortcuts** (#105)
 - Saved projects open from the **Projects** page: the Projects tab is gone from Dubbing, Stories and Audiobook, and the Video editor's Projects dialog from its top bar (Stories, Audiobook and Video editor keep Save and Save copy); `/projects?kind=dub` and friends open one kind (#105)
@@ -24,6 +27,10 @@ metadata and the backend fallback mirror it.
 - SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
 
 ### Added
+- Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn (#117)
+- Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design (#117)
+- Video editor agent: titles and captions it adds or zooms are wrapped, or resized when a word or the block is too big, so they stay inside the frame (#117)
+- Promo video: Open in editor copies the draft into a new video editor project (#117)
 - **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
 - Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them (#107)
 - Dubbing timeline spots a whole subtitle track that sits off the speech or drifts from a frame-rate mismatch, and fixes it in one undoable step (#107)

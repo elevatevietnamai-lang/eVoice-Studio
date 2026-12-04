@@ -33,24 +33,29 @@ import { resolveNumberAtTime } from '@/lib/opencut/vendor/animation/values';
 import { cn } from '@/lib/utils';
 import { EditorTimeline } from './editor-timeline';
 import { MediaBin } from './media-bin';
+import type { Library, OpenProject } from './library';
 import {
-  createProject,
-  duplicateProject,
-  openProject,
-  readProject,
-  saveLibraryProject,
-  type OpenProject,
-} from './library';
+  createOnDisk,
+  createSaver,
+  diskStore,
+  duplicateOnDisk,
+  migrateBrowserProjects,
+  openOnDisk,
+  trackSaver,
+} from './disk-library';
+import { AgentPanel, type AgentTurnHooks } from './agent-panel';
+import { createAgentServices } from './agent/services';
+import type { ImagePreview } from './agent/kit';
 import { AnimatedTitleDialog } from './animated-title';
 import { titleFormOf, type TitleForm } from './title-input';
 import { PropertiesPanel, type Apply } from './properties-panel';
 import { formatTime, record, redo, undo, type History } from './format';
 import {
+  MAX_EXPORT_SECONDS,
   SHAPE_SIZE,
   allTracks,
   findElement,
   projectSeconds,
-  safeStorage,
   secondsOf,
   ticks,
   type EditorMedia,
@@ -108,12 +113,68 @@ function Notice({ message, tone, onDismiss }: { message: string | null; tone: 'e
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
+/**
+ * Opens the editor on the project it was last showing, read from disk. The
+ * first time, projects kept in browser storage by earlier releases are
+ * copied to disk.
+ */
 export function VideoEditorPage() {
   const { t } = useTranslation();
+  const [loaded, setLoaded] = useState<{ library: Library; opened: OpenProject } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailure(null);
+    void (async () => {
+      try {
+        await migrateBrowserProjects(diskStore).catch(() => undefined);
+        const result = await openOnDisk(diskStore);
+        if (live) setLoaded(result);
+      } catch (cause) {
+        if (live) setFailure(describeError(cause));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  if (loaded) return <EditorWorkspace initial={loaded} />;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <WorkspaceHeader>
+        <h1 className="text-sm font-medium">{t('editor.title')}</h1>
+      </WorkspaceHeader>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground" role="status">
+        {failure ? (
+          <>
+            <p className="text-destructive">{t('editor.load_failed', { message: failure })}</p>
+            <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+              {t('editor.load_retry')}
+            </Button>
+          </>
+        ) : (
+          <span className="flex items-center gap-2">
+            <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            {t('editor.loading')}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EditorWorkspace({ initial }: { initial: { library: Library; opened: OpenProject } }) {
+  const { t, i18n } = useTranslation();
   // The open project carries its id, so a save always lands on the project it came from.
-  const [doc, setDoc] = useState<OpenProject>(() => openProject().opened);
+  const [doc, setDoc] = useState<OpenProject>(initial.opened);
   const project = doc.project;
-  const setProject = useCallback((next: EditorProject) => setDoc((current) => ({ ...current, project: next })), []);
+  // Every change to the open project bumps the revision the agent's commands check.
+  const revision = useRef(0);
+  const setProject = useCallback((next: EditorProject) => {
+    revision.current += 1;
+    setDoc((current) => ({ ...current, project: next }));
+  }, []);
   const [history, setHistory] = useState<History<EditorProject>>({ past: [], future: [] });
   const merge = useRef<{ key: string; at: number } | null>(null);
   const [selection, setSelection] = useState<ElementRef | null>(null);
@@ -140,9 +201,26 @@ export function VideoEditorPage() {
   const busy = exporting !== null;
 
   const [saveFailed, setSaveFailed] = useState(false);
+  const saver = useRef<ReturnType<typeof createSaver> | null>(null);
+  saver.current ??= createSaver(diskStore, (saved) => {
+    setSaveFailed(!saved);
+  });
+  // A project just read from disk needs no save.
+  const unchanged = useRef(doc);
   useEffect(() => {
-    setSaveFailed(!saveLibraryProject(safeStorage(), doc).saved);
+    if (doc !== unchanged.current) saver.current!.save(doc);
   }, [doc]);
+  useEffect(() => {
+    const current = saver.current!;
+    const untrack = trackSaver(current);
+    const onUnload = () => void current.flush();
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      untrack();
+      void current.flush();
+    };
+  }, []);
   useEffect(() => {
     player.current?.setProject(project).catch((cause) => setError(describeError(cause)));
   }, [project]);
@@ -190,6 +268,8 @@ export function VideoEditorPage() {
     player.current?.pause();
     merge.current = null;
     latest.current = opened.project;
+    unchanged.current = opened;
+    revision.current += 1;
     setDoc(opened);
     setHistory({ past: [], future: [] });
     setSelection(null);
@@ -198,14 +278,31 @@ export function VideoEditorPage() {
     player.current?.show(0);
     setPlayhead(0);
   };
+  /** Runs a library action after pending saves land; a failure shows instead of losing the edit. */
+  const libraryTask = (task: () => Promise<void>) => {
+    void (async () => {
+      try {
+        await saver.current!.flush();
+        await task();
+      } catch (cause) {
+        setError(describeError(cause));
+      }
+    })();
+  };
   const libraryActions = {
-    create: () => switchTo(createProject(safeStorage()).opened),
-    duplicate: (id: string) => {
-      const source = id === doc.id ? project : readProject(safeStorage(), id);
-      const name = t('editor.project_copy_name', { name: source?.name.trim() || t('editor.untitled') });
-      duplicateProject(safeStorage(), id, name);
-      setNotice(t('app.toast_project_saved'));
-    },
+    create: () =>
+      libraryTask(async () => {
+        const result = await createOnDisk(diskStore);
+        switchTo(result.opened);
+      }),
+    duplicate: (id: string) =>
+      libraryTask(async () => {
+        const source = id === doc.id ? latest.current : await diskStore.get(id);
+        if (!source) return;
+        const name = t('editor.project_copy_name', { name: source.name.trim() || t('editor.untitled') });
+        await duplicateOnDisk(diskStore, source, name);
+        setNotice(t('app.toast_project_saved'));
+      }),
   };
 
   /** The animated title dialog: a new title, or the selected one to render again. */
@@ -339,7 +436,8 @@ export function VideoEditorPage() {
     target.addEventListener('pointerup', onUp);
   };
 
-  const exportVideo = async () => {
+  const exportVideo = async (): Promise<boolean> => {
+    const project = latest.current;
     const controller = new AbortController();
     abort.current = controller;
     setExporting(0);
@@ -348,7 +446,7 @@ export function VideoEditorPage() {
     player.current?.pause();
     try {
       const result = await exportProject(project, setExporting, controller.signal);
-      if (!result) return;
+      if (!result) return false;
       const base = (project.name.trim() || t('editor.untitled')).replace(/[\\/:*?"<>|]+/g, '-');
       let media = await uploadMedia(new File([result.blob], `${base}.${result.format}`, { type: result.blob.type }));
       if (result.format === 'webm')
@@ -361,6 +459,7 @@ export function VideoEditorPage() {
       if (getBridge()) {
         const saved = await saveExport(url, `${base}.mp4`);
         if (saved) setNotice(t('editor.export_saved'));
+        return !!saved;
       } else {
         // The browser UI has no native save dialog: download the file instead.
         const link = document.createElement('a');
@@ -368,15 +467,66 @@ export function VideoEditorPage() {
         link.download = `${base}.mp4`;
         link.click();
         setNotice(t('editor.export_saved'));
+        return true;
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
-      setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`) : describeError(cause));
+      setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`, { minutes: MAX_EXPORT_SECONDS / 60 }) : describeError(cause));
+      return false;
     } finally {
       abort.current = null;
       setExporting(null);
     }
   };
+
+  /**
+   * The agent's turn: its first write records one undo step, later writes in
+   * the same turn add none, so Undo takes the whole turn back.
+   */
+  // The Agent panel answers this with the user's yes or no.
+  const confirmImage = useRef<(preview: ImagePreview) => Promise<boolean>>(async () => false);
+  const turn = useRef<{ recorded: boolean; endRevision: number | null }>({ recorded: false, endRevision: null });
+  const services = useRef<ReturnType<typeof createAgentServices> | null>(null);
+  services.current ??= createAgentServices({
+    exportVideo: async () => ({ saved: await exportVideoRef.current() }),
+    language: () => i18n.language,
+    confirmImage: (preview) => confirmImage.current(preview),
+  });
+  const exportVideoRef = useRef(exportVideo);
+  exportVideoRef.current = exportVideo;
+  const agentHooks: AgentTurnHooks = {
+    context: () => ({
+      current: () => ({ project: latest.current, revision: revision.current }),
+      commit: (next) => {
+        if (!turn.current.recorded) {
+          const before = latest.current;
+          setHistory((h) => record(h, before));
+          turn.current.recorded = true;
+        }
+        merge.current = null;
+        latest.current = next;
+        setProject(next);
+        if (!findElement(next, selectionRef.current)) setSelection(null);
+        return revision.current;
+      },
+      services: services.current!,
+    }),
+    begin: () => {
+      player.current?.pause();
+      turn.current = { recorded: false, endRevision: null };
+    },
+    end: () => {
+      turn.current.endRevision = turn.current.recorded ? revision.current : null;
+    },
+    canUndoTurn: () => turn.current.endRevision !== null && turn.current.endRevision === revision.current,
+    undoTurn: () => {
+      if (turn.current.endRevision !== revision.current) return;
+      turn.current.endRevision = null;
+      travel(undo);
+    },
+  };
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -450,7 +600,7 @@ export function VideoEditorPage() {
             }}
           />
         </SecondarySidebar>
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
           <Notice message={error} tone="error" onDismiss={() => setError(null)} />
           <Notice message={notice} tone="info" onDismiss={() => setNotice(null)} />
           <Notice message={saveFailed ? t('editor.save_failed') : null} tone="error" onDismiss={() => setSaveFailed(false)} />
@@ -544,9 +694,13 @@ export function VideoEditorPage() {
             />
           </div>
           {usedMissing && <p className="text-xs text-destructive">{t('editor.problem_missing')}</p>}
+          {problem === 'too_long' && (
+            <p className="text-xs text-destructive">{t('editor.problem_too_long', { minutes: MAX_EXPORT_SECONDS / 60 })}</p>
+          )}
           {project.tracks.main.elements.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('editor.empty_hint')}</p>
           )}
+          <AgentPanel hooks={agentHooks} disabled={busy} confirmImage={confirmImage} />
         </main>
       </div>
       <AnimatedTitleDialog

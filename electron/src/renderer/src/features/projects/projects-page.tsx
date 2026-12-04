@@ -70,14 +70,8 @@ import {
 } from '../dub/dub-session';
 import { projectPayload, type DubProject } from './project-format';
 import type { LibraryKind, ProjectsSearch } from './projects-search';
-import {
-  deleteProject,
-  openProject,
-  readLibrary,
-  recentProjects,
-  renameProject,
-} from '../video-editor/library';
-import { safeStorage } from '../video-editor/project';
+import { recentProjects, type Library } from '../video-editor/library';
+import { diskStore, migrateBrowserProjects } from '../video-editor/disk-library';
 import { RenderDetails, renderRecipe, type RenderRecord } from './render-details';
 import { Checkbox } from '@/components/ui/checkbox';
 import { segmentedFrameClass } from '@/components/segmented';
@@ -149,7 +143,20 @@ export function ProjectsPage() {
       navigate({ to: '/projects', search: next === 'all' ? {} : { kind: next }, replace: true }),
     );
   };
-  const [editorLibrary, setEditorLibrary] = useState(() => readLibrary());
+  // Video editor projects live on disk (the data folder); older browser copies move there once.
+  const [editorLibrary, setEditorLibrary] = useState<Library>({ version: 1, current: null, projects: [] });
+  const reloadEditor = async () => {
+    try {
+      setEditorLibrary(await diskStore.list());
+    } catch {
+      // The backend is not answering: the other kinds still list.
+    }
+  };
+  useEffect(() => {
+    void migrateBrowserProjects(diskStore)
+      .catch(() => undefined)
+      .then(reloadEditor);
+  }, []);
   const [view, setView] = useState<'grid' | 'list'>('list');
   const [confirm, setConfirm] = useState<{
     id: string;
@@ -203,7 +210,7 @@ export function ProjectsPage() {
         client.invalidateQueries({ queryKey: ['projects'] }),
         client.invalidateQueries({ queryKey: ['longform-projects'] }),
       ]);
-      setEditorLibrary(readLibrary());
+      await reloadEditor();
     } catch (error) {
       setError(describeError(error));
     } finally {
@@ -227,10 +234,12 @@ export function ProjectsPage() {
     act(async () => {
       if (!confirm) return;
       if (confirm.kind === 'editor') {
-        // The editor keeps its projects on this computer; it opens the library's current one.
-        if (confirm.action === 'rename') renameProject(safeStorage(), confirm.id, rename.trim());
-        else {
-          openProject(safeStorage(), confirm.id);
+        // The editor keeps its projects on disk; it opens the library's current one.
+        if (confirm.action === 'rename') {
+          const project = await diskStore.get(confirm.id);
+          if (project) await diskStore.save(confirm.id, { ...project, name: rename.trim() });
+        } else {
+          await diskStore.open(confirm.id);
           await navigate({ to: '/editor' });
         }
       } else if (confirm.kind !== 'dub') {
@@ -295,7 +304,7 @@ export function ProjectsPage() {
             await apiJson('/projects/' + id, { method: 'DELETE' });
             detachDubProject(row.id);
           } else if (row.projectKind === 'editor') {
-            deleteProject(safeStorage(), row.id);
+            await diskStore.remove(row.id);
           } else if (row.projectKind) {
             await projectLibrary.remove(row.id);
             for (const mode of ['stories', 'audiobook'] as const) {
@@ -314,7 +323,7 @@ export function ProjectsPage() {
         }
       }
       setSelected((current) => new Set([...current].filter((key) => !removed.has(key))));
-      setEditorLibrary(readLibrary());
+      await reloadEditor();
       setDeletedCount(removed.size);
       setDeleting(failed.length ? failed : null);
       setDeleteError(messages.length ? messages.join('\n') : null);

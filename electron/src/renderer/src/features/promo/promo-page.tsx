@@ -65,6 +65,7 @@ import { SceneWriter } from './scene-writer';
 import { StillExport } from './still-export';
 import { sceneShapeMismatch } from './scene-model';
 import { useMissingMedia } from './missing-media';
+import { OpenInEditor } from './open-in-editor';
 
 interface RenderResult {
   output: string;
@@ -506,6 +507,7 @@ export function PromoPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('promo.title')}</h1>
+        <OpenInEditor draft={draft} />
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <SecondarySidebar

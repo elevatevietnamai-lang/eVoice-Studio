@@ -1887,6 +1887,17 @@
        }
       ],
       "title": "Refine"
+     },
+     "words": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Words"
      }
     },
     "required": [
@@ -15709,6 +15720,48 @@
     "summary": "Dub Export Vtt"
    }
   },
+  "/editor/agent": {
+   "get": {
+    "description": "Which LLM provider the Agent panel would send to, whether it runs on\nthis machine, and the skills. Nothing is sent by this call.",
+    "operationId": "editor_agent_editor_agent_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Agent Editor Agent Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Agent"
+   }
+  },
+  "/editor/agent/step": {
+   "post": {
+    "description": "One agent step with the provider the user confirmed.\n\nBody ``{provider_id, messages, tools, skill?, language?}``; returns\n``{content, tool_calls: [{id, name, arguments}], protocol}``. The editor\nruns the calls and sends their results in the next step. Errors carry\n``detail = \"editor_agent:<code>\"``.",
+    "operationId": "editor_agent_step_editor_agent_step_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Agent Step Editor Agent Step Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Agent Step"
+   }
+  },
   "/editor/finalize": {
    "post": {
     "description": "Turn a video editor export into an MP4 (H.264 + AAC).\n\nThe editor encodes in the app with WebCodecs; where the system has no\nH.264 encoder it writes WebM (VP9 + Opus) instead, and this converts it so\nevery platform saves the same MP4. Returns the new media like\n``/promo/media``.",
@@ -15748,6 +15801,212 @@
      }
     },
     "summary": "Editor Finalize"
+   }
+  },
+  "/editor/projects": {
+   "get": {
+    "description": "The project library: ``{version, current, projects: [summary]}``.",
+    "operationId": "editor_projects_editor_projects_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Projects Editor Projects Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Projects"
+   }
+  },
+  "/editor/projects/import": {
+   "post": {
+    "description": "Copies projects in from the editor's old browser storage, once.\n\nBody ``{projects: [{id, project, summary}], current}``. Projects already on\ndisk are skipped, never overwritten. Returns ``{library, imported,\nskipped, failed}``.",
+    "operationId": "editor_projects_import_editor_projects_import_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Projects Import Editor Projects Import Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Editor Projects Import"
+   }
+  },
+  "/editor/projects/{project_id}": {
+   "delete": {
+    "description": "Removes a project (its media stays); returns the library.",
+    "operationId": "editor_project_delete_editor_projects__project_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Project Delete Editor Projects  Project Id  Delete",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Editor Project Delete"
+   },
+   "get": {
+    "description": "One project: ``{id, project}``.",
+    "operationId": "editor_project_editor_projects__project_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Project Editor Projects  Project Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Editor Project"
+   },
+   "put": {
+    "description": "Saves ``{project}`` under its id (created when new); returns the library.",
+    "operationId": "editor_project_save_editor_projects__project_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Project Save Editor Projects  Project Id  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Editor Project Save"
+   }
+  },
+  "/editor/projects/{project_id}/open": {
+   "post": {
+    "description": "Makes a project the one the editor opens with; returns the library.",
+    "operationId": "editor_project_open_editor_projects__project_id__open_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Editor Project Open Editor Projects  Project Id  Open Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Editor Project Open"
    }
   },
   "/engines": {
@@ -23203,7 +23462,7 @@
   },
   "/transcribe": {
    "post": {
-    "description": "Transcribe an audio file to text.\n\nArgs:\n    audio: The audio file to transcribe.\n    language: Optional language hint (not currently used; auto-detected).\n    model: Whisper model size (legacy; ignored in dual-mode architecture).\n    mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses\n          the selected ASR engine with word-level timing. 'reference' uses\n          the selected ASR engine without word-level timing.\n    refine: Opt-in local-LLM cleanup of the final text (disfluencies,\n          self-corrections, punctuation) \u2014 same pipeline the live\n          dictation socket uses. Off by default so MCP/CLI callers don't\n          pay LLM latency unless they ask; honours the user's\n          Settings \u2192 Dictation-refinement config and silently passes\n          through when no LLM backend is configured. The raw ``text``\n          is always returned; ``refined_text`` is added only when the\n          LLM actually changed something.\n    dictation: Opt-in flag for hotkey-dictation callers: applies the\n          saved dictation vocabulary hint (``dictation.prompt``) to\n          engines that accept a prompt. Off by default so file\n          transcription and MCP/CLI callers are never biased by it;\n          ignored in 'reference' mode.\n\nReturns:\n    {\n        \"text\": \"full transcription\",\n        \"refined_text\": \"cleaned text\",   # only when refine=true changed it\n        \"segments\": [ {\"start\": 0.0, \"end\": 1.5, \"text\": \"...\"}, ... ],\n        \"language\": \"en\",\n        \"duration_s\": 4.2,\n        \"transcription_time_s\": 0.8,\n        \"engine\": \"mlx-whisper\"\n    }",
+    "description": "Transcribe an audio file to text.\n\nArgs:\n    audio: The audio file to transcribe.\n    language: Optional language hint (not currently used; auto-detected).\n    model: Whisper model size (legacy; ignored in dual-mode architecture).\n    mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses\n          the selected ASR engine with word-level timing. 'reference' uses\n          the selected ASR engine without word-level timing.\n    refine: Opt-in local-LLM cleanup of the final text (disfluencies,\n          self-corrections, punctuation) \u2014 same pipeline the live\n          dictation socket uses. Off by default so MCP/CLI callers don't\n          pay LLM latency unless they ask; honours the user's\n          Settings \u2192 Dictation-refinement config and silently passes\n          through when no LLM backend is configured. The raw ``text``\n          is always returned; ``refined_text`` is added only when the\n          LLM actually changed something.\n    dictation: Opt-in flag for hotkey-dictation callers: applies the\n          saved dictation vocabulary hint (``dictation.prompt``) to\n          engines that accept a prompt. Off by default so file\n          transcription and MCP/CLI callers are never biased by it;\n          ignored in 'reference' mode.\n    words: Opt-in: each segment also carries ``words`` ([{word, start,\n          end}]) when the engine timed single words ('accurate' mode).\n          Off by default, so existing callers get the same response.\n\nReturns:\n    {\n        \"text\": \"full transcription\",\n        \"refined_text\": \"cleaned text\",   # only when refine=true changed it\n        \"segments\": [ {\"start\": 0.0, \"end\": 1.5, \"text\": \"...\"}, ... ],\n        \"language\": \"en\",\n        \"duration_s\": 4.2,\n        \"transcription_time_s\": 0.8,\n        \"engine\": \"mlx-whisper\"\n    }",
     "operationId": "transcribe_audio_transcribe_post",
     "requestBody": {
      "content": {

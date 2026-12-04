@@ -22,8 +22,11 @@ export const SHAPE_SIZE: Record<EditorShape, { width: number; height: number }> 
   landscape: { width: 1920, height: 1080 },
 };
 
-/** Longest video the editor exports; the encoder keeps the whole file in memory. */
-export const MAX_EXPORT_SECONDS = 300;
+/**
+ * Longest video the editor exports. The encoder keeps the whole file in
+ * memory (about 0.6–0.8 GB for 10 minutes of 1080×1920 plus the mixed sound).
+ */
+export const MAX_EXPORT_SECONDS = 600;
 export const MIN_CLIP_SECONDS = 0.1;
 export const MAX_SPEED = 4;
 export const MIN_SPEED = 0.25;
