@@ -192,6 +192,11 @@ the beat". It works only through the editor's commands (the Tool API in
   (`image.generate`) use `/kits` and `/images` (`docs/electron-channel-kit.md`);
   without them the commands answer "unavailable". Every image prompt is shown
   in the panel with where it goes, and is sent only after **Send**.
+- Text the agent adds (`text.add`), zooms (`keyframe.set` scale) or captions
+  (`caption.generate`) is measured with the renderer's font and wrapped at
+  words to 90% of the frame width; it is shrunk only when one word is still
+  too wide or the block would pass 80% of the frame height, and the command
+  reports the size it used. `kit.check` gets the measured text box.
 - A whole turn is **one undo step**. The panel's undo is offered while nothing
   changed since the turn; after that, use the editor's Undo.
 - **Skills** steer the agent: Motion design, Ad from a brief, Talking-head cut

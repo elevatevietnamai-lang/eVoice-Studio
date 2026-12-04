@@ -9,7 +9,7 @@
  * image source the user picked in Settings, so it never happens without the
  * user: `confirm` shows where it goes and what is sent, and only a yes runs it.
  */
-import { measureText, textScale } from './text-fit';
+import { measureText, textScale } from '../text-fit';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { SHAPE_SIZE, allTracks, secondsOf, type EditorMedia, type EditorProject } from '../project';
 import { ToolError } from './tools';

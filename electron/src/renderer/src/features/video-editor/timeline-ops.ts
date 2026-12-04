@@ -7,6 +7,7 @@
  * Overlay and audio tracks place clips freely; a move that would overlap
  * another clip lands on a new track instead.
  */
+import { fitText } from './text-fit';
 import type {
   AudioTrack,
   GraphicTrack,
@@ -425,23 +426,13 @@ export function captionsFromText(text: string, start: number, end: number): Capt
 const MIN_CAPTION_SECONDS = 0.4;
 /** Caption size in OpenCut units (pixels = size × canvas height / 90). */
 const CAPTION_FONT_SIZE = 3;
-/** Rough width of an average bold character relative to its font size. */
-const CHAR_WIDTH_RATIO = 0.55;
-
-/** Breaks a caption into lines that fit 85% of the frame width. */
+/** Breaks a caption into lines that fit the frame width, measured like the renderer draws it. */
 export function wrapCaption(text: string, canvas: { width: number; height: number }): string {
-  const fontPixels = (CAPTION_FONT_SIZE * canvas.height) / 90;
-  const perLine = Math.max(8, Math.floor((canvas.width * 0.85) / (fontPixels * CHAR_WIDTH_RATIO)));
-  const lines: string[] = [];
-  let line = '';
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    if (line && line.length + 1 + word.length > perLine) {
-      lines.push(line);
-      line = word;
-    } else line = line ? `${line} ${word}` : word;
-  }
-  if (line) lines.push(line);
-  return lines.join('\n');
+  return fitCaption(text, canvas).content;
+}
+
+function fitCaption(text: string, canvas: { width: number; height: number }) {
+  return fitText({ content: text, fontSize: CAPTION_FONT_SIZE, fontFamily: TEXT_FONTS[0], fontWeight: 'bold' }, canvas);
 }
 
 /**
@@ -463,6 +454,7 @@ export function addCaptions(
     const start = Math.max(0, segment.start!);
     const next = usable[index + 1]?.start ?? Number.POSITIVE_INFINITY;
     const end = Math.min(Math.max(segment.end!, start + MIN_CAPTION_SECONDS), next);
+    const fitted = fitCaption(segment.text, canvas);
     return {
       id: newId(),
       name: segment.text,
@@ -473,9 +465,9 @@ export function addCaptions(
       trimEnd: ZERO_MEDIA_TIME,
       params: {
         ...buildDefaultParamValues(getBuiltInElementParams({ type: 'text' })),
-        content: wrapCaption(segment.text, canvas),
+        content: fitted.content,
         fontFamily: TEXT_FONTS[0],
-        fontSize: CAPTION_FONT_SIZE,
+        fontSize: fitted.fontSize,
         color: '#ffffff',
         fontWeight: 'bold',
         'background.enabled': true,

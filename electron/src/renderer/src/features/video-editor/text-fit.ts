@@ -10,6 +10,8 @@ import { resolveTextLayout, type TextFontStyle, type TextFontWeight } from '@/li
 
 /** Share of the frame width text may use (the rest is the side margins). */
 export const TEXT_SAFE_WIDTH = 0.9;
+/** Share of the frame height a text block may use. */
+export const TEXT_SAFE_HEIGHT = 0.8;
 /** Smallest size fitting may shrink to; below it the text is wrapped further instead. */
 const MIN_FIT_FONT_SIZE = 1;
 
@@ -131,7 +133,7 @@ export function measureText(
 
 /**
  * Wraps text at word boundaries to the safe width, then shrinks it only when
- * a single word is still too wide. `maxScale` is the largest scale the clip is
+ * a single word is still too wide or the wrapped block is too tall. `maxScale` is the largest scale the clip is
  * animated to, so a zoom-in does not push it back off the frame.
  */
 export function fitText(
@@ -148,7 +150,8 @@ export function fitText(
     const width = (line: string) => measure(line, resolved.fontString, resolved.letterSpacing, resolved.scaledFontSize);
     const lines = wrap(input.content, (line) => width(line) <= limit);
     const widest = Math.max(0, ...lines.map(width));
-    if (widest <= limit || fontSize <= MIN_FIT_FONT_SIZE) {
+    const tall = lines.length * resolved.lineHeightPx * Math.max(1, maxScale) > canvas.height * TEXT_SAFE_HEIGHT;
+    if ((widest <= limit && !tall) || fontSize <= MIN_FIT_FONT_SIZE) {
       return {
         content: lines.join('\n'),
         fontSize,
@@ -157,6 +160,7 @@ export function fitText(
         height: (lines.length * resolved.lineHeightPx) / canvas.height,
       };
     }
-    fontSize = Math.max(MIN_FIT_FONT_SIZE, Math.floor(fontSize * (limit / widest) * 10) / 10);
+    const ratio = widest > limit ? limit / widest : 0.9; // too tall: step down and re-wrap
+    fontSize = Math.max(MIN_FIT_FONT_SIZE, Math.floor(fontSize * ratio * 10) / 10);
   }
 }

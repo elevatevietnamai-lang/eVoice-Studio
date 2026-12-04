@@ -29,7 +29,7 @@ import { MAX_TRANSITION_SECONDS, TRANSITIONS } from '../transitions';
 import { DEFAULT_FILLERS, alignToBeats, keepRanges, speechKeepRanges, type Range, type TimedWord } from './cuts';
 import { describeChange, projectView } from './view';
 import { kitBrief, projectDescriptor, type ImagePreview, type ImageSource, type KitProvider } from './kit';
-import { fitText, textScale } from './text-fit';
+import { fitText, textScale } from '../text-fit';
 
 export interface TranscriptSegment extends CaptionSegment {
   words?: TimedWord[];

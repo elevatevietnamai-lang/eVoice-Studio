@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { allTracks, emptyProject, type EditorProject } from '../project';
-import { addText } from '../timeline-ops';
-import { projectDescriptor } from './kit';
-import { TEXT_SAFE_WIDTH, estimateLineWidth, fitText, measureText, textScale } from './text-fit';
-import { runTool, type AgentServices, type ToolContext } from './tools';
+import { allTracks, emptyProject, type EditorProject } from './project';
+import { addText } from './timeline-ops';
+import { projectDescriptor } from './agent/kit';
+import { TEXT_SAFE_HEIGHT, TEXT_SAFE_WIDTH, estimateLineWidth, fitText, measureText, textScale } from './text-fit';
+import { runTool, type AgentServices, type ToolContext } from './agent/tools';
 
 const VERTICAL = { width: 1080, height: 1920 };
 const title = (content: string, fontSize: number) => ({ content, fontSize, fontFamily: 'Inter Variable', fontWeight: 'bold' as const });
@@ -31,6 +31,15 @@ describe('fitText', () => {
     const fitted = fitText(title('SUPERCALIFRAGILISTIC', 9), VERTICAL, 1, estimateLineWidth);
     expect(fitted.fontSize).toBeLessThan(9);
     expect(fitted.lines).toBe(1);
+    expect(fitted.width).toBeLessThanOrEqual(TEXT_SAFE_WIDTH);
+  });
+
+  it('keeps a long wrapped title inside the frame height', () => {
+    const wide = { width: 1920, height: 1080 };
+    const long = 'One two three four five six seven eight nine ten eleven twelve thirteen fourteen';
+    const fitted = fitText(title(long, 20), wide, 1, estimateLineWidth);
+    expect(fitted.fontSize).toBeLessThan(20); // wrapping alone at 20 stacks past the frame
+    expect(fitted.height).toBeLessThanOrEqual(TEXT_SAFE_HEIGHT);
     expect(fitted.width).toBeLessThanOrEqual(TEXT_SAFE_WIDTH);
   });
 
