@@ -89,7 +89,7 @@ one there to load it in the editor, or rename or delete it. Each
 project keeps its own timeline, undo history (for the session) and settings,
 and is saved on disk as you edit (a moment after the last change, one write at
 a time): each project is a JSON file in the data folder under
-`editor_projects/<id>.json`, with `index.json` listing them
+`editor_projects/projects/<id>.json`, with `index.json` listing them
 (`/editor/projects`). Files are written atomically, so a crash mid-save keeps
 the previous version. If a save fails (a full disk), the editor says so and
 keeps the edits open; the next edit saves again. The desktop app flushes

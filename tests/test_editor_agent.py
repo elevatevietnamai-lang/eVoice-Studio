@@ -219,3 +219,18 @@ def test_route_reports_codes(store, provider):
         assert response.status_code == 409
         assert response.json()["detail"] == "editor_agent:no_provider"
         assert json.dumps(MESSAGES) not in json.dumps(response.json())
+
+
+def test_scene_rules_come_from_the_scene_writer():
+    """One source: the agent repeats the scene writer's rules block verbatim."""
+    from services import promo_scene_writer
+
+    agent = _agent()
+    prompt = promo_scene_writer.system_prompt("overlay", "vi")
+    block = prompt[prompt.index("Hard rules") : prompt.index("\n\nAnswer with")].strip()
+    scene = {"type": "function", "function": {"name": "scene_create", "parameters": {}}}
+    assert block in agent._system_prompt(None, "vi", False, [*TOOLS, scene])
+    # Without the scene command the rules stay out of the prompt.
+    assert block not in agent._system_prompt(None, "vi", False, TOOLS)
+    # No second, older copy of the motion rule lives in the skills.
+    assert "scene.onFrame(t) only" not in agent.SKILLS["motion-design"]

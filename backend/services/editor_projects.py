@@ -1,7 +1,8 @@
 """Video editor projects on disk.
 
-Every project is its own JSON file in ``DATA_DIR/editor_projects/<id>.json``
-and ``index.json`` lists them with what the project library shows (name,
+Every project is its own JSON file in
+``DATA_DIR/editor_projects/projects/<id>.json`` and
+``DATA_DIR/editor_projects/index.json`` lists them with what the project library shows (name,
 format, when it was created, saved and last opened) plus the project the
 editor opens with. The project body is the editor's own format; this module
 only checks that it is one (an object with ``version: 1`` and a main track)
@@ -35,6 +36,15 @@ MAX_NAME = 200
 SHAPES = ("vertical", "square", "landscape")
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,63}$")
 _INDEX = "index.json"
+#: Project files live one level down, so no project id can name the index (or
+#: anything else the library keeps next to it).
+_PROJECTS_SUBDIR = "projects"
+#: Device names Windows reserves in every folder, with or without an extension.
+_RESERVED = frozenset(
+    ["con", "prn", "aux", "nul", "conin$", "conout$"]
+    + [f"com{n}" for n in "123456789"]
+    + [f"lpt{n}" for n in "123456789"]
+)
 _lock = threading.RLock()
 
 
@@ -56,13 +66,23 @@ def projects_dir() -> str:
 
 
 def valid_id(project_id: Any) -> bool:
-    return isinstance(project_id, str) and bool(_ID_RE.match(project_id))
+    return (
+        isinstance(project_id, str)
+        and bool(_ID_RE.match(project_id))
+        and project_id.lower() not in _RESERVED
+    )
+
+
+def _files_dir() -> str:
+    path = os.path.join(projects_dir(), _PROJECTS_SUBDIR)
+    os.makedirs(path, exist_ok=True)
+    return path
 
 
 def _path(project_id: str) -> str:
     if not valid_id(project_id):
         raise ProjectError("bad_id", 422)
-    root = os.path.realpath(projects_dir())
+    root = os.path.realpath(_files_dir())
     path = os.path.realpath(os.path.join(root, f"{project_id}.json"))
     if os.path.commonpath([root, path]) != root:
         raise ProjectError("bad_id", 422)

@@ -51,7 +51,7 @@ SKILLS: dict[str, str] = {
 - Ease in and out (cubic-bezier(0.22, 1, 0.36, 1) to enter, cubic-bezier(0.64, 0, 0.78, 0) to leave); avoid linear motion except for constant drifts.
 - Typical timings: entrances 0.3–0.6 s, exits 0.2–0.4 s, a held title at least 1.5 s so it can be read. Stagger lists by 60–120 ms per item.
 - One focal motion at a time; secondary elements move less and later.
-- Scenes must render frame by frame: CSS @keyframes/transitions or scene.onFrame(t) only, never setTimeout, setInterval or requestAnimationFrame; no URLs, no network, fonts Inter or Oswald, sizes in vmin.
+- Scenes follow the scene rules below (what may move them, which bundled libraries may be imported, fonts, sizes).
 - Keep text inside the safe area (8% margin; on 9:16 leave the bottom 20% for platform UI).
 - For keyframes use keyframe_set at the start and end of a move; scale 1 is the fitted size.""",
     "ad-builder": """Build a short ad from a brief:
@@ -95,6 +95,22 @@ def describe() -> dict:
     }
 
 
+def scene_rules(language: str) -> str:
+    """The rules a scene must follow, taken from the Promo scene writer's own
+    prompt so the agent and "Write with AI" can never disagree about them."""
+    from services import promo_scene_writer
+
+    prompt = promo_scene_writer.system_prompt("overlay", language)
+    start = prompt.find("Hard rules")
+    end = prompt.find("\n\nAnswer with", start)
+    if start < 0 or end < 0:
+        raise RuntimeError("the scene writer's prompt has no rules block")
+    return (
+        "Scenes (scene_create) follow the scene writer's rules. A scene is an overlay with a "
+        "transparent background or, rendered as a shot, a full frame.\n" + prompt[start:end].strip()
+    )
+
+
 def _system_prompt(skill: Optional[str], language: str, text_protocol: bool, tools: list[dict]) -> str:
     parts = [
         "You are the editing agent of a local video editor. You change the project only by calling its commands; "
@@ -118,6 +134,8 @@ def _system_prompt(skill: Optional[str], language: str, text_protocol: bool, too
     ]
     if skill:
         parts.append(f"Skill for this request ({skill}):\n{SKILLS[skill]}")
+    if any(tool["function"]["name"] == "scene_create" for tool in tools):
+        parts.append(scene_rules(language))
     if text_protocol:
         listing = "\n".join(
             f"- {tool['function']['name']}: {tool['function'].get('description', '')} "

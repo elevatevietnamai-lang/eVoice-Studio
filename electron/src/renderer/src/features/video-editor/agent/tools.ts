@@ -356,7 +356,7 @@ const TOOLS: ToolSpec[] = [
   {
     name: 'scene.create',
     description:
-      'Save a custom animated HTML scene (HTML, CSS, optional JS). Rules: no URLs or network, fonts Inter or Oswald only, CSS animations or scene.onFrame(t) only (never timers), sizes in vmin. Text/color params are {{key}} placeholders. Returns scene_id for scene.render.',
+      'Save a custom animated HTML scene (HTML, CSS, optional JS). It must follow the scene rules in the system prompt (motion, bundled libraries, fonts, sizes); a scene that breaks one is refused. Text/color params are {{key}} placeholders. Returns scene_id for scene.render.',
     properties: {
       name: { type: 'string' },
       html: { type: 'string' },

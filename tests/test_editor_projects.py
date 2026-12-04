@@ -56,9 +56,10 @@ class TestStore:
         library = store.save_project("p1", _project("Ad"), now=10)
         assert [item["name"] for item in library["projects"]] == ["Ad"]
         assert store.get_project("p1")["name"] == "Ad"
-        assert os.path.isfile(tmp_path / "editor_projects" / "p1.json")
-        # No temp files are left next to the project.
-        assert sorted(os.listdir(tmp_path / "editor_projects")) == ["index.json", "p1.json"]
+        assert os.path.isfile(tmp_path / "editor_projects" / "projects" / "p1.json")
+        # No temp files are left next to the project or the index.
+        assert sorted(os.listdir(tmp_path / "editor_projects")) == ["index.json", "projects"]
+        assert os.listdir(tmp_path / "editor_projects" / "projects") == ["p1.json"]
 
     def test_resave_keeps_created_and_opened(self, store):
         store.save_project("p1", _project(), now=10)
@@ -68,11 +69,18 @@ class TestStore:
         assert (item["createdAt"], item["openedAt"], item["updatedAt"], item["name"]) == (10, 20, 30, "New")
         assert library["current"] == "p1"
 
-    @pytest.mark.parametrize("bad", ["../escape", "a/b", "", "x" * 65, "..", "a.b"])
+    @pytest.mark.parametrize("bad", ["../escape", "a/b", "", "x" * 65, "..", "a.b", "CON", "nul", "Com1", "lpt9"])
     def test_ids_stay_inside_the_folder(self, store, bad):
         with pytest.raises(store.ProjectError) as caught:
             store.save_project(bad, _project())
         assert caught.value.code == "bad_id"
+
+    def test_a_project_named_index_never_touches_the_library(self, store):
+        store.save_project("p1", _project("Keep me"), now=1)
+        store.save_project("index", _project("Named index"), now=2)
+        library = store.delete_project("index")
+        assert [item["id"] for item in library["projects"]] == ["p1"]
+        assert store.read_library()["projects"][0]["name"] == "Keep me"
 
     @pytest.mark.parametrize("bad", [None, [], {"version": 2, "tracks": {"main": {}}}, {"version": 1}])
     def test_only_editor_projects_are_saved(self, store, bad):
@@ -91,7 +99,7 @@ class TestStore:
 
     def test_index_drops_entries_whose_file_is_gone(self, store, tmp_path):
         store.save_project("p1", _project(), now=1)
-        os.remove(tmp_path / "editor_projects" / "p1.json")
+        os.remove(tmp_path / "editor_projects" / "projects" / "p1.json")
         assert store.read_library()["projects"] == []
 
     def test_a_ten_minute_project_round_trips(self, store):
