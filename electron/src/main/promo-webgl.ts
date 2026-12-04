@@ -85,34 +85,66 @@ function drawOnePixel(): { ok: boolean; detail: string } {
   return { ok: drawn, detail: drawn ? renderer : `wrong_pixel:${renderer}` };
 }
 
-export async function probeWebgl(chromePath: string, timeoutMs = 30_000): Promise<WebglVerdict> {
-  let browser: Awaited<ReturnType<Puppeteer['launch']>> | null = null;
-  const timer = new Promise<WebglVerdict>((resolve) =>
-    setTimeout(() => resolve({ ok: false, detail: 'timeout' }), timeoutMs).unref(),
-  );
+type Browser = Awaited<ReturnType<Puppeteer['launch']>>;
+
+/** Puppeteer and the Chrome flags of the producer's own engine. */
+async function loadLauncher(): Promise<{ puppeteer: Puppeteer; args: string[] }> {
+  const engineDir = producerDependency('@hyperframes/engine');
+  const engine = (await import(pathToFileURL(join(engineDir, 'dist', 'index.js')).href)) as Engine;
+  const puppeteer = createRequire(join(engineDir, 'package.json'))('puppeteer-core') as Puppeteer;
+  const args = engine
+    .buildChromeArgs({ width: 256, height: 256, captureMode: 'screenshot' })
+    .filter((arg) => !/^--(proxy-server|host-resolver-rules|proxy-bypass-list)=/.test(arg));
+  return { puppeteer, args };
+}
+
+/**
+ * Every Chrome this launches is closed, also one whose launch finishes after
+ * the timeout already answered (it would otherwise run until the app quits).
+ */
+export async function probeWebgl(
+  chromePath: string,
+  timeoutMs = 30_000,
+  load: typeof loadLauncher = loadLauncher,
+): Promise<WebglVerdict> {
+  let settled = false;
+  const browsers = new Set<Browser>();
+  const close = (browser: Browser): Promise<void> => {
+    if (!browsers.delete(browser)) return Promise.resolve();
+    return browser.close().catch(() => {});
+  };
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timer = new Promise<WebglVerdict>((resolve) => {
+    timeoutId = setTimeout(() => resolve({ ok: false, detail: 'timeout' }), timeoutMs);
+    timeoutId.unref?.();
+  });
   const run = async (): Promise<WebglVerdict> => {
-    const engineDir = producerDependency('@hyperframes/engine');
-    const engine = (await import(
-      pathToFileURL(join(engineDir, 'dist', 'index.js')).href
-    )) as Engine;
-    const puppeteer = createRequire(join(engineDir, 'package.json'))('puppeteer-core') as Puppeteer;
-    const args = engine
-      .buildChromeArgs({ width: 256, height: 256, captureMode: 'screenshot' })
-      .filter((arg) => !/^--(proxy-server|host-resolver-rules|proxy-bypass-list)=/.test(arg));
-    browser = await puppeteer.launch({
+    const { puppeteer, args } = await load();
+    if (settled) return { ok: false, detail: 'timeout' };
+    const browser = await puppeteer.launch({
       executablePath: chromePath,
       headless: true,
       pipe: true,
       args: [...args, ...CHROME_OFFLINE_FLAGS],
     });
+    browsers.add(browser);
+    if (settled) {
+      await close(browser);
+      return { ok: false, detail: 'timeout' };
+    }
     const page = await browser.newPage();
     return await page.evaluate(drawOnePixel);
   };
+  const running = run();
+  // A launch that ends after the race was decided still gets closed.
+  running.catch(() => {});
   try {
-    return await Promise.race([run(), timer]);
+    return await Promise.race([running, timer]);
   } catch (error) {
     return { ok: false, detail: error instanceof Error ? error.message : String(error) };
   } finally {
-    await (browser as { close(): Promise<void> } | null)?.close().catch(() => {});
+    settled = true;
+    clearTimeout(timeoutId);
+    await Promise.all([...browsers].map(close));
   }
 }

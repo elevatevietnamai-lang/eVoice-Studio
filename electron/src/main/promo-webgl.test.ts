@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { probeWebgl } from './promo-webgl';
 
 function findChrome(): string | null {
@@ -33,6 +33,36 @@ describe('WebGL probe', () => {
     expect(verdict.ok).toBe(false);
     expect(verdict.detail).toBeTruthy();
   }, 30_000);
+
+  it('closes a Chrome whose launch finishes after the timeout', async () => {
+    const close = vi.fn(async () => {});
+    let finishLaunch!: () => void;
+    const launched = new Promise<void>((resolve) => (finishLaunch = resolve));
+    const launch = vi.fn(async () => {
+      await launched;
+      return { close, newPage: async () => ({ evaluate: async () => ({ ok: true, detail: 'x' }) }) };
+    });
+    const load = async () => ({ puppeteer: { launch }, args: [] as string[] });
+    const verdict = await probeWebgl('chrome', 20, load as never);
+    expect(verdict).toEqual({ ok: false, detail: 'timeout' });
+    expect(close).not.toHaveBeenCalled();
+    finishLaunch();
+    await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  });
+
+  it('closes the Chrome it used when the probe answers', async () => {
+    const close = vi.fn(async () => {});
+    const launch = async () => ({
+      close,
+      newPage: async () => ({ evaluate: async () => ({ ok: true, detail: 'SwiftShader' }) }),
+    });
+    const load = async () => ({ puppeteer: { launch }, args: [] as string[] });
+    expect(await probeWebgl('chrome', 5_000, load as never)).toEqual({
+      ok: true,
+      detail: 'SwiftShader',
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 
   it.skipIf(!chrome)(
     'draws with SwiftShader in Chrome Headless Shell under the render flags',
