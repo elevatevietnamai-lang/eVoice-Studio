@@ -29,6 +29,7 @@ import { MAX_TRANSITION_SECONDS, TRANSITIONS } from '../transitions';
 import { DEFAULT_FILLERS, alignToBeats, keepRanges, speechKeepRanges, type Range, type TimedWord } from './cuts';
 import { describeChange, projectView } from './view';
 import { kitBrief, projectDescriptor, type ImagePreview, type ImageSource, type KitProvider } from './kit';
+import { fitText, textScale } from './text-fit';
 
 export interface TranscriptSegment extends CaptionSegment {
   words?: TimedWord[];
@@ -164,6 +165,33 @@ function element(project: EditorProject, ref: ElementRef) {
   return track.elements.find((item) => item.id === ref.elementId)!;
 }
 
+/**
+ * Re-fits a text clip to the frame after its text, size or scale changed:
+ * wrapped at word boundaries, shrunk only when one word is still too wide.
+ */
+async function fitTextClip(project: EditorProject, ref: ElementRef): Promise<{ project: EditorProject; fit?: Record<string, unknown> }> {
+  const clip = element(project, ref);
+  if (clip.type !== 'text') return { project };
+  const params = clip.params;
+  const input = {
+    content: String(params.content ?? ''),
+    fontSize: typeof params.fontSize === 'number' ? params.fontSize : 7,
+    fontFamily: String(params.fontFamily ?? ''),
+    fontWeight: params.fontWeight === 'normal' ? ('normal' as const) : ('bold' as const),
+    fontStyle: params.fontStyle === 'italic' ? ('italic' as const) : ('normal' as const),
+    letterSpacing: typeof params.letterSpacing === 'number' ? params.letterSpacing : undefined,
+    lineHeight: typeof params.lineHeight === 'number' ? params.lineHeight : undefined,
+  };
+  // Measure the real font, not the fallback a not-yet-loaded face would give.
+  await globalThis.document?.fonts?.load(`${input.fontWeight} 32px "${input.fontFamily}"`).catch(() => undefined);
+  const fitted = fitText(input, SHAPE_SIZE[project.shape], textScale(clip));
+  let next = project;
+  if (fitted.content !== input.content) next = setParam(next, ref, 'content', fitted.content);
+  if (fitted.fontSize !== input.fontSize) next = setParam(next, ref, 'fontSize', fitted.fontSize);
+  if (next === project) return { project };
+  return { project: next, fit: { font_size: fitted.fontSize, lines: fitted.lines, note: 'resized to fit the frame width' } };
+}
+
 const seconds = { type: 'number', description: 'Seconds on the timeline.' };
 const clipId = { type: 'string', description: 'A clip id from project.get.' };
 
@@ -284,6 +312,10 @@ const TOOLS: ToolSpec[] = [
       const value = num(args, 'value');
       let next = project;
       for (const path of paths) next = setKeyframe(next, ref, path, time, value);
+      if (paths.includes('transform.scaleX')) {
+        const fitted = await fitTextClip(next, ref);
+        return { project: fitted.project, ...(fitted.fit ? { result: fitted.fit } : {}) };
+      }
       return { project: next };
     },
   },
@@ -306,7 +338,8 @@ const TOOLS: ToolSpec[] = [
   },
   {
     name: 'text.add',
-    description: 'Add a text title. position_y is pixels from the frame centre (negative is up).',
+    description:
+      'Add a text title. position_y is pixels from the frame centre (negative is up). Long text is wrapped, and shrunk if one word is too wide, so it stays inside the frame; the result gives the size used.',
     properties: {
       text: { type: 'string' },
       start: seconds,
@@ -326,7 +359,8 @@ const TOOLS: ToolSpec[] = [
       if (args.position_y !== undefined) next = setParam(next, placed.ref, 'transform.positionY', num(args, 'position_y'));
       if (args.font_size !== undefined) next = setParam(next, placed.ref, 'fontSize', num(args, 'font_size', { min: 1, max: 30 }));
       if (typeof args.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(args.color)) next = setParam(next, placed.ref, 'color', args.color);
-      return { project: next, result: { clip_id: placed.ref.elementId } };
+      const fitted = await fitTextClip(next, placed.ref);
+      return { project: fitted.project, result: { clip_id: placed.ref.elementId, ...fitted.fit } };
     },
   },
   {

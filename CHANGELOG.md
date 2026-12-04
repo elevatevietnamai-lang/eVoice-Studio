@@ -27,6 +27,7 @@ metadata and the backend fallback mirror it.
 ### Added
 - Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn (#117)
 - Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design (#117)
+- Video editor agent: titles it adds or zooms are wrapped, or resized when one word is too wide, so they stay inside a vertical frame (#117)
 - Promo video: Open in editor copies the draft into a new video editor project (#117)
 - **AI Prompt** in Music Studio drafts genre and mood tags, BPM, key and meter for a dub's video from its transcript and timing, with your own LLM provider; you review and edit the draft before it fills the form (#106)
 - Dubbing timeline flags subtitle timing problems (too short, too long, reading too fast, past the video's end, dubbed speech off its cue) and steps through them (#107)

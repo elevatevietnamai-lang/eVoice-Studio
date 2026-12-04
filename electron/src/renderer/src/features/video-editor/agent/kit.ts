@@ -9,6 +9,7 @@
  * image source the user picked in Settings, so it never happens without the
  * user: `confirm` shows where it goes and what is sent, and only a yes runs it.
  */
+import { measureText, textScale } from './text-fit';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { SHAPE_SIZE, allTracks, secondsOf, type EditorMedia, type EditorProject } from '../project';
 import { ToolError } from './tools';
@@ -104,16 +105,32 @@ export function projectDescriptor(
       const duration = secondsOf(element.duration);
       const base = { id: element.id, start, duration };
       if (element.type === 'text') {
-        const fontSize = typeof element.params.fontSize === 'number' ? element.params.fontSize : 5;
-        const height = (fontSize * size.height) / 90 / size.height;
-        const y = 0.5 + (typeof element.params['transform.positionY'] === 'number' ? element.params['transform.positionY'] : 0) / size.height;
+        const params = element.params;
+        // The measured block, so a check sees text that runs off the frame.
+        const block = measureText(
+          {
+            content: String(params.content ?? ''),
+            fontSize: typeof params.fontSize === 'number' ? params.fontSize : 5,
+            fontFamily: String(params.fontFamily ?? ''),
+            fontWeight: params.fontWeight === 'normal' ? 'normal' : 'bold',
+            fontStyle: params.fontStyle === 'italic' ? 'italic' : 'normal',
+            letterSpacing: typeof params.letterSpacing === 'number' ? params.letterSpacing : undefined,
+            lineHeight: typeof params.lineHeight === 'number' ? params.lineHeight : undefined,
+          },
+          size,
+        );
+        const scale = textScale(element);
+        const width = block.width * scale;
+        const height = block.height * scale;
+        const x = 0.5 + (typeof params['transform.positionX'] === 'number' ? params['transform.positionX'] : 0) / size.width;
+        const y = 0.5 + (typeof params['transform.positionY'] === 'number' ? params['transform.positionY'] : 0) / size.height;
         clips.push({
           ...base,
           kind: track.name === 'Captions' ? 'caption' : 'text',
           text: String(element.params.content ?? ''),
           font: String(element.params.fontFamily ?? '').replace(/ Variable$/, ''),
           color: typeof element.params.color === 'string' ? element.params.color : undefined,
-          bbox: [0.075, Math.max(0, y - height / 2), 0.85, height],
+          bbox: [x - width / 2, y - height / 2, width, height],
         });
       } else if (element.type === 'audio') clips.push({ ...base, kind: 'audio' });
       else if (element.type === 'video' || element.type === 'image') {
