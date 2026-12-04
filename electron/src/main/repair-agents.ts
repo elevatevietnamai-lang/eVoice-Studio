@@ -13,14 +13,18 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve, win32 } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { randomUUID } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { BackendSupervisor } from './backend';
 import { startRepairApiBridge, type RepairApiBridge } from './repair-api-bridge';
 import { isTrustedRenderer } from './trusted-renderer';
-import { agentUsesAppWorkspace, featureGuidance, validateAgentWorkspace } from '../shared/agent-workspace';
+import {
+  agentUsesAppWorkspace,
+  featureGuidance,
+  validateAgentWorkspace,
+} from '../shared/agent-workspace';
 import { envWithToolPath } from './tool-path';
 import { sendToLiveWindow } from './window-safety';
 import { startLlmAgentBridge } from './llm-agent-bridge';
@@ -194,13 +198,12 @@ export function probe(executable: string, args: string[]): Promise<ProbeResult> 
 async function locate(command: string): Promise<LaunchCommand | null> {
   const finder = process.platform === 'win32' ? 'where.exe' : 'which';
   const found = await probe(finder, [command]);
-  const paths =
-    found.ok
-      ? found.stdout
-          .split(/\r?\n/)
-          .map((item) => item.trim())
-          .filter(Boolean)
-      : [];
+  const paths = found.ok
+    ? found.stdout
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
   const native = paths.find((item) => ['.exe', '.com'].includes(extname(item).toLowerCase()));
   if (process.platform === 'win32' && native) return { executable: native, prefix: [] };
   if (process.platform !== 'win32' && paths[0]) {
@@ -217,21 +220,52 @@ async function locate(command: string): Promise<LaunchCommand | null> {
   const shim = paths.find((item) => ['.cmd', '.bat'].includes(extname(item).toLowerCase()));
   if (shim) {
     try {
-      const source = readFileSync(shim, 'utf8');
-      const match = source.match(/["']([^"']+\.(?:exe|m?js|cjs))["']/i);
-      if (match) {
-        const target = match[1].replace(/%~?dp0%?/gi, dirname(shim) + '\\');
-        if (existsSync(target)) {
-          return /\.[cm]?js$/i.test(target)
-            ? { executable: process.execPath, prefix: [target] }
-            : { executable: target, prefix: [] };
-        }
-      }
+      return resolveCmdShim(readFileSync(shim, 'utf8'), shim);
     } catch {
       // Fall through to unavailable rather than invoking an opaque shell shim.
     }
   }
   return null;
+}
+
+/**
+ * Resolve a Windows `.cmd`/`.bat` shim to the program it runs, so the CLI is
+ * spawned directly and never through `cmd.exe`.
+ *
+ * npm's cmd-shim names its optional bundled interpreter (`"%dp0%\node.exe"`)
+ * before the script it runs, so taking the first quoted path found an
+ * interpreter that is normally absent and reported every npm-installed CLI as
+ * missing. Every quoted `.exe`/`.js` path is considered instead; the shim's
+ * own interpreter is skipped, a target under `node_modules` wins, and a shim
+ * with no resolvable target stays unavailable.
+ */
+export function resolveCmdShim(
+  source: string,
+  shimPath: string,
+  exists: (path: string) => boolean = existsSync,
+): LaunchCommand | null {
+  const shimDir = win32.dirname(shimPath);
+  const candidates: string[] = [];
+  for (const match of source.matchAll(/["']([^"'\r\n]+\.(?:exe|m?js|cjs))["']/gi)) {
+    // `SET "_prog=%dp0%\node.exe"` quotes the assignment, not only the path.
+    const raw = match[1].replace(/^\s*[A-Za-z_]\w*=/, '');
+    const expanded = raw.replace(/%~dp0%?|%dp0%/gi, `${shimDir}\\`);
+    // Any other %VAR% is runtime state a direct spawn cannot reproduce.
+    if (expanded.includes('%')) continue;
+    const target = win32.normalize(expanded);
+    if (/^node\.exe$/i.test(win32.basename(target))) continue;
+    if (!candidates.includes(target)) candidates.push(target);
+  }
+  const underNodeModules = (path: string) => /(?:^|\\)node_modules\\/i.test(path);
+  const ordered = [
+    ...candidates.filter(underNodeModules),
+    ...candidates.filter((path) => !underNodeModules(path)),
+  ];
+  const target = ordered.find((path) => exists(path));
+  if (!target) return null;
+  return /\.[cm]?js$/i.test(target)
+    ? { executable: process.execPath, prefix: [target] }
+    : { executable: target, prefix: [] };
 }
 
 async function versionOf(command: LaunchCommand): Promise<string> {
@@ -708,7 +742,7 @@ ${appOperationRules}
 ${finish}
 
 ## Selected VoiceStudio features
-${request.features?.map(feature => `${feature}: ${featureGuidance[feature]}`).join('\n') || 'Discover available features using GET /openapi.json.'}
+${request.features?.map((feature) => `${feature}: ${featureGuidance[feature]}`).join('\n') || 'Discover available features using GET /openapi.json.'}
 Feature selection supplies task context, not authorization to perform unrelated operations. Never claim a generation or repair succeeded without verifying the output or live state. Keep the conversation concise and readable; report generated project IDs or output paths so later turns can continue the work.
 
 ## Previous conversation (context only)
@@ -804,7 +838,10 @@ export async function registerRepairAgents(
   const busy = () => Boolean(child || translationChild || preparing || translationLaunch);
   ipcMain.handle(REPAIR_CHANNELS.start, async (event, request: RepairAgentRunRequest) => {
     trusted(event, getMainWindow());
-    if (busy()) throw Object.assign(new Error('An agent is already running'), { name: 'AgentRateLimitError' });
+    if (busy())
+      throw Object.assign(new Error('An agent is already running'), {
+        name: 'AgentRateLimitError',
+      });
     if (workspaceRoot && !isVoiceStudioCheckout(workspaceRoot)) {
       workspaceRoot = null;
       state = { ...state, workspaceAvailable: false, workspacePath: undefined };
@@ -949,7 +986,10 @@ export async function registerRepairAgents(
     timeoutMs = 10 * 60 * 1_000,
   ): Promise<DubAgentTranslationResult> => {
     validateDubTranslationRequest(request);
-    if (busy()) throw Object.assign(new Error('An agent is already running'), { name: 'AgentRateLimitError' });
+    if (busy())
+      throw Object.assign(new Error('An agent is already running'), {
+        name: 'AgentRateLimitError',
+      });
     const definition = DEFINITIONS.find((item) => item.id === request.agent)!;
     // Pending before the await, so a concurrent run is refused and a stop or
     // disposal while the CLI is located prevents the spawn.
