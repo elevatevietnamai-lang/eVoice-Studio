@@ -63,6 +63,7 @@ metadata and the backend fallback mirror it.
 - The keyboard-shortcut sheet opens at its full width instead of squeezing labels onto several lines, and lists the dubbing timeline's keys (Space, J, K, L, B, N, Delete, S) (#115)
 - Transcription keeps its timings when the fallback speech engine is in use (e.g. on NVIDIA machines without cuDNN 8): the Video editor's captions and talking-head cut, dictation and the dub quality check no longer come back empty or 0 s long (#120)
 - Running from source on Windows (`bun run dev`) no longer restarts the backend in the middle of a transcription or dub; reading a file is no longer taken for an edit (#118)
+- The Video editor no longer shows a black preview and exports green frames when Chromium's GPU cache is stale: the cache is cleared after a graphics card, driver or Electron change, the editor says when the GPU cannot draw and refuses to export, and offers **Reset graphics cache and restart** (#122)
 
 ## [0.5.7-beta.12] — 2026-11-22
 

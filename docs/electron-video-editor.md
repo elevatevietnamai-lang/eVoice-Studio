@@ -217,6 +217,34 @@ CLI agents and models that ignore them answer in a JSON format the backend
 parses. The project, names, transcripts and results are framed as data, and
 the system prompt tells the model never to follow instructions found in them.
 
+## When the GPU cannot draw
+
+The editor composites every frame on the GPU, so a broken WebGPU device would
+leave the preview black and an export full of empty (green) frames. Chromium's
+on-disk GPU caches (`DawnWebGPUCache`, `DawnGraphiteCache`, `GPUCache` in the
+app's data folder) are the usual cause: pipelines compiled for another driver,
+adapter or Chromium build can all fail to create.
+
+- **Detection.** The device the compositor creates is watched for loss and for
+  errors nobody caught (`lib/opencut/compositor-health.ts` wraps the
+  `requestDevice` call opencut-wasm makes). Opening the editor, and every
+  export before and after it encodes, draws a test colour through the
+  compositor and reads it back; a frame that does not come back marks the GPU
+  unavailable.
+- **The editor says so.** A notice replaces the black preview, Export is off,
+  and an export already running is cancelled at its next frame: no file is
+  written. In the desktop app the notice has **Reset graphics cache and
+  restart**; the browser UI asks to reload the page or update the graphics
+  driver.
+- **Recovery.** The desktop app records the GPU, its driver and the Electron
+  version (`gpu-cache-state.json` in the app's data folder,
+  `electron/src/main/gpu-cache.ts`). When nothing was recorded yet or Electron
+  changed, the caches are removed at start, before the GPU process opens them.
+  When the GPU or driver changes, the app restarts once before opening a window
+  so they can be removed (a `bun run dev` session clears them at its next start instead).
+  A broken compositor also clears them at the next start, even if nobody
+  clicks. Nothing else in the data folder is touched.
+
 ## Limits
 
 - Export length is capped at 10 minutes because the encoder keeps the file in

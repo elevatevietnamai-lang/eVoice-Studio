@@ -150,6 +150,10 @@ const bridge: VoiceStudioBridge = {
     useLocal: () => ipcRenderer.invoke('backend:useLocal'),
     websocketUrl: (path) => ipcRenderer.invoke('backend:websocketUrl', path),
   },
+  gpu: {
+    reportCompositorFailure: () => ipcRenderer.invoke('gpu:reportCompositorFailure') as Promise<void>,
+    resetCacheAndRestart: () => ipcRenderer.invoke('gpu:resetCacheAndRestart') as Promise<void>,
+  },
   maintenance: {
     scanReset: () => ipcRenderer.invoke('maintenance:scanReset'),
     purgeReset: (scopes) => ipcRenderer.invoke('maintenance:purgeReset', scopes),

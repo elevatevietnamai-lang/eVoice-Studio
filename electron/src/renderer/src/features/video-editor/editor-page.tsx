@@ -29,6 +29,8 @@ import { saveExport } from '@/lib/export-history';
 import { getBridge } from '@/components/bridge';
 import { EditorPlayer, exportProblem, exportProject, mixdownForSpeech } from './engine';
 import { useMissingMedia } from './missing-media';
+import { GpuProblem, useCompositorHealth } from './gpu-problem';
+import { GPU_UNAVAILABLE } from '@/lib/opencut/compositor-health';
 import { resolveNumberAtTime } from '@/lib/opencut/vendor/animation/values';
 import { cn } from '@/lib/utils';
 import { EditorTimeline } from './editor-timeline';
@@ -471,7 +473,13 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
-      setError(message === 'too_long' || message === 'empty' ? t(`editor.problem_${message}`, { minutes: MAX_EXPORT_SECONDS / 60 }) : describeError(cause));
+      setError(
+        message === 'too_long' || message === 'empty'
+          ? t(`editor.problem_${message}`, { minutes: MAX_EXPORT_SECONDS / 60 })
+          : message === GPU_UNAVAILABLE
+            ? t('editor.gpu_unavailable')
+            : describeError(cause),
+      );
       return false;
     } finally {
       abort.current = null;
@@ -561,7 +569,8 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
   const usedMissing = allTracks(project).some((track) =>
     track.elements.some((element) => 'mediaId' in element && missing.has(element.mediaId)),
   );
-  const problem = exportProblem(project) ?? (usedMissing ? 'missing' : null);
+  const gpuHealth = useCompositorHealth();
+  const problem = exportProblem(project) ?? (usedMissing ? 'missing' : gpuHealth.state === 'broken' ? 'gpu' : null);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -601,6 +610,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
           />
         </SecondarySidebar>
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
+          <GpuProblem health={gpuHealth} />
           <Notice message={error} tone="error" onDismiss={() => setError(null)} />
           <Notice message={notice} tone="info" onDismiss={() => setNotice(null)} />
           <Notice message={saveFailed ? t('editor.save_failed') : null} tone="error" onDismiss={() => setSaveFailed(false)} />
