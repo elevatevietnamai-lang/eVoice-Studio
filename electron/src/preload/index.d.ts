@@ -467,11 +467,31 @@ export interface PromoSceneSummary {
   updatedAt: number;
 }
 
+/** A still PNG; mirrors StillInput in main/promo-still.ts. */
+export interface PromoStillInput {
+  template: 'thumbnail' | 'poster' | 'square';
+  title: string;
+  subtitle: string;
+  badge: string;
+  /** `#rrggbb` */
+  background: string;
+  accent: string;
+  color: string;
+  /** Promo media id of a PNG, JPEG or WebP logo, or null. */
+  logoId: string | null;
+}
+
+export type PromoStillResult =
+  | { ok: true; media: PromoOverlayMedia }
+  | { ok: false; code: string; detail?: string };
+
 /** Mirrors SceneProblem in main/promo-scenes.ts. */
 export type PromoSceneProblem =
   | { code: 'remote_url'; detail: string }
   | { code: 'css_import' }
   | { code: 'unknown_font'; detail: string }
+  | { code: 'unknown_library'; detail: string }
+  | { code: 'needs_webgl'; detail: string }
   | { code: 'timer_animation' };
 
 export interface PromoSceneRequest {
@@ -584,6 +604,8 @@ export interface VoiceStudioBridge {
     /** A self-contained page of the template for a sandboxed srcdoc frame. */
     previewTemplate(input: PromoOverlayInput): Promise<PromoPreviewResult>;
     onRenderProgress(callback: (percent: number) => void): () => void;
+    /** A still PNG (Satori + resvg) saved to promo media; local backend only. */
+    renderStill(input: PromoStillInput): Promise<PromoStillResult>;
     /** Custom HTML scenes: saved copies, files, a sandboxed preview and renders. */
     scenes: {
       list(): Promise<PromoSceneSummary[]>;

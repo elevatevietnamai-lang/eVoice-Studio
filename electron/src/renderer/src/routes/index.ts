@@ -31,6 +31,10 @@ const VideoEditorPage = lazyRouteComponent(
   () => import('@/features/video-editor/editor-page'),
   'VideoEditorPage',
 );
+const ChannelKitPage = lazyRouteComponent(
+  () => import('@/features/channel-kit/channel-kit-page'),
+  'ChannelKitPage',
+);
 const ProjectsPage = lazyRouteComponent(
   () => import('@/features/projects/projects-page'),
   'ProjectsPage',
@@ -282,12 +286,24 @@ export const openApiRoute = createRoute({
   path: '/settings/openapi',
   component: SettingsPage,
 });
+export const channelKitRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/channel-kit',
+  component: ChannelKitPage,
+});
+export const imageSourcesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/image-sources',
+  component: SettingsPage,
+});
 export const diagnosticsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/diagnostics',
   component: SettingsPage,
 });
 export const routeTree = rootRoute.addChildren([
+  channelKitRoute,
+  imageSourcesRoute,
   diagnosticsRoute,
   openApiRoute,
   updatesRoute,

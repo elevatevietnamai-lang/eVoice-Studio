@@ -81,7 +81,8 @@ export function validLoginCode(value: unknown): string | null {
 
 interface Deps {
   locate: () => Promise<AgyCommand | null>;
-  env: () => NodeJS.ProcessEnv;
+  /** Child environment for the located command (a script needs Electron to act as node). */
+  env: (command: AgyCommand) => NodeJS.ProcessEnv;
   terminate: (child: ChildProcessWithoutNullStreams) => void;
   openExternal: (url: string) => Promise<void>;
   spawnProcess?: typeof spawn;
@@ -99,7 +100,7 @@ export function createGeminiAccount(deps: Deps) {
 
   const spawnAgy = (command: AgyCommand, args: string[]) =>
     run(command.executable, [...command.prefix, ...args], {
-      env: deps.env(),
+      env: deps.env(command),
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     }) as ChildProcessWithoutNullStreams;
