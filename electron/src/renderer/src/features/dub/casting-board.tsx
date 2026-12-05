@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DisclosureHelp } from '@/components/help-hint';
+import { ControlledDetails } from '@/components/motion/controlled-details';
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, GripVerticalIcon, SparklesIcon, UserRoundIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -113,12 +114,12 @@ export function CastingBoard({
 
   return (
     <DisclosureHelp label={t('dub.cast')} help={t('dub.casting_drag_hint')}>
-      <details
+      <ControlledDetails
         open={open}
         className="group rounded-(--card-radius) border border-border/60 bg-muted/20 p-3"
-        onToggle={(event) => {
-          setOpen(event.currentTarget.open);
-          if (!event.currentTarget.open) setDropTarget(null);
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setDropTarget(null);
         }}
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
@@ -249,7 +250,7 @@ export function CastingBoard({
             })}
           </div>
         </div>
-      </details>
+      </ControlledDetails>
     </DisclosureHelp>
   );
 }

@@ -40,6 +40,19 @@ def _timing(value):
     return round(value, 2) if isinstance(value, (int, float)) else None
 
 
+def _timed_words(raw) -> list[dict]:
+    """Per-word timings in the response's shape; untimed words are left out."""
+    out = []
+    for word in raw if isinstance(raw, list) else []:
+        if not isinstance(word, dict):
+            continue
+        start, end = _timing(word.get("start")), _timing(word.get("end"))
+        text = str(word.get("word") or word.get("text") or "").strip()
+        if text and start is not None and end is not None and end >= start:
+            out.append({"word": text, "start": start, "end": end})
+    return out
+
+
 def _truthy(value: Optional[str]) -> bool:
     """Parse a multipart form flag. Treats '1'/'true'/'yes'/'on'/'auto'
     (any case) as on; everything else — including None — as off."""
@@ -54,6 +67,7 @@ async def transcribe_audio(
     mode: Optional[str] = Form(None),
     refine: Optional[str] = Form(None),
     dictation: Optional[str] = Form(None),
+    words: Optional[str] = Form(None),
 ):
     """Transcribe an audio file to text.
 
@@ -77,6 +91,9 @@ async def transcribe_audio(
               engines that accept a prompt. Off by default so file
               transcription and MCP/CLI callers are never biased by it;
               ignored in 'reference' mode.
+        words: Opt-in: each segment also carries ``words`` ([{word, start,
+              end}]) when the engine timed single words ('accurate' mode).
+              Off by default, so existing callers get the same response.
 
     Returns:
         {
@@ -277,7 +294,8 @@ async def transcribe_audio(
         elapsed = round(time.perf_counter() - t0, 2)
 
         # Normalize result shape
-        segments = result.get("segments", [])
+        from services.segmentation import result_segments
+        segments = result_segments(result)
         full_text = result.get("text", "")
         if not full_text and segments:
             full_text = " ".join(s.get("text", "") for s in segments).strip()
@@ -336,6 +354,7 @@ async def transcribe_audio(
                     "start": _timing(s.get("start", 0)),
                     "end": _timing(s.get("end", 0)),
                     "text": s.get("text", "").strip(),
+                    **({"words": _timed_words(s.get("words"))} if _truthy(words) else {}),
                 }
                 for s in segments
             ],

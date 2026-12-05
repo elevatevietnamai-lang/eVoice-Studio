@@ -15,97 +15,189 @@ export const APP_MENU_ACTION_CHANNEL = 'app-menu:action';
 /** Main → renderer: open a page. The channel the tray already uses. */
 export const APP_NAVIGATE_CHANNEL = 'app:navigate';
 
-export type AppMenuAction = 'command-palette';
-export const APP_MENU_ACTIONS: readonly AppMenuAction[] = ['command-palette'];
+export type AppMenuAction = 'command-palette' | 'keyboard-shortcuts';
+export const APP_MENU_ACTIONS: readonly AppMenuAction[] = ['command-palette', 'keyboard-shortcuts'];
+
+/**
+ * The rail's feature groups, in the rail's order. Every menu that lists pages (rail, Go menu,
+ * command palette, keyboard shortcuts) groups and orders them by this list.
+ */
+export const APP_MENU_GROUPS = [
+  { id: 'voice', key: 'nav.voice' },
+  { id: 'stories', key: 'nav.stories' },
+  { id: 'dub', key: 'nav.dub' },
+  { id: 'more', key: 'nav.more' },
+  { id: 'library', key: 'projects.title' },
+] as const;
+export type AppMenuGroup = (typeof APP_MENU_GROUPS)[number]['id'];
 
 export interface AppMenuPage {
-  /** A route the rail or Settings already links; the menu never adds routes. */
+  /** The page's route. `app-navigation.test.ts` fails when a route is in no menu. */
   path: string;
-  /** i18n key of the name the rail shows for this page. */
+  /** i18n key of the page's name in every menu. */
   key: string;
   fallback: string;
+  /** i18n key of the one line under the name (rail menus, Home cards). */
+  description: string;
+  /** i18n key of a longer name for Home cards; `key` when absent. */
+  title?: string;
+  /** Shown as a card on Home. The first three are Home's primary actions. */
+  home?: boolean;
   /** Electron accelerator. */
   accelerator?: string;
-  /** Pages with the same section sit between the same separators in the Go menu. */
-  section: number;
+  group: AppMenuGroup;
 }
 
 /**
- * The Go menu: every page of the rail's feature groups, in the rail's order (`destinations.ts`;
- * `app-menu-navigation.test.ts` fails when the two drift). Digits go to the main features.
+ * THE registry of pages: the rail, its group menus, Home, the native Go menu, the command palette
+ * and the keyboard-shortcut sheet all read this list, so a page has one name, one icon
+ * (`destinations.ts`, typed by path), one group and one shortcut everywhere. Order is menu order;
+ * pages of a group stay together. Digits go to the main features.
  */
-export const APP_MENU_PAGES: readonly AppMenuPage[] = [
+export const APP_MENU_PAGES = [
   {
     path: '/clone',
     key: 'nav.clone_short',
     fallback: 'Clone',
+    title: 'nav.clone',
+    description: 'clone.reference_hint',
+    home: true,
     accelerator: 'CmdOrCtrl+1',
-    section: 0,
+    group: 'voice',
   },
   {
     path: '/design',
     key: 'designWorkspace.title',
     fallback: 'Design',
+    description: 'homeUi.design',
+    home: true,
     accelerator: 'CmdOrCtrl+2',
-    section: 0,
+    group: 'voice',
   },
-  { path: '/personas', key: 'nav.saved', fallback: 'Saved', section: 0 },
-  { path: '/gallery', key: 'nav.gallery', fallback: 'Gallery', section: 0 },
+  {
+    path: '/personas',
+    key: 'nav.saved',
+    fallback: 'Saved',
+    description: 'homeUi.saved',
+    group: 'voice',
+  },
+  {
+    path: '/gallery',
+    key: 'nav.gallery',
+    fallback: 'Gallery',
+    description: 'gallery.subtitle',
+    home: true,
+    group: 'voice',
+  },
   {
     path: '/stories',
     key: 'nav.stories',
     fallback: 'Stories',
+    description: 'homeUi.stories',
+    home: true,
     accelerator: 'CmdOrCtrl+8',
-    section: 1,
+    group: 'stories',
   },
-  { path: '/audiobook', key: 'audiobook.title', fallback: 'Audiobook', section: 1 },
+  {
+    path: '/audiobook',
+    key: 'audiobook.title',
+    fallback: 'Audiobook',
+    description: 'homeUi.audiobook',
+    home: true,
+    group: 'stories',
+  },
   {
     path: '/music',
     key: 'musicStudio.title',
     fallback: 'Music Studio',
+    description: 'homeUi.music',
+    home: true,
     accelerator: 'CmdOrCtrl+5',
-    section: 1,
+    group: 'stories',
   },
   {
     path: '/dub',
     key: 'dubWorkspace.title',
     fallback: 'Dubbing',
+    description: 'homeUi.dub',
+    home: true,
     accelerator: 'CmdOrCtrl+3',
-    section: 2,
+    group: 'dub',
   },
   {
     path: '/editor',
     key: 'editor.title',
     fallback: 'Video editor',
+    description: 'editor.description',
+    home: true,
     accelerator: 'CmdOrCtrl+7',
-    section: 2,
+    group: 'dub',
   },
   {
     path: '/promo',
     key: 'promo.title',
     fallback: 'Promo video',
+    description: 'promo.description',
+    home: true,
     accelerator: 'CmdOrCtrl+6',
-    section: 2,
+    group: 'dub',
   },
-  { path: '/batch', key: 'nav.batch_dub', fallback: 'Batch Dubbing', section: 2 },
+  {
+    path: '/channel-kit',
+    key: 'channelKit.title',
+    fallback: 'Channel',
+    description: 'channelKit.menu_description',
+    group: 'dub',
+  },
+  {
+    path: '/batch',
+    key: 'nav.batch_dub',
+    fallback: 'Batch Dubbing',
+    description: 'homeUi.batch',
+    group: 'dub',
+  },
   {
     path: '/transcriptions',
     key: 'nav.transcribe',
     fallback: 'Transcribe',
+    description: 'homeUi.transcribe',
+    home: true,
     accelerator: 'CmdOrCtrl+4',
-    section: 3,
+    group: 'more',
   },
-  { path: '/calls', key: 'workflows.title', fallback: 'Workflows', section: 3 },
-  { path: '/tools', key: 'tools.title', fallback: 'Tools', section: 3 },
-  { path: '/integrations', key: 'integrationCatalog.title', fallback: 'Integrations', section: 3 },
+  {
+    path: '/calls',
+    key: 'workflows.title',
+    fallback: 'Workflows',
+    description: 'workflows.description',
+    home: true,
+    group: 'more',
+  },
+  {
+    path: '/tools',
+    key: 'tools.title',
+    fallback: 'Tools',
+    description: 'tools.desc',
+    home: true,
+    group: 'more',
+  },
+  {
+    path: '/integrations',
+    key: 'integrationCatalog.title',
+    fallback: 'Integrations',
+    description: 'integrationCatalog.description',
+    group: 'more',
+  },
   {
     path: '/projects',
     key: 'projects.title',
     fallback: 'Projects',
+    description: 'homeUi.projects',
     accelerator: 'CmdOrCtrl+9',
-    section: 4,
+    group: 'library',
   },
-];
+] as const satisfies readonly AppMenuPage[];
+export type AppMenuPath = (typeof APP_MENU_PAGES)[number]['path'];
 
 export const APP_MENU_HOME = '/';
 export const APP_MENU_SETTINGS = '/settings';
@@ -121,6 +213,8 @@ export function formatAccelerator(accelerator: string, mac: boolean): string {
   const parts = accelerator.split('+').map((part) => {
     const key = part.toLowerCase();
     if (key === 'cmdorctrl' || key === 'commandorcontrol') return mac ? '⌘' : 'Ctrl';
+    if (key === 'command' || key === 'cmd') return mac ? '⌘' : 'Win';
+    if (key === 'control' || key === 'ctrl') return mac ? '⌃' : 'Ctrl';
     if (key === 'shift') return mac ? '⇧' : 'Shift';
     if (key === 'alt' || key === 'option') return mac ? '⌥' : 'Alt';
     return part.length === 1 ? part.toUpperCase() : part;
@@ -164,6 +258,7 @@ export const APP_MENU_LABELS = {
   paste: { key: 'appMenu.paste', fallback: 'Paste' },
   selectAll: { key: 'appMenu.select_all', fallback: 'Select All' },
   commandPalette: { key: 'appMenu.command_palette', fallback: 'Command Palette…' },
+  keyboardShortcuts: { key: 'keyboard.title', fallback: 'Keyboard shortcuts' },
   toggleFullScreen: { key: 'appMenu.toggle_full_screen', fallback: 'Toggle Full Screen' },
   home: { key: 'nav.home', fallback: 'Home' },
   settings: { key: 'appMenu.settings', fallback: 'Settings…' },
@@ -187,3 +282,67 @@ export function englishAppMenuLabels(app: string): AppMenuLabels {
 
 /** Shortcuts the renderer already handles itself; the menu only shows them. */
 export const RENDERER_OWNED_ACCELERATORS: readonly string[] = ['CmdOrCtrl+,', 'CmdOrCtrl+K'];
+
+export type AppCommandId =
+  | 'home'
+  | 'command-palette'
+  | 'keyboard-shortcuts'
+  | 'toggle-full-screen'
+  | 'settings'
+  | 'support';
+
+export interface AppCommand {
+  id: AppCommandId;
+  /** The label every menu shows (`APP_MENU_LABELS`). */
+  label: AppMenuLabelId;
+  /** Commands that open a page; the others are actions. */
+  path?: string;
+  /** Electron accelerator (`macAccelerator` on macOS when it differs). */
+  accelerator?: string;
+  macAccelerator?: string;
+  /**
+   * A key only the renderer listens for (`?`). Not an accelerator: the native menu does not show
+   * it, or macOS would take the key from every text field.
+   */
+  key?: string;
+  /** Not listed in the command palette (the palette itself). */
+  paletteHidden?: boolean;
+}
+
+/**
+ * THE registry of app commands, in menu order. The native menu, the command palette and the
+ * keyboard-shortcut sheet list each one under the same label with the same shortcut; OS roles
+ * (copy, minimize, quit…) belong to the native menu alone.
+ */
+export const APP_COMMANDS: readonly AppCommand[] = [
+  { id: 'home', label: 'home', path: APP_MENU_HOME, accelerator: APP_MENU_HOME_ACCELERATOR },
+  {
+    id: 'command-palette',
+    label: 'commandPalette',
+    accelerator: 'CmdOrCtrl+K',
+    paletteHidden: true,
+  },
+  { id: 'keyboard-shortcuts', label: 'keyboardShortcuts', key: '?' },
+  {
+    id: 'toggle-full-screen',
+    label: 'toggleFullScreen',
+    accelerator: 'F11',
+    macAccelerator: 'Ctrl+Command+F',
+  },
+  {
+    id: 'settings',
+    label: 'settings',
+    path: APP_MENU_SETTINGS,
+    accelerator: APP_MENU_SETTINGS_ACCELERATOR,
+  },
+  { id: 'support', label: 'support', path: APP_MENU_SUPPORT, accelerator: 'F1' },
+];
+
+export function appCommand(id: AppCommandId): AppCommand {
+  return APP_COMMANDS.find((command) => command.id === id)!;
+}
+
+/** The accelerator a command uses on this platform. */
+export function commandAccelerator(command: AppCommand, mac: boolean): string | undefined {
+  return (mac && command.macAccelerator) || command.accelerator;
+}

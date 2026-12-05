@@ -29,6 +29,7 @@ from services.ffmpeg_utils import (
 from services.burn_fonts import BURN_FONT_FAMILY, burn_fonts_dir
 from services.karaoke_ass import KaraokeStyle, build_ass, scale_words
 from services.prosody_mirror import AnalysisBudgetExceeded, SegmentSpan, mirror_file
+from services import timeline_media
 from services.video_retime import (
     DRIFT_TOLERANCE_S,
     RetimeError,
@@ -1818,6 +1819,214 @@ async def dub_get_onsets(job_id: str):
     return payload
 
 
+# ── Timeline tracks: dub-audio / music peaks and the video filmstrip ─────────
+
+
+def _contained_job_file(job_dir: str, name: str) -> str:
+    """A cache file inside the job dir (containment inlined for CodeQL)."""
+    base = os.path.realpath(DUB_DIR)
+    path = os.path.realpath(os.path.join(job_dir, name))
+    if not path.startswith(base + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid job id")
+    return path
+
+
+def _dub_peaks_sync(job: dict, job_id: str, job_dir: str, lang: "str | None") -> dict:
+    """Peaks of every rendered line WAV, cached per language by file stamp."""
+    job_root = _existing_job_dir_or_404(job_id)
+    segments = job.get("segments") or []
+    order = job.get("seg_order") or [s.get("id", i) for i, s in enumerate(segments)]
+    track_lang = lang or job.get("language_code")
+    try:
+        entries = {
+            entry.name: entry.path
+            for entry in os.scandir(job_root)
+            if not entry.is_symlink() and entry.is_file(follow_symlinks=False)
+        }
+    except OSError:
+        entries = {}
+    cache_path = _contained_job_file(job_dir, f"peaks_dub_{track_lang or 'default'}.json")
+    cached = timeline_media.read_json_cache(cache_path)
+    fresh: dict = {}
+    lines = []
+    for index, seg_id in enumerate(order):
+        name = path = None
+        for key in _seg_wav_candidates(job, lang, (seg_id, index)):
+            candidate = f"seg_{re.sub(r'[^A-Za-z0-9._-]', '_', str(key))}.wav"
+            if candidate in entries:
+                name, path = candidate, entries[candidate]
+                break
+        if not path:
+            continue
+        try:
+            stamp = timeline_media.file_stamp(path)
+            hit = cached.get(name)
+            if isinstance(hit, dict) and hit.get("stamp") == stamp:
+                duration, peaks = hit.get("duration", 0.0), hit.get("peaks", [])
+            else:
+                duration, peaks = timeline_media.wav_peaks(path)
+        except (OSError, RuntimeError, ValueError) as exc:
+            logger.debug("dub peaks skipped %s: %s", log_safe(name), exc)
+            continue
+        fresh[name] = {"stamp": stamp, "duration": duration, "peaks": peaks}
+        lines.append({"id": str(seg_id), "duration": duration, "peaks": peaks})
+    if fresh != cached:
+        try:
+            timeline_media.write_json_cache(cache_path, fresh)
+        except OSError:
+            logger.warning("dub peaks cache write failed")
+    return {"track": "dub", "lang": track_lang, "segments": lines}
+
+
+def _bgm_peaks_sync(job: dict, job_id: str, job_dir: str) -> dict:
+    info = job.get("bgm") or {}
+    path = _optional_dub_artifact(info.get("path"), job_id)
+    if not path:
+        raise HTTPException(status_code=404, detail="No AI music for this job yet")
+    cache_path = _contained_job_file(job_dir, "peaks_bgm.json")
+    stamp = timeline_media.file_stamp(path)
+    cached = timeline_media.read_json_cache(cache_path)
+    if cached.get("stamp") == stamp and isinstance(cached.get("peaks"), list):
+        duration, peaks = cached.get("duration", 0.0), cached["peaks"]
+    else:
+        duration, peaks = timeline_media.wav_peaks(
+            path, max_points=timeline_media.MAX_TRACK_PEAKS
+        )
+        try:
+            timeline_media.write_json_cache(
+                cache_path, {"stamp": stamp, "duration": duration, "peaks": peaks}
+            )
+        except OSError:
+            logger.warning("music peaks cache write failed")
+    return {
+        "track": "bgm",
+        "duration": duration,
+        "peaks": peaks,
+        "revision": int(info.get("revision") or 0),
+    }
+
+
+@router.get("/dub/peaks/{job_id}", dependencies=[Depends(reject_cross_site_get)])
+async def dub_get_peaks(
+    job_id: str,
+    track: str = Query("dub", pattern="^(dub|bgm)$"),
+    lang: str = Query(None),
+):
+    """Waveform peaks for the timeline's Dubbed audio or Music track.
+
+    ``track=dub`` returns one entry per rendered line WAV of ``lang`` (the
+    last generated language by default): ``{id, duration, peaks}``. Lines
+    not rendered yet are left out. ``track=bgm`` returns the AI background
+    music. Cached in the job dir and recomputed when a file is rewritten.
+    """
+    job_dir = _job_dir_or_400(job_id)
+    lang = _safe_lang_or_400(lang)
+    job = _get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    try:
+        if track == "bgm":
+            return await asyncio.to_thread(_bgm_peaks_sync, job, job_id, job_dir)
+        return await asyncio.to_thread(_dub_peaks_sync, job, job_id, job_dir, lang)
+    except HTTPException:
+        raise
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.warning("peaks failed for %s: %s", log_safe(job_id), exc)
+        raise HTTPException(status_code=422, detail="Could not read this job's audio") from exc
+
+
+_filmstrip_locks: dict[str, asyncio.Lock] = {}
+
+
+async def _ensure_filmstrip(job_id: str, height: int) -> tuple[str, dict]:
+    """Build (once) the JPEG sprite of the job's video and its layout."""
+    job_dir = _job_dir_or_400(job_id)
+    job = _get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    video = _optional_dub_artifact(job.get("video_path"), job_id)
+    if not video or job.get("input_type") == "audio":
+        raise HTTPException(status_code=404, detail="This job has no video")
+    duration = float(job.get("duration") or 0.0)
+    if duration <= 0:
+        raise HTTPException(status_code=404, detail="The video duration is unknown")
+    plan = timeline_media.filmstrip_plan(duration)
+    sprite = _contained_job_file(job_dir, f"filmstrip_{height}.jpg")
+    meta_path = _contained_job_file(job_dir, f"filmstrip_{height}.json")
+    lock = _filmstrip_locks.setdefault(f"{job_id}:{height}", asyncio.Lock())
+    async with lock:
+        meta = timeline_media.read_json_cache(meta_path)
+        if (
+            meta.get("plan") == plan
+            and os.path.isfile(sprite)
+            and meta.get("stamp") == timeline_media.file_stamp(sprite)
+            and os.path.getmtime(sprite) >= os.path.getmtime(video)
+        ):
+            return sprite, meta
+        tmp = sprite + ".tmp.jpg"
+        cmd = timeline_media.filmstrip_command(find_ffmpeg(), video, tmp, plan, height)
+        try:
+            code, _out, err = await run_ffmpeg(cmd, timeout=media_timeout_s(duration))
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(status_code=504, detail="Building the filmstrip timed out") from exc
+        if code != 0 or not os.path.isfile(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            logger.warning(
+                "filmstrip failed for %s: %s",
+                log_safe(job_id),
+                log_safe((err or b"").decode("utf-8", "replace")[-300:]),
+            )
+            raise HTTPException(status_code=422, detail="Could not read frames from this video")
+        from PIL import Image
+
+        with Image.open(tmp) as image:
+            width, sprite_height = image.size
+        os.replace(tmp, sprite)
+        meta = {
+            "plan": plan,
+            "height": height,
+            "tile_width": width // plan["columns"],
+            "tile_height": sprite_height // plan["rows"],
+            "stamp": timeline_media.file_stamp(sprite),
+        }
+        try:
+            timeline_media.write_json_cache(meta_path, meta)
+        except OSError:
+            logger.warning("filmstrip metadata write failed")
+        return sprite, meta
+
+
+@router.get("/dub/filmstrip/{job_id}", dependencies=[Depends(reject_cross_site_get)])
+async def dub_get_filmstrip(job_id: str, h: int = Query(48, ge=24, le=120)):
+    """Layout of the video track's filmstrip, building the sprite on first use.
+
+    Frame ``k`` sits at column ``k % columns``, row ``k // columns`` of the
+    sprite and covers ``[k·interval, (k+1)·interval)`` seconds. ``version``
+    changes whenever the sprite is rebuilt; put it in the sprite URL.
+    """
+    _sprite, meta = await _ensure_filmstrip(job_id, h)
+    return {
+        **meta["plan"],
+        "height": meta["height"],
+        "tile_width": meta["tile_width"],
+        "tile_height": meta["tile_height"],
+        "version": str(meta["stamp"][0]),
+    }
+
+
+@router.get("/dub/filmstrip/{job_id}/sprite.jpg", dependencies=[Depends(reject_cross_site_get)])
+async def dub_get_filmstrip_sprite(job_id: str, h: int = Query(48, ge=24, le=120)):
+    sprite, _meta = await _ensure_filmstrip(job_id, h)
+    return FileResponse(
+        sprite,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
 @router.post("/dub/prosody-mirror/{job_id}")
 async def dub_prosody_mirror(job_id: str, req: ProsodyMirrorRequest):
     """Suggest per-segment directions that mirror the source delivery.
@@ -1995,7 +2204,8 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
         from services.asr_backend import load_active_asr_backend
         backend = load_active_asr_backend()
         result = backend.transcribe(wav_path, word_timestamps=False)
-        return result.get("segments", []), backend.id
+        from services.segmentation import result_segments
+        return result_segments(result), backend.id
 
     try:
         from services.asr_backend import (

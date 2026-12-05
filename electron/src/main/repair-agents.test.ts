@@ -8,16 +8,157 @@ import {
   dubTranslationPrompt,
   guardAgentProcessStreams,
   launchArgs,
+  launchEnv,
   repairLaunchArgs,
   openCodePromptArgs,
   parseDubAgentTranslations,
   repairDiagnosticContext,
   requestPrompt,
+  resolveCmdShim,
   translationLaunchArgs,
   translationStdin,
   AGY_PERMISSION_KINDS,
   AGY_TRANSLATION_SETTINGS,
 } from './repair-agents';
+
+const NPM_DIR = 'C:\\Users\\me\\AppData\\Roaming\\npm';
+const CODEX_SCRIPT = `${NPM_DIR}\\node_modules\\@openai\\codex\\bin\\codex.js`;
+
+// Verbatim npm cmd-shim (npm 7+) as written for `npm i -g @openai/codex`.
+const CURRENT_NPM_SHIM = [
+  '@ECHO off',
+  'GOTO start',
+  ':find_dp0',
+  'SET dp0=%~dp0',
+  'EXIT /b',
+  ':start',
+  'SETLOCAL',
+  'CALL :find_dp0',
+  '',
+  'IF EXIST "%dp0%\\node.exe" (',
+  '  SET "_prog=%dp0%\\node.exe"',
+  ') ELSE (',
+  '  SET "_prog=node"',
+  '  SET PATHEXT=%PATHEXT:;.JS;=;%',
+  ')',
+  '',
+  'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*',
+  '',
+].join('\r\n');
+
+// npm 6 and earlier cmd-shim.
+const LEGACY_NPM_SHIM = [
+  '@IF EXIST "%~dp0\\node.exe" (',
+  '  "%~dp0\\node.exe"  "%~dp0\\node_modules\\@openai\\codex\\bin\\codex.js" %*',
+  ') ELSE (',
+  '  @SETLOCAL',
+  '  @SET PATHEXT=%PATHEXT:;.JS;=;%',
+  '  node  "%~dp0\\node_modules\\@openai\\codex\\bin\\codex.js" %*',
+  ')',
+  '',
+].join('\r\n');
+
+const existsOnly =
+  (...present: string[]) =>
+  (path: string) =>
+    present.includes(path);
+
+describe('Windows cmd-shim resolution', () => {
+  it('runs the script of a current npm shim, not its absent bundled node.exe', () => {
+    expect(
+      resolveCmdShim(CURRENT_NPM_SHIM, `${NPM_DIR}\\codex.cmd`, existsOnly(CODEX_SCRIPT)),
+    ).toEqual({ executable: process.execPath, prefix: [CODEX_SCRIPT] });
+  });
+
+  it('never resolves a shim to its own interpreter, even when it is bundled', () => {
+    expect(
+      resolveCmdShim(
+        CURRENT_NPM_SHIM,
+        `${NPM_DIR}\\codex.cmd`,
+        existsOnly(`${NPM_DIR}\\node.exe`, CODEX_SCRIPT),
+      ),
+    ).toEqual({ executable: process.execPath, prefix: [CODEX_SCRIPT] });
+    expect(
+      resolveCmdShim(CURRENT_NPM_SHIM, `${NPM_DIR}\\codex.cmd`, existsOnly(`${NPM_DIR}\\node.exe`)),
+    ).toBeNull();
+  });
+
+  it('runs the script of a legacy npm shim', () => {
+    expect(
+      resolveCmdShim(LEGACY_NPM_SHIM, `${NPM_DIR}\\codex.cmd`, existsOnly(CODEX_SCRIPT)),
+    ).toEqual({ executable: process.execPath, prefix: [CODEX_SCRIPT] });
+  });
+
+  it('resolves relative targets and native executables', () => {
+    expect(
+      resolveCmdShim(
+        '@"%~dp0\\..\\lib\\node_modules\\gemini\\cli.mjs"   %*\r\n',
+        'C:\\tools\\bin\\gemini.cmd',
+        existsOnly('C:\\tools\\lib\\node_modules\\gemini\\cli.mjs'),
+      ),
+    ).toEqual({
+      executable: process.execPath,
+      prefix: ['C:\\tools\\lib\\node_modules\\gemini\\cli.mjs'],
+    });
+    const native = `${NPM_DIR}\\node_modules\\opencode-ai\\bin\\opencode.exe`;
+    expect(
+      resolveCmdShim(
+        '@ECHO off\r\n"%dp0%\\node_modules\\opencode-ai\\bin\\opencode.exe"   %*\r\n',
+        `${NPM_DIR}\\opencode.cmd`,
+        existsOnly(native),
+      ),
+    ).toEqual({ executable: native, prefix: [] });
+  });
+
+  it('prefers the package script under node_modules over other quoted paths', () => {
+    const helper = `${NPM_DIR}\\helper.js`;
+    const script = `${NPM_DIR}\\node_modules\\pi\\bin\\pi.js`;
+    expect(
+      resolveCmdShim(
+        '@"%~dp0\\helper.js" "%~dp0\\node_modules\\pi\\bin\\pi.js" %*\r\n',
+        `${NPM_DIR}\\pi.cmd`,
+        existsOnly(helper, script),
+      ),
+    ).toEqual({ executable: process.execPath, prefix: [script] });
+  });
+
+  it('runs an extensionless node bin such as OpenCode through node', () => {
+    const script = `${NPM_DIR}\\node_modules\\opencode-ai\\bin\\opencode`;
+    const shim = CURRENT_NPM_SHIM.replace(
+      'node_modules\\@openai\\codex\\bin\\codex.js',
+      'node_modules\\opencode-ai\\bin\\opencode',
+    );
+    expect(resolveCmdShim(shim, `${NPM_DIR}\\opencode.cmd`, existsOnly(script))).toEqual({
+      executable: process.execPath,
+      prefix: [script],
+    });
+  });
+
+  it('never hands a shell-script shim to node or to its own sh.exe', () => {
+    const shim = CURRENT_NPM_SHIM.replaceAll('node.exe', 'sh.exe')
+      .replace('"_prog=node"', '"_prog=sh"')
+      .replace('node_modules\\@openai\\codex\\bin\\codex.js', 'node_modules\\tool\\bin\\tool');
+    expect(resolveCmdShim(shim, `${NPM_DIR}\\tool.cmd`, () => true)).toBeNull();
+  });
+
+  it('runs resolved scripts with Electron acting as node', () => {
+    expect(launchEnv({ executable: process.execPath, prefix: [CODEX_SCRIPT] })).toEqual({
+      ELECTRON_RUN_AS_NODE: '1',
+    });
+    expect(launchEnv({ executable: 'C:\\bin\\codex.exe', prefix: [] })).toEqual({});
+  });
+
+  it('keeps opaque shims unavailable instead of invoking a shell', () => {
+    const shim = `${NPM_DIR}\\agent.cmd`;
+    const anything = () => true;
+    expect(
+      resolveCmdShim('@powershell -File "%~dp0\\agent.ps1" %*\r\n', shim, anything),
+    ).toBeNull();
+    expect(resolveCmdShim('@"%TOOLS%\\agent\\cli.js" %*\r\n', shim, anything)).toBeNull();
+    expect(resolveCmdShim('@"%_prog%" %*\r\n', shim, anything)).toBeNull();
+    expect(resolveCmdShim(CURRENT_NPM_SHIM, shim, () => false)).toBeNull();
+  });
+});
 
 const request = {
   agent: 'codex' as const,

@@ -7,6 +7,7 @@ const settingsRoutes = new Set([
   '/settings/media',
   '/settings/pronunciation',
   '/settings/network',
+  '/settings/image-sources',
   '/settings/sharing',
   '/settings/credentials',
   '/settings/performance',

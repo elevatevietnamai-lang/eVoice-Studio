@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { readLastSettingsRoute } from '@/lib/settings-route';
+import { parseProjectsSearch } from '@/features/projects/projects-search';
 
 const HomePage = lazyRouteComponent(() => import('@/features/home/home-page'), 'HomePage');
 
@@ -29,6 +30,10 @@ const PromoPage = lazyRouteComponent(() => import('@/features/promo/promo-page')
 const VideoEditorPage = lazyRouteComponent(
   () => import('@/features/video-editor/editor-page'),
   'VideoEditorPage',
+);
+const ChannelKitPage = lazyRouteComponent(
+  () => import('@/features/channel-kit/channel-kit-page'),
+  'ChannelKitPage',
 );
 const ProjectsPage = lazyRouteComponent(
   () => import('@/features/projects/projects-page'),
@@ -187,6 +192,7 @@ export const pronunciationRoute = createRoute({
 export const projectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects',
+  validateSearch: parseProjectsSearch,
   component: ProjectsPage,
 });
 export const storiesRoute = createRoute({
@@ -280,12 +286,24 @@ export const openApiRoute = createRoute({
   path: '/settings/openapi',
   component: SettingsPage,
 });
+export const channelKitRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/channel-kit',
+  component: ChannelKitPage,
+});
+export const imageSourcesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/image-sources',
+  component: SettingsPage,
+});
 export const diagnosticsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/diagnostics',
   component: SettingsPage,
 });
 export const routeTree = rootRoute.addChildren([
+  channelKitRoute,
+  imageSourcesRoute,
   diagnosticsRoute,
   openApiRoute,
   updatesRoute,

@@ -759,6 +759,7 @@ def _phase_a_build_inner() -> None:
         audiobook,
         longform_jobs,
         promo,  # Promo video builder: clips + transitions + music + logo
+        editor,  # Video editor: projects on disk + the editing agent
         pronunciation,  # Expressive-TTS Spec 01: user pronunciation dictionary
         settings as settings_router,  # Phase 1 AUTH-03: HF token save/clear/state
         media_tools as media_tools_router,  # Audio tools: ffmpeg/ffprobe/yt-dlp
@@ -769,15 +770,18 @@ def _phase_a_build_inner() -> None:
     from api.routers import telephony_twilio as _telephony_twilio_router  # noqa: E402
     from api.routers import calls as _calls_router  # noqa: E402
     from api.routers import cloud_sync as _cloud_sync_router  # noqa: E402
+    from api.routers import kits as _kits_router  # noqa: E402  Channel Kits
+    from api.routers import images as _images_router  # noqa: E402  Image sources
     _router_modules.extend([
         system, profiles, profile_images, exports, generation, voice_convert, dub_core, dub_generate,
         dub_export, dub_translate, dub_hardsub, dub_bgm, music, projects, glossary, engines, tools,
         stories, setup, gallery, archetypes, describe_voice, community,
         batch, watermark, events, capture, capture_ws, speech_platform, dictation,
         openai_compat, tts_stream, marketplace, personas, sonitranslate,
-        audiobook, longform_jobs, promo, pronunciation, settings_router,
+        audiobook, longform_jobs, promo, editor, pronunciation, settings_router,
         media_tools_router, auth_router, _mcp_bindings_router,
         _telephony_twilio_router, _calls_router, _cloud_sync_router,
+        _kits_router, _images_router,
     ])
     # Download-acceleration state, once, for triage-from-logs (FDL-03).
     try:

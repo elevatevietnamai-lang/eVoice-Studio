@@ -8,6 +8,16 @@ import { buildScene } from '@/lib/opencut/vendor/services/renderer/scene-builder
 import { CanvasRenderer } from '@/lib/opencut/vendor/services/renderer/canvas-renderer';
 import { SceneExporter } from '@/lib/opencut/vendor/services/renderer/scene-exporter';
 import { initializeGpuRenderer } from '@/lib/opencut/vendor/services/renderer/gpu-renderer';
+import { wasmCompositor } from '@/lib/opencut/vendor/services/renderer/compositor/wasm-compositor';
+import { releaseTexture, renderFrame, uploadTexture } from '@/lib/opencut/opencut-wasm';
+import type { FrameDescriptor } from '@/lib/opencut/vendor/services/renderer/compositor/types';
+import {
+  GPU_UNAVAILABLE,
+  compositorHealth,
+  onCompositorHealth,
+  probeCompositor,
+} from '@/lib/opencut/compositor-health';
+import { getBridge } from '@/components/bridge';
 import type { RootNode } from '@/lib/opencut/vendor/services/renderer/nodes/root-node';
 import type { MediaAsset } from '@/lib/opencut/vendor/media/types';
 import type { SceneTracks } from '@/lib/opencut/vendor/timeline/types';
@@ -45,10 +55,36 @@ export function sharedAudioContext(): AudioContext {
   return audioContext;
 }
 
+/** Draws a test colour through the compositor and reads it back (compositor-health.ts). */
+export function checkCompositor(): boolean {
+  return probeCompositor({
+    ensureInitialized: (size) => wasmCompositor.ensureInitialized(size),
+    upload: (texture) => uploadTexture(texture),
+    release: (id) => releaseTexture(id),
+    render: (frame) => renderFrame(frame as FrameDescriptor),
+    canvas: () => wasmCompositor.getCanvas(),
+  });
+}
+
+let failureReported = false;
+// A broken compositor clears the GPU caches at the next start, even if nobody clicks.
+onCompositorHealth((health) => {
+  if (health.state !== 'broken' || failureReported) return;
+  failureReported = true;
+  void getBridge()?.gpu?.reportCompositorFailure().catch(() => undefined);
+});
+
+/** Throws `gpu_unavailable` unless the compositor draws right now. */
+export function requireCompositor(): void {
+  if (!checkCompositor()) throw new Error(GPU_UNAVAILABLE);
+}
+
 /** GPU compositor plus the local fonts text uses, before anything is drawn. */
 export function ensureEngine(): Promise<void> {
   ready ??= (async () => {
     await initializeGpuRenderer();
+    // Marks the compositor broken for the page when it draws nothing.
+    checkCompositor();
     await Promise.all(
       TEXT_FONTS.flatMap((family) => [
         document.fonts.load(`48px "${family}"`),
@@ -455,6 +491,8 @@ export async function exportProject(
   const problem = exportProblem(project);
   if (problem) throw new Error(problem);
   await ensureEngine();
+  // Without a working compositor the export would be empty frames: refuse it.
+  requireCompositor();
   const loaded = await loadMedia(project);
   const seconds = projectSeconds(project);
   let audioBuffer: AudioBuffer | undefined;
@@ -477,11 +515,19 @@ export async function exportProject(
   exporter.on('progress', onProgress);
   const cancel = () => exporter.cancel();
   signal.addEventListener('abort', cancel, { once: true });
+  // The GPU breaking mid-export cancels it at the next frame; nothing is finalized.
+  const stopWatching = onCompositorHealth((health) => {
+    if (health.state === 'broken') exporter.cancel();
+  });
   try {
     const buffer = await exporter.export({ rootNode: buildEditorScene(project, loaded.assets) });
+    if (compositorHealth().state === 'broken') throw new Error(GPU_UNAVAILABLE);
     if (!buffer) return null;
+    // The last frames were drawn by a device that still draws.
+    requireCompositor();
     return { blob: new Blob([buffer], { type: format === 'mp4' ? 'video/mp4' : 'video/webm' }), format };
   } finally {
+    stopWatching();
     signal.removeEventListener('abort', cancel);
   }
 }

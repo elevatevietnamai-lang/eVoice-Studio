@@ -9,11 +9,13 @@
 // @ts-expect-error The glue module ships without its own type declarations.
 import * as glue from 'opencut-wasm/opencut_wasm_bg.js';
 import wasmUrl from 'opencut-wasm/opencut_wasm_bg.wasm?url';
+import { instrumentGlue } from './compositor-health';
 
 export type * from 'opencut-wasm';
 type Api = typeof import('opencut-wasm');
 
-const imports = { './opencut_wasm_bg.js': glue };
+// The GPU device the compositor creates is watched for loss and errors (compositor-health.ts).
+const imports = { './opencut_wasm_bg.js': instrumentGlue(glue as WebAssembly.ModuleImports) };
 
 async function instantiate(): Promise<WebAssembly.Instance> {
   if (import.meta.env.MODE === 'test') {

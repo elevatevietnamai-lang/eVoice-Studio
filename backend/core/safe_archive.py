@@ -44,10 +44,38 @@ def open_bounded_zip(
     max_members = MAX_MEMBERS if max_members is None else max_members
     max_member_bytes = MAX_MEMBER_BYTES if max_member_bytes is None else max_member_bytes
     max_total_bytes = MAX_TOTAL_BYTES if max_total_bytes is None else max_total_bytes
+    return _open_checked(io.BytesIO(data), max_members, max_member_bytes, max_total_bytes)
+
+
+def open_bounded_zip_file(
+    path: str,
+    *,
+    max_members: "int | None" = None,
+    max_member_bytes: "int | None" = None,
+    max_total_bytes: "int | None" = None,
+) -> zipfile.ZipFile:
+    """Like :func:`open_bounded_zip`, but reads the bundle from ``path`` on
+    demand instead of holding the whole file in memory."""
+    max_members = MAX_MEMBERS if max_members is None else max_members
+    max_member_bytes = MAX_MEMBER_BYTES if max_member_bytes is None else max_member_bytes
+    max_total_bytes = MAX_TOTAL_BYTES if max_total_bytes is None else max_total_bytes
+    return _open_checked(path, max_members, max_member_bytes, max_total_bytes)
+
+
+def _open_checked(source, max_members: int, max_member_bytes: int, max_total_bytes: int) -> zipfile.ZipFile:
     try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except (zipfile.BadZipFile, ValueError, EOFError) as exc:
+        zf = zipfile.ZipFile(source)
+    except (zipfile.BadZipFile, ValueError, EOFError, OSError) as exc:
         raise ArchiveError(400, "not a valid ZIP bundle") from exc
+    try:
+        _check_entries(zf, max_members, max_member_bytes, max_total_bytes)
+    except BaseException:
+        zf.close()
+        raise
+    return zf
+
+
+def _check_entries(zf: zipfile.ZipFile, max_members: int, max_member_bytes: int, max_total_bytes: int) -> None:
     infos = zf.infolist()
     if len(infos) > max_members:
         raise ArchiveError(413, f"bundle has too many entries (max {max_members})")
@@ -63,7 +91,6 @@ def open_bounded_zip(
         total += info.file_size
         if total > max_total_bytes:
             raise ArchiveError(413, "bundle content is too large")
-    return zf
 
 
 def _stream(zf: zipfile.ZipFile, name: str, max_bytes: int, sink) -> None:
@@ -117,5 +144,6 @@ __all__ = [
     "MAX_TOTAL_BYTES",
     "copy_member",
     "open_bounded_zip",
+    "open_bounded_zip_file",
     "read_member",
 ]

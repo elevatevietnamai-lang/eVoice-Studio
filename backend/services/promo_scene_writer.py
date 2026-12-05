@@ -17,10 +17,10 @@ without the user.
 from __future__ import annotations
 
 import json
-import os
 import re
-from dataclasses import dataclass
-from typing import Any, Literal, Optional
+from typing import Any, Literal
+
+from services.llm_feature_provider import FeatureProvider, describe, resolve, runs_here
 
 MAX_DESCRIPTION = 2000
 #: Same cap the desktop app puts on a scene's HTML + CSS + JS.
@@ -51,58 +51,9 @@ class WriterError(Exception):
         self.status = status
 
 
-@dataclass(frozen=True)
-class WriterProvider:
-    provider: Optional[Any]
-    ready: bool
-    reason: Optional[str]  # None | "disabled" | "no_provider" | "unconfigured"
-
-
-def resolve() -> WriterProvider:
-    """The provider a scene description would go to, resolved like an LLM skill
-    that follows the active provider (no per-feature override)."""
-    from core import prefs
-    from services import llm_providers
-
-    pin = os.environ.get("OMNIVOICE_LLM_BACKEND")
-    if pin == "off" or (not pin and prefs.get("llm_backend") == "off"):
-        return WriterProvider(None, False, "disabled")
-    provider = llm_providers.active_provider()
-    if provider is None:
-        return WriterProvider(None, False, "no_provider")
-    if not llm_providers.is_configured(provider):
-        return WriterProvider(provider, False, "unconfigured")
-    return WriterProvider(provider, True, None)
-
-
-def _runs_here(p: Any) -> bool:
-    """True when the description stays on this machine: a local engine, a CLI
-    agent, or an OpenAI-compatible server on a loopback address."""
-    if p.local or p.transport == "cli":
-        return True
-    from urllib.parse import urlsplit
-
-    from services import llm_providers
-
-    try:
-        host = urlsplit(llm_providers.resolve_base_url(p)).hostname or ""
-    except Exception:  # noqa: BLE001 — unknown means "not here"
-        return False
-    return host in ("127.0.0.1", "localhost", "::1")
-
-
-def describe() -> dict:
-    """Client-safe: which provider, whether it runs on this machine, ready."""
-    res = resolve()
-    p = res.provider
-    return {
-        "ready": res.ready,
-        "reason": res.reason,
-        "provider_id": p.id if p is not None else None,
-        "display_name": p.display_name if p is not None else None,
-        "local": _runs_here(p) if p is not None else None,
-        "transport": p.transport if p is not None else None,
-    }
+# Kept under their old names for callers and tests of this module.
+WriterProvider = FeatureProvider
+_runs_here = runs_here
 
 
 def system_prompt(shape: Shape, language: str) -> str:
@@ -120,7 +71,13 @@ def system_prompt(shape: Shape, language: str) -> str:
 Hard rules (a scene that breaks one is refused):
 - No URLs of any kind: no http(s), no //host, no url(...) to a remote file, no <link>, no <script src>, no @import, no iframes, no fetch or network calls.
 - Fonts: only "Inter" and "Oswald" (both bundled), plus generic sans-serif or serif.
-- Motion: CSS @keyframes animations or transitions only, or JavaScript through scene.onFrame(function (t) {{ ... }}) where t is the time in seconds. Never setTimeout, setInterval or requestAnimationFrame.
+- Motion: CSS @keyframes animations or transitions, or JavaScript driven by the scene clock: scene.onFrame(function (t) {{ ... }}) where t is the time in seconds since the scene started. Never setTimeout, setInterval, requestAnimationFrame, Date.now, performance.now or Math.random (use a seeded generator); the video is drawn frame by frame and must look the same every time.
+- Bundled motion libraries (the only imports allowed; js that imports one runs as a module):
+  - import {{ animate, spring, stagger }} from "evoice:motion" (Motion). animate(target, keyframes, {{ duration, delay, ease, type: spring }}) with durations in seconds.
+  - import {{ animate, createTimeline, stagger }} from "evoice:anime" (Anime.js v4). animate(target, {{ opacity: [0, 1], y: [-40, 0], duration: 600, delay: stagger(80), ease: 'outBack' }}) with times in milliseconds.
+  - import {{ DotLottie }} from "evoice:lottie" (dotLottie). new DotLottie({{ canvas, data: <Lottie JSON object>, loop: true }}).
+  - import * as THREE from "evoice:three" (three.js, 3D; needs WebGL, so use it only when 3D is asked for). Create a WebGLRenderer with preserveDrawingBuffer: true and call renderer.render(...) inside scene.onFrame; never setAnimationLoop or a Clock.
+  Every animation these libraries make is paused and moved to the scene time automatically: create animations once at the top level and place them in time with delay (from the scene start), never inside scene.onFrame. scene.ready(promise) makes the first frame wait for something that loads (for example document.fonts.load('700 100px "Oswald"')).
 - Size everything in vmin so the scene fits 9:16, 1:1 and 16:9 alike.
 - Editable values are params used as {{{{key}}}} placeholders in html, css or js. Keys match ^[a-z][a-z0-9_]{{0,31}}$ and are not width, height or duration. Types: "text" (short words shown in the scene), "color" (#rrggbb), "image" (an image the user picks; use it as <img src="{{{{key}}}}" alt=""> and hide it with img[src=""] {{ display: none; }}). At most {MAX_PARAMS} params.
 - {{{{duration}}}}, {{{{width}}}} and {{{{height}}}} are also available (seconds, pixels).

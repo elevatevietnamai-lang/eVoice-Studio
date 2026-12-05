@@ -18,13 +18,13 @@ import { UsageSettings } from './usage-settings';
 import { OpenApiSettings } from './openapi-settings';
 import { DiagnosticsSettings } from './diagnostics-settings';
 import { ModelSettings } from './model-settings';
+import { ImageSourceSettings } from './image-source-settings';
 import { familyIcons, modelFamilies } from './model-family';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import {
   ArrowLeftIcon,
   ExternalLinkIcon,
-  SettingsIcon,
   WifiIcon,
   Share2Icon,
   CpuIcon,
@@ -52,6 +52,7 @@ import {
   StethoscopeIcon,
   HeartHandshakeIcon,
   ClipboardCheckIcon,
+  ImageIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -128,6 +129,13 @@ const extraSettings = [
     Icon: WifiIcon,
     Component: NetworkSettings,
     fields: ['settings.network', 'settings.proxy'],
+  },
+  {
+    to: '/settings/image-sources',
+    label: 'imageSources.title',
+    Icon: ImageIcon,
+    Component: ImageSourceSettings,
+    fields: ['imageSources.title', 'imageSources.source'],
   },
   {
     to: '/settings/sharing',
@@ -294,9 +302,6 @@ export function SettingsPage() {
         <header className="workspace-titlebar flex h-12 shrink-0 items-center gap-2.5 border-b border-sidebar-border/45 bg-background px-3.5">
           {/* The brand and window controls live in the main sidebar to the
               left; this column is the Settings section list. */}
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-sidebar-border/45 bg-background/45 text-primary">
-            <SettingsIcon aria-hidden="true" className="size-4" />
-          </span>
           <span className="truncate text-sm font-semibold tracking-[-0.014em]">
             {t('nav.settings')}
           </span>

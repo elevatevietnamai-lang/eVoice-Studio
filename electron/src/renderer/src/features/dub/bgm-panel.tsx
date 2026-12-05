@@ -15,6 +15,7 @@ import { gpuBusyMessage } from '@/lib/api/failure';
 import { saveExport } from '@/lib/export-history';
 import type { DubSession } from './dub-session';
 import { Checkbox } from '@/components/ui/checkbox';
+import { exportBgmGain, noteBgmRevision, setBgmGain, setBgmMuted, useBgmMix } from './bgm-mix';
 
 type MusicStatus = { installed: boolean; running: boolean; model_ready: boolean };
 type MusicState = { has_track: boolean; style?: string | null; revision: number };
@@ -31,7 +32,9 @@ export function BgmPanel({ session, disabled }: { session: DubSession; disabled:
   const { t } = useTranslation();
   const jobId = session.jobId || '';
   const [style, setStyle] = useState(STYLE_PRESETS[0]);
-  const [gain, setGain] = useState(0.35);
+  // Shared with the timeline's Music track, which can also mute it.
+  const mix = useBgmMix();
+  const gain = exportBgmGain(mix);
   const [burn, setBurn] = useState(true);
   const [lang, setLang] = useState(session.tracks[0] || '');
   const [task, setTask] = useState<{ kind: 'gen' | 'export'; progress: number } | null>(null);
@@ -74,12 +77,11 @@ export function BgmPanel({ session, disabled }: { session: DubSession; disabled:
             setTask({ kind: 'gen', progress: Number(event.progress) || 0 });
           if (event.type === 'error')
             throw new Error(gpuBusyMessage(event) || String(event.reason || 'Music failed'));
-          if (event.type === 'done')
-            setState((prev) => ({
-              has_track: true,
-              style,
-              revision: Number(event.revision) || prev.revision + 1,
-            }));
+          if (event.type === 'done') {
+            const revision = Number(event.revision) || state.revision + 1;
+            setState({ has_track: true, style, revision });
+            noteBgmRevision(jobId, revision);
+          }
           return event.type === 'done';
         },
       );
@@ -208,7 +210,10 @@ export function BgmPanel({ session, disabled }: { session: DubSession; disabled:
                     step={0.05}
                     value={gain}
                     disabled={locked}
-                    onChange={(event) => setGain(Number(event.target.value))}
+                    onChange={(event) => {
+                      setBgmGain(Number(event.target.value));
+                      setBgmMuted(false);
+                    }}
                   />
                   <span className="w-9 text-right tabular-nums">{Math.round(gain * 100)}%</span>
                 </label>

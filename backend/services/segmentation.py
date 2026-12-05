@@ -17,6 +17,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Sequence
 
+from services import timing_rules
+
 
 MIN_DUR = 1.5         # seconds — below this, a segment must merge
 MIN_CHARS = 12        # characters — below this, a segment must merge (Latin-ish)
@@ -24,7 +26,7 @@ MIN_WORDS = 3         # words — below this, a segment is considered a fragment
 STITCH_DUR = 2.5      # seconds — pair of short neighbors under this combine even when each is legal
 STITCH_GAP = 0.9      # seconds — max silence between two stitch candidates
 IDEAL_DUR = 4.5       # seconds — target length for splits
-MAX_DUR = 9.0         # seconds — above this, force a split
+MAX_DUR = timing_rules.MAX_SEG_DUR_S  # seconds — above this, force a split
 MAX_CHARS = 140       # characters — above this, force a split
 MERGE_GAP = 0.6       # seconds — tolerated silence when folding a fragment backward
 MERGE_GAP_ULTRA = 2.0 # seconds — wider gap tolerated for ultra-short (< 0.5s or < 3 chars)
@@ -654,6 +656,61 @@ def segment_transcript(
     segments = _stitch_adjacent_shorts(segments)
     segments = _merge_short(segments)
     return [s.to_dict() for s in segments]
+
+
+def _chunk_time(value) -> Optional[float]:
+    return float(value) if isinstance(value, (int, float)) else None
+
+
+def result_segments(result: dict) -> List[dict]:
+    """The timed segments of any ASR backend's result.
+
+    Backends promise ``chunks`` (see ``services.asr_backend``); ``segments``
+    is optional. The transformers Whisper pipeline (the fallback when
+    CTranslate2 cannot load, e.g. without cuDNN 8) returns only ``text`` and
+    ``chunks``, so a caller that read ``segments`` alone got the words with
+    every timing dropped: no captions, no cuts, duration 0. Word-level chunks
+    are grouped into phrases that keep their ``words``; phrase-level chunks
+    map one to one. A missing end (the pipeline leaves the last one open)
+    becomes the next start, or stays ``None`` for a phrase.
+    """
+    if not isinstance(result, dict):
+        return []
+    segments = result.get("segments")
+    if segments:
+        return list(segments)
+    chunks = [
+        c for c in (result.get("chunks") or [])
+        if isinstance(c, dict) and str(c.get("text") or "").strip()
+    ]
+    if not chunks:
+        return []
+
+    def span(chunk: dict) -> tuple:
+        stamp = tuple(chunk.get("timestamp") or ()) + (None, None)
+        return _chunk_time(stamp[0]), _chunk_time(stamp[1])
+
+    if any(len(str(c["text"]).split()) > 1 for c in chunks):
+        out = []
+        for chunk in chunks:
+            start, end = span(chunk)
+            out.append({"start": start, "end": end, "text": str(chunk["text"]).strip()})
+        return out
+
+    words: List[Word] = []
+    for i, chunk in enumerate(chunks):
+        start, end = span(chunk)
+        if start is None:
+            continue
+        if end is None or end <= start:
+            following = span(chunks[i + 1])[0] if i + 1 < len(chunks) else None
+            end = following if following is not None and following > start else start + 0.3
+        words.append(Word(start=start, end=end, text=str(chunk["text"]).strip()))
+    return [
+        {"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text,
+         "words": s.extra.get("words", [])}
+        for s in _build_segments_from_words(words)
+    ]
 
 
 def assign_speakers_from_diarization(

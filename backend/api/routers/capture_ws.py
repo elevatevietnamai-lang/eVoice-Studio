@@ -729,7 +729,8 @@ async def _recover_silent_sherpa(
                 )
         except Exception:
             logger.exception("silent-model demotion failed")
-        segments = (result or {}).get("segments") or [
+        from services.segmentation import result_segments
+        segments = result_segments(result or {}) or [
             {"start": 0.0, "end": None, "text": text}
         ]
         return text, segments
@@ -1258,7 +1259,8 @@ async def _transcribe_buffer_full(
             result = backend.transcribe(tmp, word_timestamps=False, **prompt_kwargs)
             elapsed = round(time.perf_counter() - t0, 2)
 
-            segments = result.get("segments", [])
+            from services.segmentation import result_segments
+            segments = result_segments(result)
             full_text = _result_text(result)
 
             # Wave 1.1: strip Whisper hallucination loops from the final

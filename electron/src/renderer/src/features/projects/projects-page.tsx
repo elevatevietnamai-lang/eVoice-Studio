@@ -14,7 +14,7 @@ import {
 } from '../longform/longform-session';
 import { projectLibrary } from '../longform/project-library';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -32,6 +32,7 @@ import {
   PencilIcon,
   SaveIcon,
   SearchIcon,
+  SquarePlayIcon,
   TrashIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -68,20 +69,16 @@ import {
   detachDubProject,
 } from '../dub/dub-session';
 import { projectPayload, type DubProject } from './project-format';
+import type { LibraryKind, ProjectsSearch } from './projects-search';
+import { recentProjects, type Library } from '../video-editor/library';
+import { diskStore, migrateBrowserProjects } from '../video-editor/disk-library';
 import { RenderDetails, renderRecipe, type RenderRecord } from './render-details';
 import { Checkbox } from '@/components/ui/checkbox';
 import { segmentedFrameClass } from '@/components/segmented';
 import { cn } from '@/lib/utils';
 
-type LibraryKind =
-  | 'dub'
-  | 'stories'
-  | 'audiobooks'
-  | 'profiles'
-  | 'transcripts'
-  | 'history'
-  | 'exports';
 type Filter = 'all' | LibraryKind;
+type ProjectKind = 'dub' | Mode | 'editor';
 
 interface ExportRecord {
   id: string;
@@ -98,7 +95,7 @@ interface LibraryRow {
   name: string;
   subtitle: string;
   updatedAt: number;
-  projectKind?: 'dub' | Mode;
+  projectKind?: ProjectKind;
   profile?: Profile;
   transcript?: TranscriptEntry;
   take?: HistoryItem;
@@ -136,11 +133,34 @@ export function ProjectsPage() {
   const [rename, setRename] = useState('');
   const [name, setName] = useState(session.project?.name || session.filename);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  // The filter is the `?kind=` of the URL, so a feature or a bookmark can open one kind.
+  const { kind: linkedKind } = useSearch({ strict: false }) as ProjectsSearch;
+  const [filter, showFilter] = useState<Filter>(linkedKind ?? 'all');
+  useEffect(() => showFilter(linkedKind ?? 'all'), [linkedKind]);
+  const setFilter = (next: Filter) => {
+    showFilter(next);
+    runRendererTask('Projects filter', () =>
+      navigate({ to: '/projects', search: next === 'all' ? {} : { kind: next }, replace: true }),
+    );
+  };
+  // Video editor projects live on disk (the data folder); older browser copies move there once.
+  const [editorLibrary, setEditorLibrary] = useState<Library>({ version: 1, current: null, projects: [] });
+  const reloadEditor = async () => {
+    try {
+      setEditorLibrary(await diskStore.list());
+    } catch {
+      // The backend is not answering: the other kinds still list.
+    }
+  };
+  useEffect(() => {
+    void migrateBrowserProjects(diskStore)
+      .catch(() => undefined)
+      .then(reloadEditor);
+  }, []);
   const [view, setView] = useState<'grid' | 'list'>('list');
   const [confirm, setConfirm] = useState<{
     id: string;
-    kind: 'dub' | Mode;
+    kind: ProjectKind;
     action: 'open' | 'rename';
   } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -190,6 +210,7 @@ export function ProjectsPage() {
         client.invalidateQueries({ queryKey: ['projects'] }),
         client.invalidateQueries({ queryKey: ['longform-projects'] }),
       ]);
+      await reloadEditor();
     } catch (error) {
       setError(describeError(error));
     } finally {
@@ -212,7 +233,16 @@ export function ProjectsPage() {
   const apply = () =>
     act(async () => {
       if (!confirm) return;
-      if (confirm.kind !== 'dub') {
+      if (confirm.kind === 'editor') {
+        // The editor keeps its projects on disk; it opens the library's current one.
+        if (confirm.action === 'rename') {
+          const project = await diskStore.get(confirm.id);
+          if (project) await diskStore.save(confirm.id, { ...project, name: rename.trim() });
+        } else {
+          await diskStore.open(confirm.id);
+          await navigate({ to: '/editor' });
+        }
+      } else if (confirm.kind !== 'dub') {
         if (longformSession.state.active) throw new Error('Longform work is active');
         if (confirm.action === 'rename') await projectLibrary.rename(confirm.id, rename);
         else {
@@ -273,6 +303,8 @@ export function ProjectsPage() {
           if (row.projectKind === 'dub') {
             await apiJson('/projects/' + id, { method: 'DELETE' });
             detachDubProject(row.id);
+          } else if (row.projectKind === 'editor') {
+            await diskStore.remove(row.id);
           } else if (row.projectKind) {
             await projectLibrary.remove(row.id);
             for (const mode of ['stories', 'audiobook'] as const) {
@@ -291,6 +323,7 @@ export function ProjectsPage() {
         }
       }
       setSelected((current) => new Set([...current].filter((key) => !removed.has(key))));
+      await reloadEditor();
       setDeletedCount(removed.size);
       setDeleting(failed.length ? failed : null);
       setDeleteError(messages.length ? messages.join('\n') : null);
@@ -332,6 +365,17 @@ export function ProjectsPage() {
         projectKind: project.mode,
         subtitle: t(project.mode === 'stories' ? 'nav.stories' : 'audiobook.title'),
         updatedAt: timestamp(project.updatedAt),
+      });
+    }
+    for (const project of recentProjects(editorLibrary)) {
+      result.push({
+        key: 'editor:' + project.id,
+        id: project.id,
+        name: project.name.trim() || t('editor.untitled'),
+        kind: 'editor',
+        projectKind: 'editor',
+        subtitle: t('editor.title'),
+        updatedAt: project.updatedAt,
       });
     }
     for (const profile of profiles.data || []) {
@@ -398,6 +442,7 @@ export function ProjectsPage() {
     return result.sort((a, b) => b.updatedAt - a.updatedAt);
   }, [
     books.data,
+    editorLibrary,
     exports.data,
     history.data,
     profiles.data,
@@ -413,6 +458,7 @@ export function ProjectsPage() {
       dub: 0,
       stories: 0,
       audiobooks: 0,
+      editor: 0,
       profiles: 0,
       transcripts: 0,
       history: 0,
@@ -436,6 +482,7 @@ export function ProjectsPage() {
     { id: 'dub', label: t('projects.dub_projects'), icon: FilmIcon },
     { id: 'stories', label: t('projects.stories'), icon: AudioLinesIcon },
     { id: 'audiobooks', label: t('projects.audiobooks'), icon: BookOpenIcon },
+    { id: 'editor', label: t('editor.title'), icon: SquarePlayIcon },
     {
       id: 'profiles',
       label: t('projects.voice_profiles'),
@@ -694,13 +741,15 @@ export function ProjectsPage() {
                       ? 'projects.stories'
                       : row.kind === 'audiobooks'
                         ? 'projects.audiobooks'
-                        : row.kind === 'profiles'
-                          ? 'projects.voice_profiles'
-                          : row.kind === 'transcripts'
-                            ? 'projects.transcripts'
-                            : row.kind === 'history'
-                              ? 'projects.history'
-                              : 'projects.exports',
+                        : row.kind === 'editor'
+                          ? 'editor.title'
+                          : row.kind === 'profiles'
+                            ? 'projects.voice_profiles'
+                            : row.kind === 'transcripts'
+                              ? 'projects.transcripts'
+                              : row.kind === 'history'
+                                ? 'projects.history'
+                                : 'projects.exports',
                 );
                 return (
                   <article
@@ -733,6 +782,8 @@ export function ProjectsPage() {
                             <FilmIcon className="size-4" />
                           ) : row.kind === 'audiobooks' ? (
                             <BookOpenIcon className="size-4" />
+                          ) : row.kind === 'editor' ? (
+                            <SquarePlayIcon className="size-4" />
                           ) : row.kind === 'profiles' ? (
                             <FingerprintIcon className="size-4" />
                           ) : row.kind === 'transcripts' ? (

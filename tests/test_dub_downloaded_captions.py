@@ -250,3 +250,11 @@ def test_downloaded_captions_and_uploaded_parser_agree_on_note_handling(tmp_path
     downloaded = [s["text"] for s in parse_vtt_segments(str(track))]
     uploaded = [" ".join(s["text"].split()) for s in parse_srt(NOTE_VTT).segments]
     assert downloaded == uploaded
+
+
+def test_caption_pickup_reports_timing_issues(tmp_path, monkeypatch):
+    result, _job = _seed_from(ROLLING_VTT, tmp_path, monkeypatch)
+    assert set(result["timing"]) == {"lines", "by_code"}
+    from services.timing_lint import timing_summary
+
+    assert result["timing"] == timing_summary(result["segments"], 10.0)

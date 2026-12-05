@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 const fs = (
   globalThis as unknown as {
-    process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string } };
+    process: {
+      getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string };
+    };
   }
 ).process.getBuiltinModule('node:fs');
 const root = 'src/renderer/src/features';
@@ -74,7 +76,7 @@ const EXPLANATIONS: Record<string, string[]> = {
     'workflows.condition_hint',
     'workflowRun.scripts_hint',
   ],
-  'video-editor/media-bin.tsx': ['editor.captions_hint'],
+  'video-editor/resource-rail.tsx': ['editor.captions_hint'],
   'video-editor/properties-panel.tsx': [
     'editor.transition_hint',
     'editor.title_edit_hint',
@@ -110,11 +112,16 @@ const EXPLANATIONS: Record<string, string[]> = {
     'pronunciation.backup_hint',
   ],
   'settings/refinement-settings.tsx': ['settings.llmskills_dictation_refinement_desc'],
+  'settings/remote-backend-settings.tsx': [
+    'settings.remote_backend_desc',
+    'settings.remote_backend_key_placeholder',
+  ],
+  'settings/sharing-settings.tsx': ['sharing.local_help', 'sharing.help'],
   'settings/settings-page.tsx': ['settings.language_desc', 'settings.review_mode_desc'],
   'settings/shortcut-settings.tsx': ['voicePanel.mode_sub'],
   'settings/storage-settings.tsx': ['settings.storage_desc'],
   'settings/system-preflight.tsx': ['setup.system_check_desc'],
-  'settings/usage-settings.tsx': ['settings.usage_desc'],
+  'settings/usage-settings.tsx': ['settings.usage_desc', 'settings.remote_backend_desc'],
 };
 
 // What hands a string to a "?": the HelpHint itself, TitleWithHelp/DisclosureHelp, or a
@@ -147,4 +154,3 @@ describe.each(Object.entries(EXPLANATIONS))('%s', (file, keys) => {
     }
   });
 });
-

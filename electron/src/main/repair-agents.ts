@@ -14,7 +14,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve, win32 } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { randomUUID } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
@@ -347,7 +347,11 @@ interface ProbeResult {
  * Run a short probe without blocking the main process: a synchronous
  * `which`/`--version` per CLI froze every window for up to seconds each.
  */
-export function probe(executable: string, args: string[]): Promise<ProbeResult> {
+export function probe(
+  executable: string,
+  args: string[],
+  extraEnv: NodeJS.ProcessEnv = {},
+): Promise<ProbeResult> {
   return new Promise((resolveProbe) => {
     try {
       const child = execFile(
@@ -356,7 +360,7 @@ export function probe(executable: string, args: string[]): Promise<ProbeResult> 
         {
           encoding: 'utf8',
           timeout: PROBE_TIMEOUT_MS,
-          env: agentChildEnv({}),
+          env: agentChildEnv(extraEnv),
           windowsHide: true,
         },
         (error, stdout, stderr) =>
@@ -395,16 +399,7 @@ async function locate(command: string): Promise<LaunchCommand | null> {
   const shim = paths.find((item) => ['.cmd', '.bat'].includes(extname(item).toLowerCase()));
   if (shim) {
     try {
-      const source = readFileSync(shim, 'utf8');
-      const match = source.match(/["']([^"']+\.(?:exe|m?js|cjs))["']/i);
-      if (match) {
-        const target = match[1].replace(/%~?dp0%?/gi, dirname(shim) + '\\');
-        if (existsSync(target)) {
-          return /\.[cm]?js$/i.test(target)
-            ? { executable: process.execPath, prefix: [target] }
-            : { executable: target, prefix: [] };
-        }
-      }
+      return resolveCmdShim(readFileSync(shim, 'utf8'), shim);
     } catch {
       // Fall through to unavailable rather than invoking an opaque shell shim.
     }
@@ -412,8 +407,75 @@ async function locate(command: string): Promise<LaunchCommand | null> {
   return null;
 }
 
+/**
+ * Resolve a Windows `.cmd`/`.bat` shim to the program it runs, so the CLI is
+ * spawned directly and never through `cmd.exe`.
+ *
+ * npm's cmd-shim names its optional bundled interpreter (`"%dp0%\node.exe"`)
+ * before the script it runs, so taking the first quoted path found an
+ * interpreter that is normally absent and reported every npm-installed CLI as
+ * missing. Every quoted path is considered instead: the shim's own interpreter
+ * (any `IF EXIST` probe or `_prog=` choice, and any `node.exe`) is skipped, a target under `node_modules` wins, an extensionless bin (such as
+ * `opencode-ai\bin\opencode`) is accepted only when the shim runs it with node,
+ * and a shim with no resolvable target stays unavailable.
+ */
+export function resolveCmdShim(
+  source: string,
+  shimPath: string,
+  exists: (path: string) => boolean = existsSync,
+): LaunchCommand | null {
+  const shimDir = win32.dirname(shimPath);
+  // `SET "_prog=node"` (npm 7+) or a bare `node  "%~dp0\…"` line (npm 6).
+  const runsWithNode = /(?:^|[\s"'=\\])node(?:\.exe)?(?=["'\s])/im.test(source);
+  const underNodeModules = (path: string) => /(?:^|\\)node_modules\\/i.test(path);
+  // cmd-shim probes for a bundled interpreter (`IF EXIST "%dp0%\node.exe"`,
+  // or `sh.exe` for a shell script) and names it before the program it runs.
+  const interpreters = new Set(
+    Array.from(source.matchAll(/\bIF\s+EXIST\s+["']([^"'\r\n]+)["']/gi), (match) =>
+      match[1].toLowerCase(),
+    ),
+  );
+  const candidates: string[] = [];
+  for (const match of source.matchAll(/["']([^"'\r\n]+)["']/g)) {
+    const raw = match[1];
+    // `SET "_prog=%dp0%\node.exe"` chooses the interpreter; it launches nothing.
+    if (/^\s*[A-Za-z_]\w*=/.test(raw) || interpreters.has(raw.toLowerCase())) continue;
+    const expanded = raw.replace(/%~dp0%?|%dp0%/gi, `${shimDir}\\`);
+    // Any other %VAR% is runtime state a direct spawn cannot reproduce.
+    if (expanded.includes('%')) continue;
+    const target = win32.normalize(expanded);
+    if (/^node(?:\.exe)?$/i.test(win32.basename(target))) continue;
+    const extension = win32.extname(target).toLowerCase();
+    const runnable =
+      ['.exe', '.js', '.mjs', '.cjs'].includes(extension) ||
+      (extension === '' && runsWithNode && underNodeModules(target));
+    if (runnable && !candidates.includes(target)) candidates.push(target);
+  }
+  const ordered = [
+    ...candidates.filter(underNodeModules),
+    ...candidates.filter((path) => !underNodeModules(path)),
+  ];
+  const target = ordered.find((path) => exists(path));
+  if (!target) return null;
+  return win32.extname(target).toLowerCase() === '.exe'
+    ? { executable: target, prefix: [] }
+    : { executable: process.execPath, prefix: [target] };
+}
+
+/**
+ * Environment a resolved CLI needs: a script runs through Electron's own
+ * binary, which must act as node instead of opening a second app window.
+ */
+export function launchEnv(command: LaunchCommand): NodeJS.ProcessEnv {
+  return command.prefix.length ? { ELECTRON_RUN_AS_NODE: '1' } : {};
+}
+
 async function versionOf(command: LaunchCommand): Promise<string> {
-  const result = await probe(command.executable, [...command.prefix, '--version']);
+  const result = await probe(
+    command.executable,
+    [...command.prefix, '--version'],
+    launchEnv(command),
+  );
   return `${result.stdout || result.stderr || ''}`.trim().split(/\r?\n/)[0]?.slice(0, 120) || '';
 }
 
@@ -1127,7 +1189,10 @@ function agentFinalTexts(output: string): string[] {
 /** The brief between the markers, from any agent's output (Codex prints plain text). */
 export function parseDubResearchBrief(output: string): string {
   const structured = agentFinalTexts(output);
-  const marked = new RegExp(`${BRIEF_OPEN}[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n[ \\t]*${BRIEF_CLOSE}`, 'g');
+  const marked = new RegExp(
+    `${BRIEF_OPEN}[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n[ \\t]*${BRIEF_CLOSE}`,
+    'g',
+  );
   for (const candidate of [output, ...structured].reverse()) {
     const body = [...candidate.matchAll(marked)].at(-1)?.[1]?.trim();
     if (body && body.length >= 80) return trimResearchBrief(body);
@@ -1544,7 +1609,7 @@ export async function registerRepairAgents(
           NO_COLOR: '1',
           FORCE_COLOR: '0',
           VOICESTUDIO_REPAIR_CONTEXT_FILE: apiBridge.contextFile,
-          ...(command.prefix.length ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+          ...launchEnv(command),
           ...(request.agent === 'opencode' && apiBridge.openCodeConfigFile
             ? { OPENCODE_CONFIG: apiBridge.openCodeConfigFile }
             : {}),
@@ -1618,7 +1683,7 @@ export async function registerRepairAgents(
    * One non-interactive agent run in a fresh temp folder: translation, a chat
    * completion, or video research. Shares one slot, so only one runs at a time.
    */
-  const runOneShot = async <T,>(options: {
+  const runOneShot = async <T>(options: {
     agent: RepairAgentId;
     requestId?: string;
     model: string;
@@ -1722,7 +1787,7 @@ export async function registerRepairAgents(
         translationChild = spawn(command.executable, args, {
           cwd: translationTemp!,
           env: agentChildEnv({
-            ...(command.prefix.length ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+            ...launchEnv(command),
             NO_COLOR: '1',
             FORCE_COLOR: '0',
             ...(options.agent === 'opencode' ? { OPENCODE_CONFIG: openCodeConfigPath } : {}),
@@ -1809,10 +1874,7 @@ export async function registerRepairAgents(
             })
           : [];
         return {
-          prompt: dubResearchPrompt(
-            sees ? request : { ...request, frames: [] },
-            framePaths,
-          ),
+          prompt: dubResearchPrompt(sees ? request : { ...request, frames: [] }, framePaths),
           args: researchLaunchArgs(request.agent, folder, framePaths),
           openCodePermission: { '*': 'deny', webfetch: 'allow', websearch: 'allow' },
         };
@@ -1830,7 +1892,7 @@ export async function registerRepairAgents(
   });
   const gemini = createGeminiAccount({
     locate: () => locate('agy'),
-    env: () => agentChildEnv({ NO_COLOR: '1', FORCE_COLOR: '0' }),
+    env: (command) => agentChildEnv({ NO_COLOR: '1', FORCE_COLOR: '0', ...launchEnv(command) }),
     terminate: terminateAgentProcess,
     openExternal: (url) => shell.openExternal(url),
   });

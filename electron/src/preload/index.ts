@@ -16,6 +16,7 @@ import {
   APP_MENU_LABELS_CHANNEL,
   APP_MENU_POPUP_CHANNEL,
   APP_NAVIGATE_CHANNEL,
+  type AppMenuAction,
 } from '../shared/app-menu';
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
@@ -83,7 +84,7 @@ const bridge: VoiceStudioBridge = {
     menu: {
       setLabels: (labels) => ipcRenderer.invoke(APP_MENU_LABELS_CHANNEL, labels),
       popup: (point) => ipcRenderer.invoke(APP_MENU_POPUP_CHANNEL, point),
-      onAction: (callback) => subscribe<'command-palette'>(APP_MENU_ACTION_CHANNEL, callback),
+      onAction: (callback) => subscribe<AppMenuAction>(APP_MENU_ACTION_CHANNEL, callback),
     },
     isFullScreen: () => ipcRenderer.invoke('app:is-fullscreen'),
     onFullScreen: (callback) => subscribe<boolean>('app:fullscreen', callback),
@@ -120,6 +121,7 @@ const bridge: VoiceStudioBridge = {
     cancelRender: () => ipcRenderer.invoke('promo:renderCancel'),
     previewTemplate: (input) => ipcRenderer.invoke('promo:previewTemplate', input),
     onRenderProgress: (cb) => subscribe<number>('promo:renderProgress', cb),
+    renderStill: (input) => ipcRenderer.invoke('promo:stillRender', input),
     scenes: {
       list: () => ipcRenderer.invoke('promo:sceneList'),
       get: (id) => ipcRenderer.invoke('promo:sceneGet', id),
@@ -147,6 +149,10 @@ const bridge: VoiceStudioBridge = {
     useRemote: (input) => ipcRenderer.invoke('backend:useRemote', input),
     useLocal: () => ipcRenderer.invoke('backend:useLocal'),
     websocketUrl: (path) => ipcRenderer.invoke('backend:websocketUrl', path),
+  },
+  gpu: {
+    reportCompositorFailure: () => ipcRenderer.invoke('gpu:reportCompositorFailure') as Promise<void>,
+    resetCacheAndRestart: () => ipcRenderer.invoke('gpu:resetCacheAndRestart') as Promise<void>,
   },
   maintenance: {
     scanReset: () => ipcRenderer.invoke('maintenance:scanReset'),
