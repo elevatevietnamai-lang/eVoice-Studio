@@ -263,7 +263,208 @@ def do_apply(code: str, staging: Path) -> str:
     return f"{code}: applied {len(good)} strings (rejected {len(bad)})"
 
 
+# ───────────────────────────────────────────────────────────── vi rewrite (polish an existing locale)
+#
+#   rewrite  current vi + en -> <staging>/vi.rewrite.json  {key: {en, old, new, reason}}  (changed keys only)
+#   sheet    vi.rewrite.json -> vi.review.csv + vi.review.html for the native-speaker review
+#
+# Backends: `agy` (default, no key) or `api` (Gemini API, GEMINI_API_KEY from the environment, never
+# written anywhere). Run the API backend without touching pyproject.toml:
+#   uv run --with google-genai python scripts/i18n_translate_agy.py rewrite --backend api ...
+
+TAG = re.compile(r"</?\d+>")
+REASONS = ("case", "term", "mistranslation", "unit", "wordy", "tone")
+VI_GLOSSARY = """Vietnamese glossary (use exactly these):
+- voice cloning / clone a voice -> nhân bản giọng; dub / dubbing -> lồng tiếng; subtitle(s) / caption(s) -> phụ đề;
+  hardsub / burn in subtitles -> phụ đề cứng / in phụ đề vào video
+- engine -> keep the English word "engine" (never "công cụ", which means "tool"); model -> mô hình
+- render / export a video -> xuất video; "rendered in {{gen}}s" (generation time) -> "tạo trong {{gen}} giây"
+- voice design -> thiết kế giọng; dictation -> đọc chính tả; transcribe / transcript -> chép lời / bản chép lời
+- segment -> đoạn; timeline -> dòng thời gian; track, clip -> track, clip; preview -> xem trước; cache -> bộ nhớ đệm
+- Settings -> Cài đặt; toggle X -> "Bật/tắt X" or a concrete verb (e.g. "Ẩn/hiện thanh bên"), never "Chuyển đổi"
+- "{{x}}s" (seconds): "{{x}} giây" in sentences; keep "{{x}}s" only in very short labels/badges
+- Keep unchanged: VoiceStudio, eVoice Studio, engine/model names (IndexTTS, CosyVoice, OmniVoice, VoxCPM, Supertonic...),
+  Hugging Face, FFmpeg, yt-dlp, Twilio, YouTube, file formats (MP4, WAV, SRT), key combos, units (MB, GB, ms, BPM),
+  environment variable names (e.g. OMNIVOICE_API_KEY), every {{placeholder}} and every <1>...</1> tag."""
+VI_STYLE = """Style: natural, short, everyday Vietnamese a non-technical user understands at a glance.
+Sentence case: capitalise only the first letter of labels, buttons, headings (and proper nouns).
+Buttons are short verbs ("Lưu", "Xuất video", "Thử lại"). Avoid starting every sentence with "Hãy".
+Do not address the user with a pronoun (no "bạn"); phrase around it. Keep labels/buttons within ~1.4x the English length.
+Errors say what happened and what to do."""
+
+
+def run_api(prompt: str, model: str) -> str:
+    import os
+    try:
+        from google import genai  # dev-only; see `uv run --with google-genai` above
+    except ImportError as exc:
+        raise SystemExit("google-genai missing: run via `uv run --with google-genai python ...`") from exc
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise SystemExit("GEMINI_API_KEY is not set (the key is read from the environment only)")
+    client = genai.Client()
+    interaction = client.interactions.create(
+        model=model, input=prompt, store=False,
+        generation_config={"thinking_level": "low"},
+        response_format={"type": "text", "mime_type": "application/json", "schema": {
+            "type": "object", "additionalProperties": {"type": "object", "properties": {
+                "vi": {"type": "string"}, "reason": {"type": "string", "enum": list(REASONS)}},
+                "required": ["vi", "reason"]}}},
+    )
+    return interaction.output_text or ""
+
+
+def rewrite_prompt(pairs: dict[str, dict[str, str]]) -> str:
+    return (
+        "You are a native Vietnamese UI writer polishing the Vietnamese interface of a desktop app for voice cloning, "
+        "voice design, video dubbing, subtitles and promo/video editing. Each key has the English source (en) and the "
+        "current Vietnamese (vi). The key name shows where the text appears.\n"
+        f"{VI_GLOSSARY}\n{VI_STYLE}\n"
+        "Return ONLY a JSON object containing just the keys whose Vietnamese should change, each as "
+        "{\"vi\": \"<new text>\", \"reason\": one of " + ", ".join(REASONS) + "}. "
+        "Leave out keys that are already correct and natural. Keep \\n line breaks. "
+        "Keys ending _one/_other are plural forms of one sentence: keep them consistent.\n\n"
+        + json.dumps(pairs, ensure_ascii=False, indent=1))
+
+
+def validate_rewrite(en: dict[str, str], vi: dict[str, str], out: dict) -> tuple[dict, dict]:
+    good: dict[str, dict] = {}
+    bad: dict[str, str] = {}
+    for key, item in out.items():
+        if key not in en or not isinstance(item, dict):
+            bad[key] = "unknown key or bad shape"
+            continue
+        new, reason = item.get("vi"), item.get("reason")
+        if reason not in REASONS:
+            bad[key] = f"bad reason {reason!r}"
+        elif not isinstance(new, str) or not new.strip():
+            bad[key] = "missing or empty"
+        elif placeholders(new) != placeholders(en[key]):
+            bad[key] = "placeholders changed"
+        elif re.search(r"\w", PLACEHOLDER.sub("", en[key])) and not re.search(r"\w", PLACEHOLDER.sub("", new)):
+            bad[key] = "placeholder-only value"  # same rule as tests/test_locale_parity.py
+        elif sorted(TAG.findall(new)) != sorted(TAG.findall(en[key])):
+            bad[key] = "tags changed"
+        elif re.search(r"```|</?[a-z]+>", new) or "_V_" in new:
+            bad[key] = "markup leaked in"
+        elif ("\n" in en[key]) != ("\n" in new):
+            bad[key] = "line breaks changed"
+        elif new.strip() != vi[key]:
+            good[key] = {"en": en[key], "old": vi[key], "new": new.strip(), "reason": reason}
+    return good, bad
+
+
+def rewrite_todo(locales_dir: Path, prefixes: list[str], keys: list[str], limit: int) -> tuple[dict, dict, dict]:
+    load_flat = lambda c: flat(json.loads((locales_dir / f"{c}.json").read_text(encoding="utf-8")))
+    en, vi = load_flat("en"), load_flat("vi")
+    # Strings vi deliberately keeps in English (brands, units, key combos) stay out: todo_for() uses them.
+    pool = [k for k in en if isinstance(en[k], str) and k in vi and vi[k] != en[k]]
+    picked = [k for k in keys if k in pool]
+    if prefixes:
+        per = max(1, (limit - len(picked)) // len(prefixes)) if limit else None
+        for p in prefixes:
+            picked += [k for k in pool if k.startswith(p) and k not in picked][:per]
+    elif not keys:
+        picked = pool
+    picked = picked[:limit] if limit else picked
+    return en, vi, {k: {"en": en[k], "vi": vi[k]} for k in picked}
+
+
+def do_rewrite(args) -> str:
+    en, vi, todo = rewrite_todo(args.locales_dir, args.prefix, args.key, args.limit)
+    path = args.staging / "vi.rewrite.json"
+    done = load(path)
+    seen = set(load(args.staging / "vi.rewrite.seen.json"))
+    todo = {k: v for k, v in todo.items() if k not in seen}
+    call = (lambda p: run_api(p, args.api_model)) if args.backend == "api" else (lambda p: run_agy(p, args.translator))
+    rejected: dict[str, str] = {}
+    for batch in batches(todo, args.batch):
+        try:
+            good, bad = validate_rewrite(en, vi, extract_json(call(rewrite_prompt(batch))))
+        # Network, parse or agy error: leave the batch unseen so a rerun retries it.
+        except Exception as exc:  # noqa: BLE001
+            print(f"vi: rewrite batch failed: {exc}", file=sys.stderr)
+            continue
+        done.update(good)
+        rejected.update(bad)
+        seen.update(batch)
+        save(path, done)
+        save(args.staging / "vi.rewrite.seen.json", sorted(seen))
+    return f"vi: looked at {len(seen)} keys, {len(done)} changes proposed, {len(rejected)} rejected {sorted(rejected.items())[:3]}"
+
+
+def do_sheet(args) -> str:
+    import csv
+    import html
+    rows = load(args.staging / "vi.rewrite.json")
+    auto = set(args.auto_accept)
+    # Rows that still need a human first, then the pre-accepted ones; each group by namespace.
+    order = sorted(rows, key=lambda k: (rows[k]["reason"] in auto, k.split(".")[0], k))
+    with (args.staging / "vi.review.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["key", "en", "vi_old", "vi_new", "reason", "accept (Y/N)", "manual_fix"])
+        for k in order:
+            r = rows[k]
+            w.writerow([k, r["en"], r["old"], r["new"], r["reason"], "Y" if r["reason"] in auto else "", ""])
+    e = html.escape
+    todo = [k for k in order if rows[k]["reason"] not in auto]
+    body = "".join(
+        f"<tr><td><code>{e(k)}</code></td><td>{e(rows[k]['en'])}</td><td class=old>{e(rows[k]['old'])}</td>"
+        f"<td class=new>{e(rows[k]['new'])}</td><td>{e(rows[k]['reason'])}</td></tr>" for k in todo)
+    note = f" ({len(rows) - len(todo)} rows auto-accepted: {', '.join(sorted(auto))})" if auto else ""
+    (args.staging / "vi.review.html").write_text(
+        "<!doctype html><meta charset=utf-8><title>vi review</title><style>body{font:14px system-ui;margin:16px}"
+        "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;vertical-align:top}"
+        ".old{color:#a33}.new{color:#063;font-weight:600}code{font-size:12px}</style>"
+        f"<h1>vi rewrite: {len(todo)} to review{e(note)}</h1>"
+        "<table><tr><th>key<th>English<th>vi cũ<th>vi mới<th>lý do</tr>"
+        f"{body}</table>", encoding="utf-8")
+    return f"vi: wrote vi.review.csv ({len(rows)} rows) and vi.review.html ({len(todo)} to review) in {args.staging}"
+
+
+def do_apply_vi(args) -> str:
+    """Apply the reviewed CSV to <locales-dir>/vi.json: manual_fix wins, else vi_new on Y; keys absent
+    from that folder's en.json (another branch) are skipped, and everything is re-validated."""
+    import csv
+    en_tree = json.loads((args.locales_dir / "en.json").read_text(encoding="utf-8"))
+    en = flat(en_tree)
+    vi_path = args.locales_dir / "vi.json"
+    raw = vi_path.read_text(encoding="utf-8")
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    tree = json.loads(raw)
+    vi = flat(tree)
+    picked: dict[str, dict] = {}
+    with (args.staging / "vi.review.csv").open(encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            fix, ok = row["manual_fix"].strip(), row["accept (Y/N)"].strip().upper() == "Y"
+            if row["key"] in en and row["key"] in vi and (fix or ok):
+                picked[row["key"]] = {"vi": fix or row["vi_new"], "reason": row["reason"]}
+    good, bad = validate_rewrite(en, vi, picked)
+    for key, item in good.items():
+        set_key(tree, key, item["new"])
+    text = json.dumps(tree, ensure_ascii=False, indent=2) + "\n"
+    vi_path.write_text(text.replace("\n", newline), encoding="utf-8", newline="")
+    return f"vi: applied {len(good)} to {vi_path} (rejected {len(bad)}: {sorted(bad.items())[:3]})"
+
+
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] in ("rewrite", "sheet", "apply-vi"):
+        ap = argparse.ArgumentParser(description="Polish the existing vi catalog (changed keys only).")
+        ap.add_argument("step", choices=["rewrite", "sheet", "apply-vi"])
+        ap.add_argument("--auto-accept", nargs="*", default=[], choices=REASONS,
+                        help="sheet: pre-fill Y for these reasons so the review covers only the rest")
+        ap.add_argument("--staging", type=Path, default=DEFAULT_STAGING)
+        ap.add_argument("--locales-dir", type=Path, default=LOCALES,
+                        help="folder holding en.json + vi.json (e.g. extracted from another branch)")
+        ap.add_argument("--backend", choices=["agy", "api"], default="agy")
+        ap.add_argument("--translator", default="gemini-4-argon-low", help="agy model")
+        ap.add_argument("--api-model", default="gemini-4-argon")
+        ap.add_argument("--batch", type=int, default=50)
+        ap.add_argument("--prefix", nargs="*", default=[], help="only keys under these namespaces")
+        ap.add_argument("--key", nargs="*", default=[], help="always include these keys")
+        ap.add_argument("--limit", type=int, default=0, help="cap on keys looked at (trial runs)")
+        args = ap.parse_args()
+        print({"rewrite": do_rewrite, "sheet": do_sheet, "apply-vi": do_apply_vi}[args.step](args))
+        return 0
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["plan", "translate", "review", "export", "merge", "apply"])
     ap.add_argument("--locales", nargs="*", default=sorted(LANGUAGES))
