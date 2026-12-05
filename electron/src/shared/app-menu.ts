@@ -143,6 +143,13 @@ export const APP_MENU_PAGES = [
     group: 'dub',
   },
   {
+    path: '/channel-kit',
+    key: 'channelKit.title',
+    fallback: 'Channel',
+    description: 'channelKit.menu_description',
+    group: 'dub',
+  },
+  {
     path: '/batch',
     key: 'nav.batch_dub',
     fallback: 'Batch Dubbing',

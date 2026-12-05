@@ -294,7 +294,8 @@ async def transcribe_audio(
         elapsed = round(time.perf_counter() - t0, 2)
 
         # Normalize result shape
-        segments = result.get("segments", [])
+        from services.segmentation import result_segments
+        segments = result_segments(result)
         full_text = result.get("text", "")
         if not full_text and segments:
             full_text = " ".join(s.get("text", "") for s in segments).strip()
