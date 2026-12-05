@@ -14,7 +14,7 @@ metadata and the backend fallback mirror it.
 
 ### Changed
 
-- Buttons inside a button group, tab bar or toggle group take the same 8 px corner as a lone button, in a 12 px frame (#PR)
+- Buttons inside a button group, tab bar or toggle group take the same 8 px corner as a lone button, in a 12 px frame (#132)
 
 ## [0.5.7-beta.15] — 2026-12-06
 
