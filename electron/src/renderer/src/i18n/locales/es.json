@@ -3069,7 +3069,9 @@
   },
   "dubStyle": {
     "label": "Instrucciones de estilo de traducción",
-    "help": "Describe el tono, el público y la adaptación, por ejemplo conservar los chistes y adaptar los modismos con naturalidad. Se guarda en el proyecto y se aplica a la traducción y los ajustes de duración. Déjalo vacío para el estilo predeterminado."
+    "help": "Describe el tono, el público y la adaptación, por ejemplo conservar los chistes y adaptar los modismos con naturalidad. Se guarda en el proyecto y se aplica a la traducción y los ajustes de duración. Déjalo vacío para el estilo predeterminado.",
+    "show_more": "Mostrar todo",
+    "show_less": "Mostrar menos"
   },
   "dubResearch": {
     "button": "Investigar el vídeo con {{agent}}",

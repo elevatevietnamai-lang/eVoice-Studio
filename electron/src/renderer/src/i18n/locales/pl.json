@@ -3071,7 +3071,9 @@
   },
   "dubStyle": {
     "label": "Instrukcje stylu tłumaczenia",
-    "help": "Opisz ton, odbiorców i sposób adaptacji, np. zachowanie żartów i naturalne tłumaczenie idiomów. Zapisywane w projekcie i stosowane przy tłumaczeniu oraz dopasowaniu czasu. Pozostaw puste dla stylu domyślnego."
+    "help": "Opisz ton, odbiorców i sposób adaptacji, np. zachowanie żartów i naturalne tłumaczenie idiomów. Zapisywane w projekcie i stosowane przy tłumaczeniu oraz dopasowaniu czasu. Pozostaw puste dla stylu domyślnego.",
+    "show_more": "Pokaż wszystko",
+    "show_less": "Pokaż mniej"
   },
   "dubResearch": {
     "button": "Zbadaj wideo za pomocą {{agent}}",

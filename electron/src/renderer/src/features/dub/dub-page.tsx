@@ -241,6 +241,17 @@ export function DubPage() {
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
+  // A long style guide (an agent's research summary runs to dozens of lines) is shown about six
+  // lines tall and scrolls; "Show all" lets it grow to its full text.
+  const styleGuide = useRef<HTMLTextAreaElement>(null);
+  const [styleGuideExpanded, setStyleGuideExpanded] = useState(false);
+  const [styleGuideOverflows, setStyleGuideOverflows] = useState(false);
+  const styleGuideText = session.translationInstructions || '';
+  useLayoutEffect(() => {
+    const element = styleGuide.current;
+    if (!element || styleGuideExpanded) return;
+    setStyleGuideOverflows(element.scrollHeight > element.clientHeight + 1);
+  }, [styleGuideText, styleGuideExpanded]);
   const subtitles = useRef<HTMLInputElement>(null);
   const cursors = useRef(new Map<string, number>());
   const mainScroll = useRef<HTMLDivElement>(null);
@@ -1549,6 +1560,7 @@ export function DubPage() {
                   <HelpHint label={t('dubStyle.label')}>{t('dubStyle.help')}</HelpHint>
                 </span>
                 <Textarea
+                  ref={styleGuide}
                   id="dub-translation-instructions"
                   rows={4}
                   maxLength={5000}
@@ -1557,8 +1569,26 @@ export function DubPage() {
                   onChange={(event) =>
                     setDubTranslationOptions({ translationInstructions: event.target.value })
                   }
-                  className="resize-y"
+                  data-collapsed={styleGuideExpanded ? undefined : ''}
+                  className={cn(
+                    'resize-y',
+                    !styleGuideExpanded && 'max-h-36 resize-none overflow-y-auto',
+                  )}
                 />
+                {(styleGuideOverflows || styleGuideExpanded) && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-controls="dub-translation-instructions"
+                    aria-expanded={styleGuideExpanded}
+                    onClick={() => setStyleGuideExpanded((value) => !value)}
+                  >
+                    <ChevronDownIcon
+                      className={cn('transition-transform', styleGuideExpanded && 'rotate-180')}
+                    />
+                    {t(styleGuideExpanded ? 'dubStyle.show_less' : 'dubStyle.show_more')}
+                  </Button>
+                )}
                 {selectedTranslationAgent && (
                   <div
                     data-slot="dub-research"

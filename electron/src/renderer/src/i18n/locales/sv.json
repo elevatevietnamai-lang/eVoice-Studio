@@ -3067,7 +3067,9 @@
   },
   "dubStyle": {
     "label": "Instruktioner för översättningsstil",
-    "help": "Beskriv ton, målgrupp och anpassning, till exempel bevara skämt och översätta idiom naturligt. Sparas i projektet för översättning och tidsanpassning. Lämna tomt för standardstilen."
+    "help": "Beskriv ton, målgrupp och anpassning, till exempel bevara skämt och översätta idiom naturligt. Sparas i projektet för översättning och tidsanpassning. Lämna tomt för standardstilen.",
+    "show_more": "Visa allt",
+    "show_less": "Visa mindre"
   },
   "dubResearch": {
     "button": "Undersök videon med {{agent}}",

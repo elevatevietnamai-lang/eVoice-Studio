@@ -8,6 +8,14 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- A long translation style guide no longer stretches the dubbing panel: it shows about six lines, with Show all to open it fully.
+
+### Changed
+
+- The translation style guide box shows about six lines and scrolls, with Show all / Show less, so a long research summary keeps the dubbing panel short (#135)
+
 ## [0.5.7-beta.15] — 2026-12-06
 
 A small fix-up for beta.14: emoji left over from the original project are gone, so the
