@@ -76,7 +76,7 @@ const EXPLANATIONS: Record<string, string[]> = {
     'workflows.condition_hint',
     'workflowRun.scripts_hint',
   ],
-  'video-editor/media-bin.tsx': ['editor.captions_hint'],
+  'video-editor/resource-rail.tsx': ['editor.captions_hint'],
   'video-editor/properties-panel.tsx': [
     'editor.transition_hint',
     'editor.title_edit_hint',

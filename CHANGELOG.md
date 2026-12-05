@@ -16,8 +16,10 @@ metadata and the backend fallback mirror it.
 - Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video, and start rendering 45 seconds sooner
 - New Channel page keeps each brand's look, voice and rules in one Channel Kit, with optional illustrations in its style
 - The video editor saves projects as files, opens Promo drafts and has an Agent that edits from a request in words
+- The video editor workspace: resources by category, a player that fills its area, resizable panes and new timeline tools
 
 ### Changed
+- Video editor resources sit in category tabs (Media, Audio, Text, Stickers, Transitions, Filters); the player fills its area and the timeline and properties can be resized (#123)
 - Video editor projects are saved as files in the data folder; projects from browser storage move over on first open (#117)
 - Video editor exports up to 10 minutes (was 5) (#117)
 - Clone, Dub, Longform, the Video editor, Promo video, Transcriptions, Workflows, Tools and Settings keep their explanations behind a "?" beside each title, the way Music Studio does; status lines, warnings and download sizes stay in view
@@ -27,6 +29,8 @@ metadata and the backend fallback mirror it.
 - SVG files in scenes are cleaned with SVGO: scripts, event handlers and outside links are removed (#114)
 
 ### Added
+- Video editor: pick several clips (Ctrl/⌘+click, Shift+click, box), copy and paste, delete left or right of the playhead, ripple delete, freeze frame and markers (#123)
+- Editor Agent commands for ripple delete, side delete, duplicate and markers (#123)
 - Video editor: an Agent panel edits the project from a request in words, using the LLM provider you chose, one undo step per turn (#117)
 - Video editor agent skills: ad from a brief, talking-head cut, cut to the music, long to short and motion design (#117)
 - Video editor agent: titles and captions it adds or zooms are wrapped, or resized when a word or the block is too big, so they stay inside the frame (#117)
@@ -57,6 +61,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 - The model licence dialog has one main button and looks the same on Windows, macOS and Linux: Close is no longer stretched, each accepted model gets its own **Withdraw** beside its name instead of a wide footer button, models show their names rather than repo ids, and once everything is accepted the title, text and icon say so (#121)
+- Page headers keep the search field beside their buttons instead of over them, so its shortcut hint is no longer cut off (#123)
 - Settings rows keep their title readable beside wide controls, the pronunciation **Add entry** fields stack and show their full placeholders, and a model card's Hugging Face access notice wraps inside its card (#104)
 - Cards open and close in one smooth movement: the body fades with the height, the chevron turns with it instead of snapping afterwards, and cards opened from code (What's new, Hear demo, story input, cast list) and confirm rows animate too (#103)
 - Rendering a custom scene no longer waits 45 seconds before the first frame (#114)

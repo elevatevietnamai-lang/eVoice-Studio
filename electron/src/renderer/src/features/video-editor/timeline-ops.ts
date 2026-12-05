@@ -38,7 +38,8 @@ import {
   splitAnimationsAtTime,
   upsertPathKeyframe,
 } from '@/lib/opencut/vendor/animation/keyframes';
-import type { AnimationPath, ElementAnimations } from '@/lib/opencut/vendor/animation/types';
+import type { AnimationNumericPropertyPath, AnimationPath, ElementAnimations } from '@/lib/opencut/vendor/animation/types';
+import { resolveNumberAtTime } from '@/lib/opencut/vendor/animation/values';
 import { mediaTime, ZERO_MEDIA_TIME, type MediaTime } from '@/lib/opencut/vendor/wasm';
 import {
   MAIN_TRACK_ID,
@@ -46,7 +47,9 @@ import {
   MIN_CLIP_SECONDS,
   MIN_SPEED,
   findElement,
+  markersOf,
   newId,
+  secondsOf,
   ticks,
   type EditorMedia,
   type EditorProject,
@@ -811,3 +814,244 @@ export function setTrackFlag(
 }
 
 export type { TextTrack };
+
+// ── several clips at once: delete, ripple delete, delete left/right, copy and paste ──
+
+/** Deletes several clips as one edit; the main track closes its gaps. */
+export function deleteElements(project: EditorProject, refs: readonly ElementRef[]): EditorProject {
+  if (!refs.length) return project;
+  let next = project;
+  for (const ref of refs) next = removeFrom(next, ref);
+  return pruneTracks(refs.some((ref) => ref.trackId === MAIN_TRACK_ID) ? packMain(next) : next);
+}
+
+/**
+ * Deletes clips and closes the gaps they leave on every track: later clips on
+ * the same track move left by the time the deleted clips took. (The main
+ * track always closes its gaps.)
+ */
+export function rippleDeleteElements(project: EditorProject, refs: readonly ElementRef[]): EditorProject {
+  if (!refs.length) return project;
+  const removed = new Set(refs.map((ref) => ref.elementId));
+  const tracks = new Set(refs.map((ref) => ref.trackId));
+  let next = project;
+  for (const trackId of tracks) {
+    next = mapTrack(next, trackId, (track) => {
+      const gone = track.elements.filter((element) => removed.has(element.id));
+      const kept = track.elements.filter((element) => !removed.has(element.id));
+      if (track.id === MAIN_TRACK_ID) return { ...track, elements: kept } as TimelineTrack;
+      return {
+        ...track,
+        elements: kept.map((element) => {
+          const shift = gone
+            .filter((other) => other.startTime < element.startTime)
+            .reduce((sum, other) => sum + other.duration, 0);
+          return shift ? { ...element, startTime: at(element.startTime - shift) } : element;
+        }),
+      } as TimelineTrack;
+    });
+  }
+  return pruneTracks(tracks.has(MAIN_TRACK_ID) ? packMain(next) : next);
+}
+
+/** Whether `seconds` falls inside a clip far enough from its edges to cut there. */
+function cutsInside(element: TimelineElement, seconds: number): boolean {
+  const cut = ticks(seconds) - element.startTime;
+  return cut >= MIN_TICKS() && cut <= element.duration - MIN_TICKS();
+}
+
+/**
+ * Deletes the part of each clip on one side of the playhead (clips the
+ * playhead does not cross are left alone). Deleting the left part of a
+ * main-track clip pulls the rest of the track in, so `playhead` returns where
+ * the frame that was under the playhead now sits.
+ */
+export function deleteSide(
+  project: EditorProject,
+  refs: readonly ElementRef[],
+  seconds: number,
+  side: 'left' | 'right',
+): { project: EditorProject; playhead: number } {
+  let next = project;
+  let playhead = seconds;
+  // Free tracks first: trimming a main clip moves the main clips after it.
+  const ordered = [...refs].sort((a, b) => Number(a.trackId === MAIN_TRACK_ID) - Number(b.trackId === MAIN_TRACK_ID));
+  for (const ref of ordered) {
+    const found = findElement(next, ref);
+    if (!found || !cutsInside(found.element, seconds)) continue;
+    next = trimElement(next, ref, side === 'left' ? 'start' : 'end', seconds);
+    if (side === 'left' && ref.trackId === MAIN_TRACK_ID) {
+      const trimmed = findElement(next, ref);
+      if (trimmed) playhead = secondsOf(trimmed.element.startTime);
+    }
+  }
+  return { project: next, playhead };
+}
+
+/** Clips copied with Copy: their track kind and the files they use, so they paste into any project. */
+export interface ClipBoard {
+  items: { trackId: string; element: TimelineElement }[];
+  media: EditorMedia[];
+}
+
+/** A detached copy of the clips (and their files) for Paste. Null when none of them exist. */
+export function copyElements(project: EditorProject, refs: readonly ElementRef[]): ClipBoard | null {
+  const items: ClipBoard['items'] = [];
+  for (const ref of refs) {
+    const found = findElement(project, ref);
+    if (!found) continue;
+    // Decoded audio buffers stay behind, as when saving.
+    const element = JSON.parse(JSON.stringify(found.element, (key, value) => (key === 'buffer' ? undefined : value)));
+    items.push({ trackId: ref.trackId, element });
+  }
+  if (!items.length) return null;
+  const used = new Set(items.flatMap(({ element }) => ('mediaId' in element ? [element.mediaId] : [])));
+  return { items, media: project.media.filter((media) => used.has(media.id)) };
+}
+
+/**
+ * Pastes copied clips at `seconds`, keeping how far apart they were. Main
+ * clips go into the main track at that point, in their order; other clips go
+ * back on their track when it is free there, or on a new track.
+ */
+export function pasteElements(
+  project: EditorProject,
+  board: ClipBoard,
+  seconds: number,
+): { project: EditorProject; refs: ElementRef[] } {
+  if (!board.items.length) return { project, refs: [] };
+  let next = board.media.reduce(addMedia, project);
+  const base = Math.min(...board.items.map(({ element }) => element.startTime));
+  const origin = ticks(Math.max(0, seconds));
+  const refs: ElementRef[] = [];
+  const fresh = (element: TimelineElement, startTime: number) =>
+    ({ ...element, id: newId(), startTime: at(startTime) }) as TimelineElement;
+
+  const main = board.items
+    .filter((item) => item.trackId === MAIN_TRACK_ID)
+    .sort((a, b) => a.element.startTime - b.element.startTime)
+    .map((item) => fresh(item.element, origin));
+  if (main.length) {
+    const others = [...next.tracks.main.elements].sort((a, b) => a.startTime - b.startTime);
+    const index = mainIndexAt(next, origin);
+    const ordered = [...others.slice(0, index), ...main, ...others.slice(index)].map((item, order) => ({
+      ...item,
+      startTime: at(order),
+    }));
+    next = packMain(withTracks(next, { ...next.tracks, main: { ...next.tracks.main, elements: ordered as VideoTrack['elements'] } }));
+    refs.push(...main.map((element) => ({ trackId: MAIN_TRACK_ID, elementId: element.id })));
+  }
+
+  // Clips from one track land together on one track.
+  const landed = new Map<string, string>();
+  for (const item of board.items.filter((entry) => entry.trackId !== MAIN_TRACK_ID).sort((a, b) => a.element.startTime - b.element.startTime)) {
+    const element = fresh(item.element, origin + item.element.startTime - base);
+    const placed = placeFree(next, landed.get(item.trackId) ?? item.trackId, element);
+    landed.set(item.trackId, placed.ref.trackId);
+    next = placed.project;
+    refs.push(placed.ref);
+  }
+  return { project: next, refs };
+}
+
+// ── freeze frame ──────────────────────────────────────────────────────────────
+
+export const DEFAULT_FREEZE_SECONDS = 3;
+const AUDIO_PARAMS = new Set(['volume', 'fadeIn', 'fadeOut', 'duck']);
+
+/** Seconds into a video clip's source file at timeline time `seconds` (clamped to the clip). */
+export function sourceSecondsAt(element: TimelineElement, seconds: number): number {
+  return secondsOf(element.trimStart + localTicks(element, seconds) * rateOf(element));
+}
+
+/**
+ * Holds the frame of a video clip at `seconds` for a few seconds: the clip is
+ * cut there and `still` (that frame as an image) plays in between, with the
+ * clip's position, size, colour and mask as they were at that moment. Later
+ * clips on the track move right to make room. Returns the still's ref, or the
+ * project unchanged when the playhead is not on the clip.
+ */
+export function freezeFrame(
+  project: EditorProject,
+  ref: ElementRef,
+  seconds: number,
+  still: EditorMedia,
+  holdSeconds: number = DEFAULT_FREEZE_SECONDS,
+): { project: EditorProject; ref: ElementRef } {
+  const found = findElement(project, ref);
+  if (!found || found.element.type !== 'video') return { project, ref };
+  const video = found.element;
+  const end = video.startTime + video.duration;
+  const time = ticks(seconds);
+  if (time < video.startTime || time > end) return { project, ref };
+  // At an edge the still goes before or after the clip; inside, the clip is cut.
+  const cutAt = time - video.startTime < MIN_TICKS() ? video.startTime : end - time < MIN_TICKS() ? end : time;
+  let next = cutAt === video.startTime || cutAt === end ? project : splitElement(project, ref, secondsOf(cutAt)).project;
+
+  const local = localTicks(video, secondsOf(cutAt));
+  const params: Record<string, ParamValue> = { ...buildDefaultParamValues(getBuiltInElementParams({ type: 'image' })) };
+  for (const [key, value] of Object.entries(video.params))
+    if (!AUDIO_PARAMS.has(key) && !(TRANSITION_KEYS as readonly string[]).includes(key)) params[key] = value;
+  // Animated values are held at the frozen moment.
+  for (const key of getElementKeyframes({ animations: video.animations })) {
+    const base = video.params[key.propertyPath];
+    if (maskKeyOf(key.propertyPath) || (base !== undefined && typeof base !== 'number')) continue;
+    params[key.propertyPath] = resolveNumberAtTime({
+      baseValue: typeof base === 'number' ? base : 0,
+      animations: video.animations,
+      propertyPath: key.propertyPath as AnimationNumericPropertyPath,
+      localTime: local,
+    });
+  }
+  const image: ImageElement = {
+    ...(clipFor({ ...still, kind: 'image' }, at(cutAt)) as ImageElement),
+    name: video.name,
+    duration: ticks(Math.max(MIN_CLIP_SECONDS, holdSeconds)),
+    params,
+    ...(video.masks ? { masks: video.masks } : {}),
+  };
+  next = addMedia(next, { ...still, kind: 'image' });
+  if (found.track.id === MAIN_TRACK_ID) {
+    // Halfway rule: the still lands right after the part ending at the cut.
+    next = placeOnMain(next, image, cutAt === video.startTime ? cutAt - 1 : cutAt + 1);
+    return { project: next, ref: { trackId: MAIN_TRACK_ID, elementId: image.id } };
+  }
+  next = mapTrack(next, found.track.id, (track) => ({
+    ...track,
+    elements: [
+      ...track.elements.map((element) =>
+        element.startTime >= cutAt ? ({ ...element, startTime: at(element.startTime + image.duration) } as TimelineElement) : element,
+      ),
+      image,
+    ].sort((a, b) => a.startTime - b.startTime),
+  }) as TimelineTrack);
+  return { project: next, ref: { trackId: found.track.id, elementId: image.id } };
+}
+
+// ── markers ───────────────────────────────────────────────────────────────────
+
+/** Adds a marker at `seconds`, or removes the one already within `tolerance` seconds of it. */
+export function toggleMarker(project: EditorProject, seconds: number, tolerance = 0): EditorProject {
+  const markers = markersOf(project);
+  const near = markers.find((marker) => Math.abs(marker.time - seconds) <= tolerance);
+  if (near) return { ...project, markers: markers.filter((marker) => marker !== near) };
+  return addMarker(project, seconds).project;
+}
+
+export function addMarker(project: EditorProject, seconds: number): { project: EditorProject; id: string } {
+  const marker = { id: newId(), time: Math.round(Math.max(0, seconds) * 1000) / 1000 };
+  return { project: { ...project, markers: [...markersOf(project), marker].sort((a, b) => a.time - b.time) }, id: marker.id };
+}
+
+export function removeMarker(project: EditorProject, id: string): EditorProject {
+  const markers = markersOf(project);
+  return markers.some((marker) => marker.id === id) ? { ...project, markers: markers.filter((marker) => marker.id !== id) } : project;
+}
+
+/** The nearest marker strictly before or after `seconds`, or null. */
+export function adjacentMarker(project: EditorProject, seconds: number, direction: -1 | 1): number | null {
+  const epsilon = 1e-3;
+  const times = markersOf(project).map((marker) => marker.time);
+  const found = direction > 0 ? times.find((time) => time > seconds + epsilon) : [...times].reverse().find((time) => time < seconds - epsilon);
+  return found ?? null;
+}

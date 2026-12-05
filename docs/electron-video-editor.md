@@ -7,10 +7,29 @@ computer; nothing is uploaded.
 
 ## Using it
 
-1. **Import** clips, images or audio in the **Media** column. Each file is kept by
+The workspace has four areas: **Resources** on the left, the player in the
+middle, **Properties** on the right and the timeline below. Drag the bar above
+the timeline to make it taller or shorter, and the left edge of Properties to
+make it wider; both sizes (and the Resources panel's width) are remembered on
+this computer, and a double click on a bar goes back to the default. The player
+fills its area at the project's shape (9:16, 1:1 or 16:9).
+
+Resources are grouped by category in a column of tabs; the last one opened is
+remembered:
+
+| Tab | What it holds |
+| --- | --- |
+| Media | Import video clips and images; add them to the main track or as an overlay |
+| Audio | Import music, voice-overs and sound effects; they go on an audio track |
+| Text | Add text, Animated title, Auto captions |
+| Stickers | Shapes, arrows, frames and emoji |
+| Transitions | The transition from the selected main-track clip into the next one |
+| Filters | A look for every selected clip or still at once |
+
+1. **Import** clips and images in **Media**, sound in **Audio**. Each file is kept by
    the local engine (`POST /promo/media`), so it survives a restart.
 2. **Add to the timeline** with **+**: clips and stills join the **main track**,
-   audio goes to an audio track. **Stickers** (under the files) adds a shape,
+   audio goes to an audio track. **Stickers** adds a shape,
    arrow, frame or emoji at the playhead on a sticker track; shapes, arrows and
    frames take any colour. Stickers ship with the app and never download
    anything. **Animated title** (desktop app) renders one of the Promo video
@@ -29,9 +48,25 @@ computer; nothing is uploaded.
    - Drag a clip to move it (also to another track of its kind), drag an edge to
      trim, click or drag the ruler to move the playhead. Edges snap to other
      clips and the playhead.
-   - **S** splits the selected clip at the playhead, **Delete** removes it,
-     **Space** plays or pauses, **←/→** steps one frame (Shift: one second),
-     **Ctrl+Z / Ctrl+Shift+Z** undo and redo, **Ctrl+wheel** zooms.
+   - **Several clips:** Ctrl+click (⌘+click on macOS) adds or removes a clip,
+     Shift+click picks every clip between the last one clicked and this one,
+     dragging over empty track space draws a box that picks the clips it
+     touches, **Ctrl+A** picks them all and **Esc** clears the selection.
+   - The toolbar above the tracks, each tool one undo step:
+
+     | Tool | Key | What it does |
+     | --- | --- | --- |
+     | Split | S | Cuts every selected clip under the playhead |
+     | Delete left / right | Q / W | Deletes the part of the selected clips (or the main clip under the playhead) before or after the playhead; on the main track the rest moves up |
+     | Delete | Delete | Deletes the selected clips; the main track closes its gaps |
+     | Delete and close the gap | Shift+Delete | Also moves later clips on the other tracks left |
+     | Freeze frame | | Holds the frame under the playhead of a video clip for 3 seconds as a still, cut into the clip, with the clip's look at that moment |
+     | Marker | M | Adds a marker on the ruler at the playhead, or removes the one there; ↑/↓ jump to the previous or next marker, a click on one moves the playhead to it |
+     | Copy / Paste | Ctrl+C / Ctrl+V | Pastes copied clips at the playhead, keeping their spacing, also into another project |
+
+   - **Space** plays or pauses, **←/→** steps one frame (Shift: one second),
+     **Ctrl+Z / Ctrl+Shift+Z** undo and redo, **Ctrl+wheel** zooms. On macOS
+     the same shortcuts use ⌘. The **?** at the end of the toolbar lists them.
    - Each track can be muted or hidden from its label.
 4. **Properties** (right column) edit the selected clip at the playhead:
    - **Position, scale, rotation, opacity.** The diamond adds or removes a
@@ -65,19 +100,21 @@ computer; nothing is uploaded.
      most half of the shorter of the two clips; it shows on the timeline as a
      marker over the overlap, which selects the clip it leaves. Splitting a clip
      keeps its transition at the end, on the right-hand part.
+   - With several clips selected, the panel shows how many; Filters applies a
+     look to all of them.
    - With nothing selected, the project's name, format (9:16, 1:1, 16:9), frame
      rate (30 or 60 fps) and background colour.
-5. **Auto captions** mixes the project's sound, transcribes it with the local
+5. **Auto captions** (in **Text**) mixes the project's sound, transcribes it with the local
    speech engine (`POST /transcribe`) and adds a caption track, one title per
    phrase on a dark box. When the engine returns words without timings, the
    lines are spread over the stretch where there is speech. If no speech model
    is installed, the message says how to add one.
-6. **Export** renders the video at the project's size and frame rate with the
+6. **Export** (top right) renders the video at the project's size and frame rate with the
    sound mixed in, then asks where to save the MP4 (the browser UI downloads
    it). Up to 10 minutes.
 
 A file the project uses that is no longer on the computer (another data
-folder, a deleted file) shows **File missing** in the Media column, and Export
+folder, a deleted file) shows **File missing** in Media or Audio, and Export
 is blocked until those clips are deleted or the file is imported again.
 
 ## Projects
@@ -174,9 +211,10 @@ See `LICENSE-NOTICE.md`.
 the beat". It works only through the editor's commands (the Tool API in
 `features/video-editor/agent/tools.ts`), never by clicking the interface:
 
-- `project.get` reads the project (times in seconds, every clip id, the media)
-  with its **revision**. Every write (`clip.add/move/trim/split/delete`,
-  `clip.keep_ranges`, `keyframe.set`, `transition.set`, `text.add`,
+- `project.get` reads the project (times in seconds, every clip id, the media,
+  the markers) with its **revision**. Every write (`clip.add/move/trim/split/delete`,
+  `clip.ripple_delete`, `clip.delete_side`, `clip.duplicate`,
+  `marker.add/remove`, `clip.keep_ranges`, `keyframe.set`, `transition.set`, `text.add`,
   `caption.generate`, `audio.duck`, `scene.render`, `tts.speak`,
   `beats.align`, `speech.cut_fillers`, `image.generate`) names the revision it
   was planned on (`expected_revision`) and can be tried first with `dry_run`,

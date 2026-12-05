@@ -4,7 +4,7 @@
  * all that is sent to the LLM provider; media files themselves never are.
  */
 import type { TimelineElement, TimelineTrack } from '@/lib/opencut/vendor/timeline/types';
-import { SHAPE_SIZE, allTracks, projectSeconds, secondsOf, type EditorProject } from '../project';
+import { SHAPE_SIZE, allTracks, markersOf, projectSeconds, secondsOf, type EditorProject } from '../project';
 import { transitionOf } from '../transitions';
 import { TITLE_PARAM } from '../title-input';
 
@@ -66,6 +66,7 @@ export function projectView(project: EditorProject, revision: number) {
     background: project.background,
     length: round(projectSeconds(project)),
     clip_count: allTracks(project).reduce((sum, track) => sum + track.elements.length, 0),
+    markers: markersOf(project).map((marker) => ({ id: marker.id, time: round(marker.time) })),
     tracks,
     media: project.media.map((media) => ({
       id: media.id,

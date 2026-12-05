@@ -23,7 +23,8 @@ export function CommandSearch({ className }: { className?: string }) {
         onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
         className={cn(
           'app-no-drag group flex size-8 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-          '@3xl:absolute @3xl:top-1/2 @3xl:left-1/2 @3xl:w-[min(26rem,38%)] @3xl:-translate-x-1/2 @3xl:-translate-y-1/2 @3xl:justify-start @3xl:border-input @3xl:bg-control-fill @3xl:px-3',
+          // In the header's flow (WorkspaceHeader places it), so it shrinks instead of covering the actions.
+          '@3xl:w-[min(26rem,38%)] @3xl:min-w-36 @3xl:shrink @3xl:justify-start @3xl:border-input @3xl:bg-control-fill @3xl:px-3',
           className,
         )}
       >

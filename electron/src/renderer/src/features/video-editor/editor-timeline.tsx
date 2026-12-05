@@ -2,7 +2,9 @@
  * The multi-track timeline: overlay and text tracks on top, the magnetic main
  * track in the middle, audio below. Drag a clip to move it (across tracks of
  * its kind), drag an edge to trim, click the ruler to seek. Edits are only
- * committed on release, so each drag is one undo step.
+ * committed on release, so each drag is one undo step. Ctrl/⌘+click and
+ * Shift+click pick several clips; dragging over empty track space draws a
+ * selection box. Markers sit on the ruler.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,9 +21,11 @@ import {
   findMedia,
   projectSeconds,
   secondsOf,
+  type EditorMarker,
   type EditorProject,
   type ElementRef,
 } from './project';
+import { boxBetween, boxesMeet, hasRef, rangeRefs, toggleRef } from './selection';
 import { formatTime } from './format';
 import { placedTransitions } from './transitions';
 import { stickerUrl } from './stickers/library';
@@ -37,12 +41,17 @@ const SNAP_PIXELS = 8;
 type Drag =
   | { kind: 'move'; ref: ElementRef; pointerX: number; start: number; duration: number; targetTrackId: string; dx: number }
   | { kind: 'trim'; ref: ElementRef; edge: 'start' | 'end'; pointerX: number; start: number; end: number; dx: number }
-  | { kind: 'seek' };
+  | { kind: 'seek' }
+  /** A selection box, in the timeline's content coordinates; `adding` keeps the clips already picked. */
+  | { kind: 'box'; x0: number; y0: number; x1: number; y1: number; adding: boolean };
+
+/** Pointer travel (px) below which a press on empty track space is a click, not a box. */
+const BOX_THRESHOLD = 4;
 
 export interface TimelineEdits {
   move: (ref: ElementRef, seconds: number, trackId: string) => void;
   trim: (ref: ElementRef, edge: 'start' | 'end', seconds: number) => void;
-  select: (ref: ElementRef | null) => void;
+  select: (refs: ElementRef[]) => void;
   seek: (seconds: number) => void;
   toggleTrack: (trackId: string, flag: 'muted' | 'hidden', value: boolean) => void;
 }
@@ -110,13 +119,15 @@ function MediaArt({ project, element }: { project: EditorProject; element: Timel
 export function EditorTimeline({
   project,
   selection,
+  markers,
   playhead,
   pixelsPerSecond,
   onZoom,
   edits,
 }: {
   project: EditorProject;
-  selection: ElementRef | null;
+  selection: readonly ElementRef[];
+  markers: readonly EditorMarker[];
   playhead: number;
   pixelsPerSecond: number;
   onZoom: (next: number) => void;
@@ -124,7 +135,10 @@ export function EditorTimeline({
 }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The clip a Shift+click range starts from: the last one clicked. */
+  const anchor = useRef<ElementRef | null>(null);
   const tracks = allTracks(project);
   const length = Math.max(projectSeconds(project), playhead) + 5;
   const width = Math.max(length * pixelsPerSecond, 400);
@@ -174,7 +188,7 @@ export function EditorTimeline({
 
   // Keep the playhead in view while it plays or after a jump (not when a drag ends).
   const dragging = useRef(false);
-  dragging.current = drag !== null && drag.kind !== 'seek';
+  dragging.current = drag !== null && drag.kind !== 'seek' && drag.kind !== 'box';
   useEffect(() => {
     const view = scroller.current;
     if (!view || dragging.current) return;
@@ -191,11 +205,24 @@ export function EditorTimeline({
         edits.seek(secondsAt(event.clientX));
         return;
       }
+      if (drag.kind === 'box') {
+        const point = contentPoint(event.clientX, event.clientY);
+        setDrag({ ...drag, x1: point.x, y1: point.y });
+        return;
+      }
       if (drag.kind === 'move')
         setDrag({ ...drag, dx: event.clientX - drag.pointerX, targetTrackId: trackAt(event.clientY) ?? drag.targetTrackId });
       else setDrag({ ...drag, dx: event.clientX - drag.pointerX });
     };
     const onUp = () => {
+      if (drag.kind === 'box') {
+        finishBox(drag);
+        setDrag(null);
+        return;
+      }
+      if (drag.kind === 'move' && Math.abs(drag.dx) <= 2 && drag.targetTrackId === drag.ref.trackId && selection.length > 1)
+        // A plain click on one clip of several picked picks that clip alone.
+        edits.select([drag.ref]);
       if (drag.kind === 'move' && Math.abs(drag.dx) + (drag.targetTrackId !== drag.ref.trackId ? 99 : 0) > 2) {
         let start = Math.max(0, drag.start + drag.dx / pixelsPerSecond);
         const snappedStart = snap(start, drag.ref);
@@ -217,11 +244,52 @@ export function EditorTimeline({
     };
   });
 
+  /** Content coordinates (scrolled) of a pointer position. */
+  const contentPoint = (clientX: number, clientY: number) => {
+    const box = content.current!.getBoundingClientRect();
+    return { x: clientX - box.left, y: clientY - box.top };
+  };
+
+  const finishBox = (box: Extract<Drag, { kind: 'box' }>) => {
+    if (Math.abs(box.x1 - box.x0) < BOX_THRESHOLD && Math.abs(box.y1 - box.y0) < BOX_THRESHOLD) {
+      if (!box.adding) edits.select([]);
+      return;
+    }
+    const area = boxBetween(box.x0, box.y0, box.x1, box.y1);
+    const origin = content.current!.getBoundingClientRect();
+    const picked: ElementRef[] = [];
+    for (const clip of content.current!.querySelectorAll<HTMLElement>('[data-clip-id]')) {
+      const rect = clip.getBoundingClientRect();
+      const clipBox = { left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top };
+      if (boxesMeet(area, clipBox)) picked.push({ trackId: clip.dataset.clipTrack!, elementId: clip.dataset.clipId! });
+    }
+    const merged = box.adding ? [...selection, ...picked.filter((ref) => !hasRef(selection, ref))] : picked;
+    edits.select(merged);
+    if (picked.length) anchor.current = picked[picked.length - 1];
+  };
+
+  const startBox = (event: ReactPointerEvent) => {
+    if (event.button !== 0) return;
+    const point = contentPoint(event.clientX, event.clientY);
+    setDrag({ kind: 'box', x0: point.x, y0: point.y, x1: point.x, y1: point.y, adding: event.ctrlKey || event.metaKey || event.shiftKey });
+  };
+
   const startClipDrag = (event: ReactPointerEvent, track: TimelineTrack, element: TimelineElement) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     const ref = { trackId: track.id, elementId: element.id };
-    edits.select(ref);
+    if (event.ctrlKey || event.metaKey) {
+      edits.select(toggleRef(selection, ref));
+      anchor.current = ref;
+      return;
+    }
+    if (event.shiftKey && anchor.current) {
+      edits.select(rangeRefs(project, anchor.current, ref));
+      return;
+    }
+    anchor.current = ref;
+    // Pressing a clip that is already picked keeps the others picked (a click without moving picks it alone).
+    if (!hasRef(selection, ref)) edits.select([ref]);
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const offset = event.clientX - box.left;
     const start = secondsOf(element.startTime);
@@ -243,7 +311,7 @@ export function EditorTimeline({
   const clipBox = (track: TimelineTrack, element: TimelineElement) => {
     let left = secondsOf(element.startTime) * pixelsPerSecond;
     let width = secondsOf(element.duration) * pixelsPerSecond;
-    if (drag && drag.kind !== 'seek' && drag.ref.elementId === element.id) {
+    if (drag && (drag.kind === 'move' || drag.kind === 'trim') && drag.ref.elementId === element.id) {
       if (drag.kind === 'move' && drag.targetTrackId === track.id) left += drag.dx;
       if (drag.kind === 'trim' && drag.edge === 'start') {
         left += drag.dx;
@@ -265,13 +333,17 @@ export function EditorTimeline({
     <div
       ref={scroller}
       className="relative min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-background select-none"
+      onPointerDown={(event) => {
+        // Empty space below the tracks starts a selection box too.
+        if (event.target === event.currentTarget || event.target === content.current) startBox(event);
+      }}
       onWheel={(event) => {
         if (!event.ctrlKey) return;
         event.preventDefault();
         onZoom(pixelsPerSecond * (event.deltaY < 0 ? 1.2 : 1 / 1.2));
       }}
     >
-      <div className="relative" style={{ width: width + GUTTER }}>
+      <div ref={content} className="relative min-h-full" style={{ width: width + GUTTER }}>
         <div
           className="sticky top-0 z-20 flex border-b border-border bg-background"
           style={{ height: RULER_HEIGHT }}
@@ -293,6 +365,21 @@ export function EditorTimeline({
               >
                 {Number.isInteger(at) ? formatTime(at, false) : ''}
               </span>
+            ))}
+            {markers.map((marker) => (
+              <button
+                key={marker.id}
+                type="button"
+                data-marker-id={marker.id}
+                className="absolute bottom-0 z-10 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                style={{ left: marker.time * pixelsPerSecond }}
+                aria-label={t('editor.marker_at', { time: formatTime(marker.time) })}
+                title={t('editor.marker_at', { time: formatTime(marker.time) })}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  edits.seek(marker.time);
+                }}
+              />
             ))}
           </div>
         </div>
@@ -346,18 +433,20 @@ export function EditorTimeline({
                 </Button>
               )}
             </div>
-            <div className="relative flex-1" onPointerDown={() => edits.select(null)}>
+            <div className="relative flex-1" onPointerDown={startBox}>
               {track.elements.map((element) => {
                 const box = clipBox(track, element);
-                const selected = selection?.elementId === element.id;
-                const keyframes = selected ? getElementKeyframes({ animations: element.animations }) : [];
+                const selected = hasRef(selection, { trackId: track.id, elementId: element.id });
+                const keyframes = selected && selection.length === 1 ? getElementKeyframes({ animations: element.animations }) : [];
                 return (
                   <div
                     key={element.id}
                     role="button"
                     tabIndex={-1}
                     data-clip-id={element.id}
+                    data-clip-track={track.id}
                     data-selected={selected || undefined}
+                    aria-pressed={selected}
                     aria-label={clipLabel(project, element)}
                     className={cn(
                       'absolute top-1 bottom-1 cursor-grab overflow-hidden rounded-lg border border-border px-2 py-1 text-[11px] leading-tight',
@@ -397,7 +486,7 @@ export function EditorTimeline({
                     title={t(`editor.transition_${item.type}`)}
                     onPointerDown={(event) => {
                       event.stopPropagation();
-                      edits.select({ trackId: MAIN_TRACK_ID, elementId: item.fromId });
+                      edits.select([{ trackId: MAIN_TRACK_ID, elementId: item.fromId }]);
                     }}
                   >
                     <ArrowRightLeftIcon className="mx-auto size-3" aria-hidden />
@@ -406,11 +495,30 @@ export function EditorTimeline({
             </div>
           </div>
         ))}
+        {markers.map((marker) => (
+          <div
+            key={marker.id}
+            className="pointer-events-none absolute bottom-0 z-[25] border-l border-dashed border-primary"
+            style={{ top: RULER_HEIGHT, left: GUTTER + marker.time * pixelsPerSecond }}
+            aria-hidden
+          />
+        ))}
         <div
           className="pointer-events-none absolute top-0 bottom-0 z-30 w-px bg-destructive"
           style={{ left: GUTTER + playhead * pixelsPerSecond }}
           aria-hidden
         />
+        {drag?.kind === 'box' && (Math.abs(drag.x1 - drag.x0) >= BOX_THRESHOLD || Math.abs(drag.y1 - drag.y0) >= BOX_THRESHOLD) && (
+          <div
+            data-slot="timeline-selection-box"
+            className="pointer-events-none absolute z-40 rounded-sm border border-foreground/60 bg-foreground/5"
+            style={(() => {
+              const area = boxBetween(drag.x0, drag.y0, drag.x1, drag.y1);
+              return { left: area.left, top: area.top, width: area.right - area.left, height: area.bottom - area.top };
+            })()}
+            aria-hidden
+          />
+        )}
       </div>
     </div>
   );
