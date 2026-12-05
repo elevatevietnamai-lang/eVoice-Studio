@@ -8,6 +8,16 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.5.7-beta.15] — 2026-12-06
+
+A small fix-up for beta.14: emoji left over from the original project are gone, so the
+notifications popup shows the app's own check icon instead of a green tick.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.15-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.14 update silently in **Settings → Updates** |
+| macOS, Linux | Not built for this beta yet |
+
 **Highlights**
 
 - Leftover emoji are gone: the app shows its own icons and plain text.
