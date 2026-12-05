@@ -266,7 +266,10 @@ usable reference from their own speaker.
 
 New segment caches retain the full generated speech in every timing mode. Strict
 Slot removes edge silence and fits the complete clip to its original start/end
-with pitch-preserving speed adjustment. Very long or short translations can still
+with pitch-preserving speed adjustment. The speech model itself is asked for the
+slot length only up to 1.15x its natural pace; a line that needs more is spoken at
+that pace and the stretch makes up the rest, so crowded lines get faster instead of
+losing words. Very long or short translations can still
 sound unnaturally fast or slow; shorten or expand the translation for natural
 pacing. Legacy clipped caches require regeneration once, because fitting cannot
 recover discarded words. Explicit legacy Trim and Off options retain their

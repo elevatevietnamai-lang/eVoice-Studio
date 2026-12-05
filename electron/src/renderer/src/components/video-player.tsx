@@ -180,7 +180,9 @@ function VideoControls({
           if (player.current) player.current.currentTime = Number(event.currentTarget.value);
         }}
       />
-      <div className="flex flex-wrap items-center gap-1 @min-[420px]/player:gap-2">
+      {/* One row at every player width, fullscreen included: a narrow player (the dubbing side
+          panel) drops the volume slider (mute stays) and then the 10 s skips, never wraps. */}
+      <div className="flex min-w-0 flex-nowrap items-center gap-0.5 @min-[420px]/player:gap-2">
         <Button
           size="icon-sm"
           variant="ghost"
@@ -209,7 +211,7 @@ function VideoControls({
             <Button
               size="icon-sm"
               variant="ghost"
-              className="hover:bg-accent hover:text-white"
+              className="hidden hover:bg-accent hover:text-white @min-[260px]/player:inline-flex"
               aria-label={`${t('player.seek')} -10s`}
               onClick={() => {
                 if (player.current) player.current.currentTime = Math.max(0, time - 10);
@@ -220,7 +222,7 @@ function VideoControls({
             <Button
               size="icon-sm"
               variant="ghost"
-              className="hover:bg-accent hover:text-white"
+              className="hidden hover:bg-accent hover:text-white @min-[260px]/player:inline-flex"
               aria-label={`${t('player.seek')} +10s`}
               onClick={() => {
                 if (player.current)
@@ -255,7 +257,7 @@ function VideoControls({
               max={1}
               step="0.05"
               value={muted ? 0 : volume}
-              className="hidden h-1 w-14 shrink-0 cursor-pointer appearance-none rounded-full bg-white/25 accent-primary [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white sm:block"
+              className="hidden h-1 w-14 shrink-0 cursor-pointer appearance-none rounded-full bg-white/25 accent-primary [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white @min-[420px]/player:block"
               onInput={(event) => {
                 if (player.current) {
                   player.current.muted = false;
@@ -266,7 +268,7 @@ function VideoControls({
             <Button
               size="sm"
               variant="ghost"
-              className="min-w-10 px-1.5 text-[11px] tabular-nums hover:bg-accent hover:text-white"
+              className="min-w-8 shrink-0 px-1 text-[11px] tabular-nums hover:bg-accent hover:text-white @min-[420px]/player:min-w-10 @min-[420px]/player:px-1.5"
               aria-label={t('clone.speed')}
               onClick={() => {
                 const rates = [0.75, 1, 1.25, 1.5, 2];
@@ -279,7 +281,7 @@ function VideoControls({
             </Button>
           </>
         )}
-        <span className="ml-auto whitespace-nowrap text-[11px] tabular-nums">
+        <span className="ml-auto shrink-0 whitespace-nowrap px-0.5 text-[11px] tabular-nums">
           {formatClock(time)} / {formatClock(duration)}
         </span>
         {!compact && (

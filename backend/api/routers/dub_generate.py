@@ -50,6 +50,31 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
+# How much faster than its natural pace a duration-conditioned TTS model may be asked to speak.
+# Given a slot far shorter than the line needs, the model fits the length by dropping and slurring
+# words (a real Vietnamese dub had 53 characters in 0.48 s and 224 in 1.12 s: stumbling speech,
+# whole words missing). Past this squeeze the model speaks at this pace and assembly's
+# pitch-preserving stretch makes up the rest: faster, but every word is kept.
+STRICT_SLOT_MODEL_SQUEEZE = 1.15
+
+
+def strict_slot_tts_duration(text: str, lang: str, slot: float) -> float | None:
+    """Duration hint for the TTS model in ``strict_slot`` mode (``None``: speak naturally).
+
+    The slot itself when the line fits it at no more than ``STRICT_SLOT_MODEL_SQUEEZE``× its
+    natural pace, else the length the line needs at that pace. Assembly fits the result to the
+    slot afterwards (``slot_fit`` ``time_stretch``), as for any overrun.
+    """
+    if slot <= 0:
+        return None
+    from services.speech_rate import expected_duration
+
+    need = expected_duration((text or "").strip(), lang or "en")
+    if need <= 0:
+        return slot
+    return max(slot, need / STRICT_SLOT_MODEL_SQUEEZE)
+
+
 def _validate_render_languages(backend, req, seg_ids, regen_only):
     """Validate the final local render set, including repaired cache misses."""
     check = getattr(backend, "_check_language", None)
@@ -846,7 +871,13 @@ async def dub_generate(job_id: str, req: DubRequest):
                 "text": segment.text,
                 "language": language,
                 "instruct": instruct,
-                "duration": duration if strategy == "strict_slot" else None,
+                "duration": (
+                    strict_slot_tts_duration(
+                        segment.text, segment.target_lang or req.language_code or "en", duration,
+                    )
+                    if strategy == "strict_slot"
+                    else None
+                ),
                 "num_step": 8 if req.preview else _job_num_step,
                 "guidance_scale": req.guidance_scale,
                 "speed": speed,
@@ -1367,7 +1398,16 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # strategies is to never squeeze the speech to fit at
                 # synthesis time. strict_slot keeps the legacy behaviour
                 # where dur_s is the slot hint.
-                _dur_for_tts = seg_duration if strategy == "strict_slot" else None
+                # strict_slot hints the slot length, but never squeezes the model past
+                # STRICT_SLOT_MODEL_SQUEEZE: assembly's stretch fits the rest without losing words.
+                _dur_for_tts = (
+                    strict_slot_tts_duration(
+                        seg.text, getattr(seg, "target_lang", None) or req.language_code or "en",
+                        seg_duration,
+                    )
+                    if strategy == "strict_slot"
+                    else None
+                )
 
                 # Bounded + pool-reset on hang so a wedged dub segment can't
                 # starve the GPU pool and brick the backend (#730 class).

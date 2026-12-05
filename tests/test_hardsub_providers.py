@@ -237,3 +237,30 @@ def test_consecutive_subtitles_sharing_words_stay_apart(ocr):
     # OCR jitter on one line still groups
     jitter = [S(i * 0.25, "上存参考图或提示词" + ("口" if i % 2 else ""), box) for i in range(6)]
     assert len(ocr.group_samples(jitter, 0.25)) == 1
+
+
+# ── scene text read in the same band as the subtitles (side labels, edge tabs, speech bubbles)
+
+def test_scene_text_in_the_band_is_not_read_as_subtitles(ocr):
+    """Boxes from a real 1024x576 tutorial (line height 31 px). Side labels, a tab at the left
+    edge and speech bubbles were read with the subtitles, translated and spoken in the dub."""
+    W, h = 1024, 31.0
+    subtitle = ([375.0, 518.0, 651.0, 551.0], "s")
+    side_labels = [([115.0, 507.0, 266.0, 529.0], "l1"), ([112.0, 543.0, 202.0, 564.0], "l2")]
+    assert ocr.subtitle_rows([subtitle, *side_labels], W, h) == [subtitle]
+    moved_up = ([374.0, 505.0, 650.0, 533.0], "s")
+    edge_tab = ([0.0, 529.0, 31.0, 548.0], "t")
+    assert ocr.subtitle_rows([moved_up, edge_tab], W, h) == [moved_up]
+    bubbles = [([709.0, 517.0, 796.0, 541.0], "b1"), ([711.0, 540.0, 815.0, 563.0], "b2")]
+    assert ocr.subtitle_rows(bubbles, W, h) == []
+
+
+def test_a_subtitle_read_in_fragments_stays_whole(ocr):
+    W, h = 1024, 31.0
+    parts = [([435.0, 505.0, 749.0, 550.0], "a"), ([291.0, 506.0, 441.0, 545.0], "b")]
+    assert ocr.subtitle_rows(parts, W, h) == parts
+    # A wide full-height line moved aside (a screen recording) is still a subtitle.
+    aside = ([120.0, 482.0, 520.0, 514.0], "c")
+    assert ocr.subtitle_rows([aside], W, 32.0) == [aside]
+    # Unknown subtitle height: nothing is dropped.
+    assert ocr.subtitle_rows([([0.0, 0.0, 20.0, 10.0], "x")], W, 0.0) == [([0.0, 0.0, 20.0, 10.0], "x")]

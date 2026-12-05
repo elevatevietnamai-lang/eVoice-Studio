@@ -24,7 +24,12 @@ burned into the picture. Dub can read them and remove them:
    the same text stays at the same spot for at least 10 seconds and covers a
    quarter of the video or 15 unbroken seconds. Lines much smaller than the
    centred subtitle line (under 60% of its height, such as interface labels or
-   a speech bubble) are left out too.
+   a speech bubble) are left out too, and so is scene text read beside the
+   subtitle: text is grouped into rows, and a row counts only when it is centred,
+   or, off centre, when it is a full-height, wide line (a subtitle moved aside in
+   a screen recording). Side labels, a tab at the frame edge and speech bubbles
+   are therefore neither translated nor spoken, and they stay in the picture
+   when subtitles are removed.
 4. **Remove subtitles from video** rebuilds the covered pixels:
    real background revealed in neighbouring frames (camera motion compensated,
    accepted only when the surroundings still match), then the previous clean
@@ -38,7 +43,8 @@ burned into the picture. Dub can read them and remove them:
    export and every video export. **Use original video** switches back.
    To put translated subtitles back without dubbing, translate the lines and
    export **Video + subtitles** (original audio, translations burned where the
-   removed lines were; see [Exporting dubbed video](dubbing/export.md)).
+   removed lines were, centred on each cue's subtitle row by the same row rule,
+   never on scene text read with it; see [Exporting dubbed video](dubbing/export.md)).
 
    Rebuild modes:
 

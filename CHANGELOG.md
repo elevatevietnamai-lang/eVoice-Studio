@@ -8,6 +8,20 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Dubbing no longer drops or slurs words when a line is crowded into a short slot.
+- Translated subtitles burned over removed ones sit where the original line was, not on labels in the scene.
+- Reading on-screen subtitles skips side labels, edge tabs and speech bubbles.
+- The video preview keeps its full-screen button on the same row in the narrow dubbing panel.
+
+### Fixed
+
+- Strict Slot dubbing never asks the voice model for more than 1.15x its natural pace: crowded lines are sped up afterwards instead of losing words (#PR)
+- Burned translations are centred on each cue's subtitle row, never on scene text read in the same band (#PR)
+- Reading on-screen subtitles leaves out scene text beside the subtitle, so it is not translated or spoken (#PR)
+- The video player keeps every control, full screen included, on one row at any width (#PR)
+
 ## [0.5.7-beta.15] — 2026-12-06
 
 A small fix-up for beta.14: emoji left over from the original project are gone, so the
