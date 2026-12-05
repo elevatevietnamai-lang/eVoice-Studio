@@ -5,6 +5,8 @@ import { Reveal } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { GeminiAccountStatus } from '../../../../preload/index.d';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 type Phase = 'checking' | 'idle' | 'starting' | 'awaitingCode' | 'submitting';
 
@@ -187,7 +189,7 @@ export function GeminiAccount({
       {state === 'signedIn' && status && status.models.length > 0 && phase !== 'checking' && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">{t('settings.gemini_models')}</p>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             <Button
               size="xs"
               variant={model ? 'ghost' : 'secondary'}

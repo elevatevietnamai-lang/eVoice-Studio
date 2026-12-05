@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { STICKER_GROUPS, stickerId, stickerUrl, stickersIn, type StickerGroup } from './stickers/library';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 export function StickerPicker({ onAdd }: { onAdd: (id: string, name: string) => void }) {
   const { t } = useTranslation();
@@ -10,7 +12,7 @@ export function StickerPicker({ onAdd }: { onAdd: (id: string, name: string) => 
   return (
     <section className="space-y-2" aria-label={t('editor.stickers')}>
       <h3 className="text-xs font-medium">{t('editor.stickers')}</h3>
-      <div className="flex flex-wrap gap-1">
+      <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
         {STICKER_GROUPS.map((item) => (
           <Button
             key={item}

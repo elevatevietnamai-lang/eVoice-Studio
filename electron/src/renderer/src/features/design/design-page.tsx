@@ -69,6 +69,7 @@ import { buildDesignInstruct, mergeDescribedAttrs } from '@shared/utils/voiceIns
 import { pickDesignSeed } from '@shared/utils/seed';
 import { setDetailsOpen } from '@/lib/details-motion';
 import { ControlledDetails } from '@/components/motion/controlled-details';
+import { chipTrayClass } from '@/components/segmented';
 export function DesignPage() {
   const { t } = useTranslation();
   const selectedTake = useSelectedTake();
@@ -383,7 +384,7 @@ export function DesignPage() {
                   <legend className="text-xs font-medium text-muted-foreground">
                     {t('clone.cat_' + category)}
                   </legend>
-                  <div className="flex flex-wrap gap-1">
+                  <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                     {values.map((value) => (
                       <Button
                         key={value}

@@ -161,6 +161,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { menuItemClass, menuPopupClass } from '@/components/menu-popup';
 import { segmentedFrameClass } from '@/components/segmented';
+import { chipTrayClass } from '@/components/segmented';
 
 const DEFAULT_TRANSLATION_AGENT_KEY = 'voicestudio.defaultTranslationAgent';
 const LIVE_PREVIEW_KEY = 'voicestudio.dubLivePreview';
@@ -1461,7 +1462,7 @@ export function DubPage() {
                     {t('dub.dialect_label')}
                     <ChevronDownIcon className="ml-auto size-3.5 transition-transform group-open:rotate-180" />
                   </summary>
-                  <div className="flex flex-wrap gap-1">
+                  <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                     <Button
                       size="xs"
                       variant={!session.dialect ? 'secondary' : 'ghost'}
@@ -1631,7 +1632,7 @@ export function DubPage() {
                     {t('settings.translate_quality_desc')}
                   </HelpHint>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                   {(['fast', 'autofit', 'cinematic'] as const).map((quality) => (
                     <Button
                       key={quality}
@@ -1793,7 +1794,7 @@ export function DubPage() {
               <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-3 space-y-3">
-              <div className="flex flex-wrap gap-1">
+              <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                 {(['concise', 'smart_fit', 'stretch_video', 'strict_slot'] as const).map(
                   (value) => (
                     <Button
@@ -1875,7 +1876,7 @@ export function DubPage() {
                 title={t('dub.voice_match')}
                 help={t('dub.voice_match_title')}
               />
-              <div className="flex flex-wrap gap-1">
+              <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                 {(['per_line', 'consistent'] as const).map((value) => (
                   <Button
                     key={value}

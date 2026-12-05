@@ -1,5 +1,5 @@
 import { Textarea } from '@/components/ui/textarea';
-import { DisclosureHelp, HelpHint } from '@/components/help-hint';
+import { ControlNote, DisclosureHelp } from '@/components/help-hint';
 import { ControlledDetails } from '@/components/motion/controlled-details';
 import { StoryStems } from './story-stems';
 import { Reveal } from '@/components/motion';
@@ -393,9 +393,6 @@ export function StoryEditor({
                   </SelectContent>
                 </Select>
               </label>
-              <HelpHint label={t('stories.splitMode')} className="size-8">
-                {t('stories.splitModeHint')}
-              </HelpHint>
               {splitMode === 'sentences' && (
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   {t('stories.maxChars')}
@@ -414,6 +411,7 @@ export function StoryEditor({
                 </label>
               )}
             </div>
+            <ControlNote>{t('stories.splitModeHint')}</ControlNote>
             <Reveal>
               {notice && (
                 <p role="status" className="text-xs text-muted-foreground">
@@ -435,20 +433,16 @@ export function StoryEditor({
             {t('stories.emptyText')}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <span className="flex items-center gap-1">
-              <Button disabled={disabled} onClick={loadSample}>
-                <SparklesIcon />
-                {t('audiobook.load_sample')}
-              </Button>
-              <HelpHint label={t('audiobook.load_sample')} className="size-8">
-                {t('audiobook.load_sample_hint')}
-              </HelpHint>
-            </span>
+            <Button disabled={disabled} onClick={loadSample}>
+              <SparklesIcon />
+              {t('audiobook.load_sample')}
+            </Button>
             <Button variant="outline" disabled={disabled} onClick={() => add()}>
               <PlusIcon />
               {t('stories.addFirst')}
             </Button>
           </div>
+          <ControlNote className="mt-2 max-w-md">{t('audiobook.load_sample_hint')}</ControlNote>
         </div>
       )}
 

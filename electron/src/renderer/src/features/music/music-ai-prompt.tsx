@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
-import { HelpHint } from '@/components/help-hint';
 import { Reveal } from '@/components/motion';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -280,13 +279,10 @@ export function MusicAiPrompt({
 
   return (
     <>
-      <span className="inline-flex items-center gap-0.5">
-        <Button size="xs" variant="ghost" disabled={disabled} onClick={() => setOpen(true)}>
-          <SparklesIcon />
-          {t('musicStudio.ai_prompt')}
-        </Button>
-        <HelpHint label={t('musicStudio.ai_prompt')}>{t('musicStudio.ai_prompt_help')}</HelpHint>
-      </span>
+      <Button size="xs" variant="ghost" disabled={disabled} onClick={() => setOpen(true)}>
+        <SparklesIcon />
+        {t('musicStudio.ai_prompt')}
+      </Button>
       <Dialog open={open} onOpenChange={(next) => !writing && setOpen(next)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>

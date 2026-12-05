@@ -63,6 +63,7 @@ import {
   placedTransitions,
   transitionOf,
 } from './transitions';
+import { chipTrayClass } from '@/components/segmented';
 
 export type Apply = (edit: (project: EditorProject) => EditorProject, mergeKey?: string) => void;
 
@@ -193,7 +194,7 @@ function TransitionSettings({ project, selection, apply }: { project: EditorProj
     apply((current) => setTransition(current, selection, nextType, nextSeconds), merge);
   return (
     <Section title={t('editor.transition')} help={t('editor.transition_hint')}>
-      <div className="flex flex-wrap gap-1">
+      <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
         {TRANSITIONS.map((item) => (
           <Button
             key={item}
@@ -235,7 +236,7 @@ function ProjectSettings({ project, apply }: { project: EditorProject; apply: Ap
       </Row>
       <div className="space-y-1 text-xs">
         <p className="text-muted-foreground">{t('editor.format')}</p>
-        <div className="flex flex-wrap gap-1">
+        <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
           {EDITOR_SHAPES.map((shape) => (
             <Button
               key={shape}
@@ -251,7 +252,7 @@ function ProjectSettings({ project, apply }: { project: EditorProject; apply: Ap
       </div>
       <div className="space-y-1 text-xs">
         <p className="text-muted-foreground">{t('editor.fps')}</p>
-        <div className="flex gap-1">
+        <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
           {EDITOR_FPS.map((fps) => (
             <Button
               key={fps}
@@ -442,7 +443,7 @@ export function PropertiesPanel({
 
       {(element.type === 'video' || element.type === 'image') && (
         <Section title={t('editor.color')}>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {FILTER_PRESETS.map((preset) => {
               const active = (element.params['filter.preset'] ?? 'none') === preset;
               return (
@@ -475,7 +476,7 @@ export function PropertiesPanel({
 
       {(element.type === 'video' || element.type === 'image') && (
         <Section title={t('editor.mask')}>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {MASK_SHAPES.map((shape) => {
               const active = maskShapeOf(element) === shape;
               return (
