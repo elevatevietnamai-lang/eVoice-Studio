@@ -8,6 +8,14 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- When a dubbing draft's video is gone, the app says so in your language and lets you attach the video again without losing your translations.
+
+### Fixed
+
+- A dubbing draft whose project was deleted no longer fails with an English "session expired" error at render time: the page flags it on open and offers to attach the video again, keeping every segment and translation (#133)
+
 ## [0.5.7-beta.15] — 2026-12-06
 
 A small fix-up for beta.14: emoji left over from the original project are gone, so the

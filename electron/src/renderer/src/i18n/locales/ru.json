@@ -887,7 +887,10 @@
     "choose_translation_agent": "Выбрать агента перевода",
     "no_local_agents": "Установите Codex, Claude Code, OpenCode, Gemini (Antigravity) или Pi для перевода локальным агентом.",
     "agent_translation_complete": "{{agent}} завершил перевод сегментов.",
-    "loading_speech_model": "Загрузка речевых моделей (только при первом запуске)…"
+    "loading_speech_model": "Загрузка речевых моделей (только при первом запуске)…",
+    "source_lost": "Видео этого проекта больше нет в приложении (возможно, проект был удалён). Сегменты и переводы сохранены: прикрепите то же видео снова, чтобы продолжить.",
+    "source_lost_reattach": "Прикрепить видео снова",
+    "source_lost_start_over": "Начать заново"
   },
   "dub_workflow": {
     "preparing_audio": "Подготовка аудио…",

@@ -896,7 +896,10 @@
     "choose_translation_agent": "选择翻译智能体",
     "no_local_agents": "安装 Codex、Claude Code、OpenCode、Gemini (Antigravity) 或 Pi，以使用本地代理翻译。",
     "agent_translation_complete": "{{agent}} 已完成片段翻译。",
-    "loading_speech_model": "正在下载语音模型（仅首次运行）…"
+    "loading_speech_model": "正在下载语音模型（仅首次运行）…",
+    "source_lost": "此项目的视频已不在应用中（项目可能已被删除）。你的片段和翻译仍在：重新附加同一个视频即可继续。",
+    "source_lost_reattach": "重新附加视频",
+    "source_lost_start_over": "重新开始"
   },
   "dub_workflow": {
     "preparing_audio": "正在准备音频...",
