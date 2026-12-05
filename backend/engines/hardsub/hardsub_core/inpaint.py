@@ -156,7 +156,7 @@ class Filler:
                 if self.lama.gpu_fallback and warn:
                     warn("gpu_fallback")
             except Exception as e:
-                log(f"⚠️ Không dùng được LaMa ({e}). Chuyển sang OpenCV.")
+                log(f"Không dùng được LaMa ({e}). Chuyển sang OpenCV.")
                 self.method = "sttn"
 
     def fill(self, img: np.ndarray, hole: np.ndarray) -> np.ndarray:

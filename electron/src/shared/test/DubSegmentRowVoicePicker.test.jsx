@@ -68,7 +68,7 @@ describe('DubSegmentRow voice picker (#1220)', () => {
     openPicker();
     expect(screen.getByText('Aria')).toBeInTheDocument(); // clone profile
     // from-video auto:<slug> option is preserved via speakerClones
-    expect(screen.getByText('🎤 Speaker 1')).toBeInTheDocument();
+    expect(screen.getByText('Speaker 1')).toBeInTheDocument();
   });
 
   it('writes seg.profile_id via onEditField on a pick', () => {
@@ -83,7 +83,7 @@ describe('DubSegmentRow voice picker (#1220)', () => {
     const onEditField = vi.fn();
     renderRow(makeProps({ onEditField }));
     openPicker();
-    fireEvent.mouseDown(screen.getByText('🎤 Speaker 1'));
+    fireEvent.mouseDown(screen.getByText('Speaker 1'));
     expect(onEditField).toHaveBeenCalledWith('s1', 'profile_id', 'auto:speaker_1');
   });
 

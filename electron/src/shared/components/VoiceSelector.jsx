@@ -155,7 +155,7 @@ export default function VoiceSelector({
     for (const spk of speakers) {
       list.push({
         value: autoProfileId(spk),
-        label: `🎤 ${spk}`,
+        label: `${spk}`,
         group: 'fromVideo',
         groupLabel: t('voiceSelector.fromVideo'),
       });
