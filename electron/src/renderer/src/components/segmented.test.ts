@@ -42,8 +42,13 @@ it('lets a long label wrap inside its own item instead of running into the next 
   }
   // Icon-only items keep their square size.
   expect(segmentedItemFitClass).not.toMatch(/\[&>\*\]|data-size=icon/);
-  for (const classes of [segmentedFrameClass, chipTrayClass])
+  for (const classes of [segmentedFrameClass, chipTrayClass]) {
     expect(classes).toContain(segmentedItemFitClass);
+    // The chosen Button is raised off the frame like a pressed ToggleGroup item; a bare
+    // `secondary` Button is the frame's own colour, so the choice did not show.
+    expect(classes).toContain('[&>[data-variant=secondary]]:bg-background');
+    expect(classes).toContain('dark:[&>[data-variant=secondary]]:bg-control-fill');
+  }
   for (const source of [tabsSource, toggleGroupSource]) {
     expect(source).toMatch(/min-w-0 [^"]*whitespace-normal/);
     expect(source).not.toMatch(/whitespace-nowrap/);
@@ -62,5 +67,23 @@ it('never hand-builds a segmented frame: groups use segmentedFrameClass', () => 
     // (These `\b`s were literal backspace characters, so the guard never matched anything.)
     .filter(([, source]) => /\brounded-(?:lg|sm)\b[^'"`]*\bbg-muted p-1(?![.\d])/.test(source))
     .map(([file]) => file);
+  expect(hits).toEqual([]);
+});
+
+// A row of Buttons that flip between secondary and ghost is a choice group: it sits in the shared
+// frame (segmentedFrameClass, or chipTrayClass when it wraps), never as bare buttons in a flex row.
+it('frames every choice group built from Buttons', () => {
+  const hits: string[] = [];
+  for (const [file, source] of Object.entries(sources)) {
+    const lines = source.split('\n');
+    lines.forEach((line, index) => {
+      if (!/^\s*<div className="flex (?:flex-wrap )?(?:items-center )?gap-1"/.test(line)) return;
+      const first = lines.slice(index + 1).find((next) => next.trim())?.trim() ?? '';
+      if (!first.startsWith('<Button') && !first.startsWith('{')) return;
+      const body = lines.slice(index + 1, index + 22).join('\n');
+      if (/<Button\b/.test(body) && /\?\s*'secondary'\s*:\s*'ghost'/.test(body))
+        hits.push(`${file}:${index + 1}`);
+    });
+  }
   expect(hits).toEqual([]);
 });

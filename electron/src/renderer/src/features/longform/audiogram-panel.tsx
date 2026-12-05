@@ -9,6 +9,8 @@ import { getBridge } from '@/components/bridge';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { saveExport } from '@/lib/export-history';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 export type AudiogramShape = 'square' | 'landscape' | 'vertical';
 const SHAPES: readonly AudiogramShape[] = ['square', 'landscape', 'vertical'];
@@ -113,7 +115,7 @@ export function AudiogramPanel({
           </div>
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">{t('audiobook.audiogram_shape')}</p>
-            <div className="flex flex-wrap gap-1">
+            <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
               {SHAPES.map((value) => (
                 <Button
                   key={value}

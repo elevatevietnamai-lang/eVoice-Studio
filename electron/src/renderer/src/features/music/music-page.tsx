@@ -95,6 +95,7 @@ import {
   type FormatFields,
   type FormatSuggestion,
 } from './music-format-dialog';
+import { chipTrayClass } from '@/components/segmented';
 
 type MusicStatus = { installed: boolean; running: boolean };
 /** Which language model Thinking uses on this GPU (`GET /music/lm`). */
@@ -719,7 +720,7 @@ export function MusicPage() {
                     ? t('musicStudio.track_classes')
                     : t(`musicStudio.track_name_${musicTask}`)}
                 </span>
-                <div className="flex flex-wrap gap-1">
+                <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                   {TRACK_NAMES.map((name) => {
                     const on =
                       musicTask === 'complete' ? trackClasses.includes(name) : trackName === name;
@@ -949,7 +950,7 @@ export function MusicPage() {
               onChange={(event) => setPrompt(event.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {STYLE_PRESETS.map((preset) => (
               <Button
                 key={preset}

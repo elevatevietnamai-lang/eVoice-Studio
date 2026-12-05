@@ -17,6 +17,14 @@
 export const segmentedItemFitClass =
   '[&>[data-size=xs]]:min-w-0 [&>[data-size=xs]]:shrink [&>[data-size=xs]]:whitespace-normal [&>[data-size=xs]]:text-center [&>[data-size=xs]]:[text-wrap:balance] [&>[data-size=xs]]:h-auto [&>[data-size=xs]]:min-h-6 [&>[data-size=sm]]:min-w-0 [&>[data-size=sm]]:shrink [&>[data-size=sm]]:whitespace-normal [&>[data-size=sm]]:text-center [&>[data-size=sm]]:[text-wrap:balance] [&>[data-size=sm]]:h-auto [&>[data-size=sm]]:min-h-7 [&>[data-size=default]]:min-w-0 [&>[data-size=default]]:shrink [&>[data-size=default]]:whitespace-normal [&>[data-size=default]]:text-center [&>[data-size=default]]:[text-wrap:balance] [&>[data-size=default]]:h-auto [&>[data-size=default]]:min-h-8';
 
-export const segmentedFrameClass = `gap-1 rounded-lg bg-muted p-1 [&>*]:rounded-sm ${segmentedItemFitClass}`;
+/**
+ * The chosen item is raised like a ToggleGroup's pressed item and the active tab (DESIGN.md):
+ * `bg-background`, or `bg-control-fill` with the 1 px input edge in dark. A `secondary` Button
+ * alone is `bg-secondary`, the same colour as the `bg-muted` frame, so the choice did not show.
+ */
+export const segmentedChosenClass =
+  '[&>[data-variant=secondary]]:bg-background [&>[data-variant=secondary]]:text-foreground dark:[&>[data-variant=secondary]]:border-input dark:[&>[data-variant=secondary]]:bg-control-fill';
 
-export const chipTrayClass = `gap-1 rounded-lg border border-border/50 bg-muted/15 p-1 [&>*]:rounded-sm ${segmentedItemFitClass}`;
+export const segmentedFrameClass = `gap-1 rounded-lg bg-muted p-1 [&>*]:rounded-sm ${segmentedItemFitClass} ${segmentedChosenClass}`;
+
+export const chipTrayClass = `gap-1 rounded-lg border border-border/50 bg-muted/15 p-1 [&>*]:rounded-sm ${segmentedItemFitClass} ${segmentedChosenClass}`;

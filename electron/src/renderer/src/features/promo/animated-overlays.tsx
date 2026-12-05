@@ -29,6 +29,8 @@ import {
   type PromoDraft,
   type PromoOverlay,
 } from './promo-model';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 type TemplateId = PromoOverlayInput['template'];
 type Position = NonNullable<PromoOverlayInput['position']>;
@@ -441,7 +443,7 @@ export function AnimatedOverlays({
 
   return shell(
     <>
-      <div className="flex flex-wrap gap-1" role="group" aria-label={t('promo.anim_template')}>
+      <div className={cn(chipTrayClass, 'flex flex-wrap items-center')} role="group" aria-label={t('promo.anim_template')}>
         {TEMPLATES.map((item) => (
           <Button
             key={item.id}

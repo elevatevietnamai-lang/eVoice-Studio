@@ -20,6 +20,7 @@ import { PrivacySettings } from '@/features/settings/privacy-settings';
 import { ShortcutSettings } from '@/features/settings/shortcut-settings';
 import { EVoiceMark } from '@/components/brand/evoice-mark';
 import { cn } from '@/lib/utils';
+import { chipTrayClass } from '@/components/segmented';
 import { appearanceScales, useAppearance } from '@/hooks/use-appearance';
 import { FIRST_SOUND_EVENT } from '@/lib/first-sound';
 import { isMac } from './bridge';
@@ -183,7 +184,7 @@ export function SetupGate({ children }: { children: ReactNode }) {
                     {advanced && (
                       <div className="space-y-4">
                         <ModelLibrary setup />
-                        <div className="flex flex-wrap gap-1">
+                        <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                           {modelFamilies.map((value) => (
                             <Button
                               key={value}

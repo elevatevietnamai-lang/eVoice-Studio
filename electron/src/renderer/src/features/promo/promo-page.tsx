@@ -66,6 +66,8 @@ import { StillExport } from './still-export';
 import { sceneShapeMismatch } from './scene-model';
 import { useMissingMedia } from './missing-media';
 import { OpenInEditor } from './open-in-editor';
+import { cn } from '@/lib/utils';
+import { chipTrayClass } from '@/components/segmented';
 
 interface RenderResult {
   output: string;
@@ -108,7 +110,7 @@ function Choice<T extends string | number>({
   return (
     <div className="space-y-1">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap gap-1">
+      <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
         {values.map((option) => (
           <Button
             key={String(option)}
