@@ -8,6 +8,10 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Emoji left over from the original project are gone from the app: the notifications popup shows the app's own check icon instead of a green ✅, and voice presets, batch stages and other labels are plain text (#130)
+
 ## [0.5.7-beta.14] — 2026-12-05
 
 A polish beta: button groups and filters no longer run their labels into each other in any
