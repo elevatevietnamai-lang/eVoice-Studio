@@ -7,6 +7,7 @@ import {
   AlertTriangleIcon,
   BellIcon,
   ChevronRightIcon,
+  CircleCheckIcon,
   DownloadIcon,
   InfoIcon,
   XIcon,
@@ -188,8 +189,7 @@ export function SystemNotifications({
             ? 'preferences.loading'
             : 'logs.all_clear',
     );
-  // The status line without its leading emoji: the tooltip and the accessible name read cleanly.
-  const status = triggerLabel.replace(/^\p{Extended_Pictographic}\p{Mn}*\s*/u, '');
+  const status = triggerLabel;
   const trigger = (
     <PopoverTrigger
       render={
@@ -250,7 +250,8 @@ export function SystemNotifications({
         </Reveal>
         <Reveal>
           {enabled && !query.isPending && !query.isError && visible.length === 0 && (
-            <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+            <p className="flex items-center justify-center gap-1.5 px-3 py-4 text-center text-xs text-muted-foreground">
+              <CircleCheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t('logs.all_clear')}
             </p>
           )}

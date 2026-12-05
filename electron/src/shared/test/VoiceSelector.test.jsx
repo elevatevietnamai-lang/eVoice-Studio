@@ -87,7 +87,7 @@ describe('VoiceSelector', () => {
     renderVS({ value: '', onChange, profiles: [], speakerClones: { 'Speaker 1': {} } });
     open();
     expect(screen.getByText('From video')).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByText('🎤 Speaker 1'));
+    fireEvent.mouseDown(screen.getByText('Speaker 1'));
     expect(onChange).toHaveBeenCalledWith('auto:speaker_1');
   });
 
@@ -95,7 +95,7 @@ describe('VoiceSelector', () => {
     const onChange = vi.fn();
     renderVS({ value: '', onChange, profiles: [], speakerClones: { SPEAKER_00: {} } });
     open();
-    fireEvent.mouseDown(screen.getByText('🎤 SPEAKER_00'));
+    fireEvent.mouseDown(screen.getByText('SPEAKER_00'));
     expect(onChange).toHaveBeenCalledWith('auto:speaker00');
   });
 

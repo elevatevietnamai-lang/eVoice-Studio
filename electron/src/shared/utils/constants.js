@@ -69,7 +69,7 @@ export const CATEGORIES = {
 export const PRESETS = [
   {
     id: 'narrator',
-    name: '🎙️ Authoritative',
+    name: 'Authoritative',
     tags: '',
     attrs: {
       Gender: 'male',
@@ -82,7 +82,7 @@ export const PRESETS = [
   },
   {
     id: 'excited_child',
-    name: '🧒 Excited Child',
+    name: 'Excited Child',
     tags: '[laughter] ',
     attrs: {
       Gender: 'Auto',
@@ -95,7 +95,7 @@ export const PRESETS = [
   },
   {
     id: 'anxious_whisper',
-    name: '🤫 Whisper',
+    name: 'Whisper',
     tags: '[question-en] ',
     attrs: {
       Gender: 'Auto',
@@ -108,7 +108,7 @@ export const PRESETS = [
   },
   {
     id: 'surprised_woman',
-    name: '😲 Surprised',
+    name: 'Surprised',
     tags: '[surprise-wa] ',
     attrs: {
       Gender: 'female',
@@ -121,7 +121,7 @@ export const PRESETS = [
   },
   {
     id: 'elderly_story',
-    name: '👴 Elder',
+    name: 'Elder',
     tags: '[sigh] ',
     attrs: {
       Gender: 'male',
@@ -134,7 +134,7 @@ export const PRESETS = [
   },
   {
     id: 'sichuan',
-    name: '🌶️ 四川话',
+    name: '四川话',
     tags: '',
     attrs: {
       Gender: 'female',
