@@ -8,6 +8,17 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.5.7-beta.14] — 2026-12-05
+
+A polish beta: button groups and filters no longer run their labels into each other in any
+language, they share one 8 px frame with the chosen option clearly raised, and a button's
+explanation is shown under it again instead of behind a "?".
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.14-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.13 update silently in **Settings → Updates** |
+| macOS, Linux | Not built for this beta yet |
+
 **Highlights**
 
 - Long labels in button groups wrap instead of running into each other.
@@ -20,6 +31,7 @@ metadata and the backend fallback mirror it.
 - A "?" now sits only beside titles: what a button or a choice does is shown as a note under it again in Hardsub, Longform, Stories, Music Studio, Promo video, Transcriptions and the Video editor (#126)
 - The video editor's keyboard shortcuts open from a keyboard icon instead of a "?" (#126)
 - Every choice row built from buttons (translation quality, dialect, styles, export formats, transitions, stickers and more) now sits in the same frame as other button groups (#126)
+- The sidebar leaves more space between the logo and the first menu item (#125)
 
 ### Fixed
 
