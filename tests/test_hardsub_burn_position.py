@@ -176,3 +176,63 @@ def test_burned_lines_follow_subtitles_that_move(tmp_path):
         cols = np.where(lit.any(axis=0))[0]
         assert abs(int(rows.min()) - top) <= 4 and abs(int(rows.max()) - bottom) <= 4, (index, rows.min(), rows.max())
         assert abs((int(cols.min()) + int(cols.max())) / 2 - centre) <= 6, (index, cols.min(), cols.max())
+
+
+# Boxes read from a real 1024x576 tutorial: subtitles are centred at y 518..551 (a screen
+# recording later moves them up to 505..533), while the same band also holds scene text (side
+# labels, a "video" tab at the left edge, a queue counter in the corner). Taking each cue's lowest
+# box put the burned translation on that text, far left or right of the removed subtitle.
+REAL = {
+    "width": 1024,
+    "height": 576,
+    "cues": [
+        {"start": 0.0, "end": 1.0, "text": "a", "boxes": [[437.0, 518.0, 586.0, 550.0]]},
+        {"start": 1.0, "end": 2.0, "text": "b", "boxes": [[365.0, 519.0, 658.0, 551.0]]},
+        # Subtitle plus two side labels below and beside it.
+        {"start": 2.0, "end": 3.0, "text": "c", "boxes": [
+            [110.0, 505.0, 267.0, 531.0], [655.0, 507.0, 667.0, 521.0],
+            [375.0, 518.0, 651.0, 551.0], [110.0, 543.0, 202.0, 564.0]]},
+        # Screen recording: subtitle moved up, the "video" tab at the left edge sits lower.
+        {"start": 3.0, "end": 4.0, "text": "d", "boxes": [
+            [374.0, 505.0, 648.0, 533.0], [0.0, 529.0, 31.0, 548.0]]},
+        # One subtitle read as two fragments: centred as a whole, not on one piece.
+        {"start": 4.0, "end": 5.0, "text": "e", "boxes": [
+            [435.0, 505.0, 749.0, 550.0], [291.0, 506.0, 441.0, 545.0]]},
+        # A subtitle and a small label on the same row, far apart: not one line.
+        {"start": 5.0, "end": 6.0, "text": "f", "boxes": [
+            [307.0, 520.0, 717.0, 549.0], [850.0, 533.0, 899.0, 549.0]]},
+        # Only scene text (speech bubbles, a queue counter): no subtitle row at all.
+        {"start": 6.0, "end": 7.0, "text": "g", "boxes": [
+            [709.0, 517.0, 796.0, 541.0], [711.0, 539.0, 819.0, 564.0], [229.0, 544.0, 278.0, 564.0]]},
+        {"start": 7.0, "end": 8.0, "text": "h", "boxes": [
+            [967.0, 548.0, 1021.0, 564.0], [624.0, 555.0, 706.0, 564.0]]},
+    ],
+}
+
+
+def test_burned_line_goes_on_the_subtitle_row_not_on_scene_text(tmp_path):
+    import json
+
+    from api.routers.dub_export import _hardsub_cue_places
+    from api.routers.dub_hardsub import CUES_FILE
+
+    (tmp_path / CUES_FILE).write_text(json.dumps(REAL), encoding="utf-8")
+    segments = [{"start": c["start"], "end": c["end"], "text": "x"} for c in REAL["cues"]]
+    _, places = _hardsub_cue_places({"hardsub": {"region": [0.87, 0.98]}}, str(tmp_path), segments)
+    assert places == [
+        (511.5, 550.0, 32),
+        (511.5, 551.0, 32),
+        (513.0, 551.0, 33),  # was (156, 564): the side label under the subtitle
+        (511.0, 533.0, 28),  # was (15.5, 548): the tab at the left edge
+        (520.0, 550.0, 45),  # was (592, 550): one of the two fragments
+        (512.0, 549.0, 29),  # was (603, 549): subtitle and corner label joined
+        None,  # scene text only: the video-wide placement
+        None,
+    ]
+
+
+def test_text_line_ignores_scene_text_in_the_band():
+    from api.routers.dub_hardsub import _text_line
+
+    line = _text_line(REAL)
+    assert line is not None and abs(line["bottom"] * 576 - 550) <= 1

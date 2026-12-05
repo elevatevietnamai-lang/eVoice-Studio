@@ -230,12 +230,16 @@ def _hardsub_cue_places(
     recording with the line higher up), so one placement for the whole video
     puts half the lines in the wrong spot. Each segment is matched by time to
     the OCR'd cue it overlaps most (``hardsub_cues.json``, kept beside the
-    job): ``(x, y, size)`` in video pixels, centred on that cue's lowest text
-    line, sitting on its bottom edge, at its height. ``None`` for a segment
-    with no matching cue. Returns ``((width, height), places)``, or ``None``
-    when the job has no read subtitles to place against.
+    job): ``(x, y, size)`` in video pixels, centred on that cue's subtitle row
+    (``subtitle_row``: centred, subtitle-sized, never a scene label read in the
+    same band), sitting on its bottom edge, at its height. ``None`` for a
+    segment with no matching cue or no subtitle row. Returns
+    ``((width, height), places)``, or ``None`` when the job has no read
+    subtitles to place against.
     """
-    from api.routers.dub_hardsub import CUES_FILE
+    from api.routers.dub_hardsub import (
+        CUES_FILE, _usable_boxes, subtitle_line_height, subtitle_row,
+    )
 
     if not (job.get("hardsub") or {}).get("region"):
         return None
@@ -247,16 +251,17 @@ def _hardsub_cue_places(
         return None
     if width <= 0 or height <= 0:
         return None
+    raw_cues = [c for c in data.get("cues") or [] if isinstance(c, dict)]
+    line_height = subtitle_line_height(raw_cues, width)
     cues = []
-    for cue in data.get("cues") or []:
+    for cue in raw_cues:
         try:
-            boxes = [[float(v) for v in b] for b in cue.get("boxes") or [] if len(b) == 4]
             start, end = float(cue["start"]), float(cue["end"])
         except (TypeError, ValueError, KeyError):
             continue
-        boxes = [b for b in boxes if b[3] > b[1] and b[2] > b[0]]
+        boxes = _usable_boxes(cue)
         if boxes and end > start:
-            cues.append((start, end, max(boxes, key=lambda b: b[3])))
+            cues.append((start, end, subtitle_row(boxes, width, line_height)))
     if not cues:
         return None
     places: list[CuePlace | None] = []
@@ -276,6 +281,9 @@ def _hardsub_cue_places(
             places.append(None)
             continue
         box = best[2]
+        if box is None:  # only scene text in this cue: use the video-wide placement
+            places.append(None)
+            continue
         places.append(((box[0] + box[2]) / 2, box[3], max(8, round(box[3] - box[1]))))
     return (width, height), places
 
