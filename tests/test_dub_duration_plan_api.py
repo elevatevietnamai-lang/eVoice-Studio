@@ -99,6 +99,7 @@ async def test_translate_plan_uses_job_calibration(monkeypatch):
 
     job = {
         "duration": 4.0,
+        "seg_natural_durs_version": {"es": 2},
         "seg_natural_durs_by_lang": {"es": {
             "a": {"chars": 40, "dur": 1.0},   # 40 cps — a very fast voice
             "b": {"chars": 80, "dur": 2.0},
@@ -324,11 +325,76 @@ def test_generate_records_natural_durations_for_calibration(patched_generate):
     assert calibration_from_job(job, "es") is not None
 
 
-def test_strict_slot_records_duration_before_assembly_fitting(patched_generate):
-    """Calibration uses the complete generated waveform, not the fitted slot."""
+def test_strict_slot_never_records_calibration(patched_generate):
+    """Strict Slot gives the model a duration, so its output length is the hint, not the text's
+    natural pace (a real Vietnamese job recorded every line at its slot length, calibrating
+    200 characters/s). Only natural-rate renders feed the calibration."""
     run, job = patched_generate
     run(_body(
         [{"start": 0.0, "end": 2.0, "text": "1.5:hola"}],
         timing_strategy="strict_slot",
     ))
-    assert job["seg_natural_durs_by_lang"]["es"]["0"]["dur"] == 1.5
+    assert not (job.get("seg_natural_durs_by_lang") or {}).get("es")
+
+
+def test_unversioned_calibration_is_ignored_and_replaced(patched_generate):
+    """Records written before the version may be slot lengths: the planner ignores them and the
+    next natural-rate render replaces them instead of merging."""
+    from services.duration_planner import calibration_from_job
+
+    run, job = patched_generate
+    job["seg_natural_durs_by_lang"] = {"es": {
+        "old1": {"chars": 224, "dur": 1.12},
+        "old2": {"chars": 53, "dur": 0.48},
+        "old3": {"chars": 60, "dur": 2.4},
+    }}
+    assert calibration_from_job(job, "es") is None
+    run(_body([{"start": 0.0, "end": 2.0, "text": "1.5:hola"}], timing_strategy="concise"))
+    assert set(job["seg_natural_durs_by_lang"]["es"]) == {"0"}
+    assert job["seg_natural_durs_version"]["es"] == 2
+
+
+def _capture_generate(monkeypatch):
+    calls: list[dict] = []
+    original = _FakeBackend.generate
+
+    def generate(self, text=None, **kwargs):
+        calls.append({"text": text, **kwargs})
+        return original(self, text=text, **kwargs)
+
+    monkeypatch.setattr(_FakeBackend, "generate", generate)
+    return calls
+
+
+def test_strict_slot_gives_a_crowded_line_the_time_its_words_need(patched_generate, monkeypatch):
+    """A line with more words than its slot holds reaches the TTS model with its speech time
+    (at most 1.15x faster), not the bare slot: squeezed into the slot the model drops words."""
+    from api.routers.dub_generate import strict_slot_tts_duration
+
+    calls = _capture_generate(monkeypatch)
+    run, _job = patched_generate
+    crowded = "0.9:" + "una frase larga que no cabe en un segundo de ninguna manera posible " * 2
+    run(_body([{"start": 0.0, "end": 1.0, "text": crowded}], timing_strategy="strict_slot"))
+
+    sent = calls[0]["duration"]
+    assert sent == pytest.approx(strict_slot_tts_duration(crowded, "es", 1.0))
+    assert sent > 1.5  # the words need far more than the 1 s slot
+
+
+def test_caches_from_before_the_squeeze_fix_regenerate_once(patched_generate, monkeypatch):
+    """A fit-only re-mix (regen_only=[]) over a cache with no version re-renders every line once,
+    then later re-mixes reuse the new cache."""
+    calls = _capture_generate(monkeypatch)
+    run, job = patched_generate
+    segs = [{"start": 0.0, "end": 2.0, "text": "1.5:hola"}, {"start": 3.0, "end": 5.0, "text": "1.0:si"}]
+    run(_body(segs, timing_strategy="strict_slot"))
+    assert len(calls) == 2
+
+    job.pop("seg_cache_version_by_lang")  # a cache written before the version existed
+    calls.clear()
+    run(_body(segs, timing_strategy="strict_slot", regen_only=[]))
+    assert len(calls) == 2
+
+    calls.clear()
+    run(_body(segs, timing_strategy="strict_slot", regen_only=[]))
+    assert calls == []

@@ -113,10 +113,19 @@ def calibrate_cps(samples: Iterable[tuple[float, float]]) -> Optional[Calibratio
     return Calibration(cps=median, samples=n)
 
 
+# Records written before this version include Strict Slot renders, where the speech model was
+# told the slot length: their "natural" duration is the slot, so a 224-character line in a
+# 0.93 s slot calibrated as 200 characters/s and the planner called hopeless lines "tight".
+# Unversioned records are ignored (static table) until the next render replaces them.
+NATURAL_DURS_VERSION = 2
+
+
 def calibration_from_job(job: dict, lang: str) -> Optional[Calibration]:
     """Build a Calibration from the ``seg_natural_durs_by_lang`` records
     dub_generate persists on the job. Tolerates any legacy/partial shape."""
     try:
+        if (job.get("seg_natural_durs_version") or {}).get(lang) != NATURAL_DURS_VERSION:
+            return None
         recs = (job.get("seg_natural_durs_by_lang") or {}).get(lang) or {}
         return calibrate_cps(
             (r.get("chars", 0), r.get("dur", 0))

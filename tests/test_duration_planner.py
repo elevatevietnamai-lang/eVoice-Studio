@@ -82,7 +82,7 @@ def test_calibrate_cps_filters_garbage_samples():
 
 
 def test_calibration_from_job_reads_generate_records():
-    job = {"seg_natural_durs_by_lang": {"es": {
+    job = {"seg_natural_durs_version": {"es": 2}, "seg_natural_durs_by_lang": {"es": {
         "a": {"chars": 20, "dur": 2.0},
         "b": {"chars": 30, "dur": 2.0},
         "c": {"chars": 40, "dur": 2.0},

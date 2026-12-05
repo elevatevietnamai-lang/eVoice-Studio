@@ -271,8 +271,10 @@ slot length only up to 1.15x its natural pace; a line that needs more is spoken 
 that pace and the stretch makes up the rest, so crowded lines get faster instead of
 losing words. Very long or short translations can still
 sound unnaturally fast or slow; shorten or expand the translation for natural
-pacing. Legacy clipped caches require regeneration once, because fitting cannot
-recover discarded words. Explicit legacy Trim and Off options retain their
+pacing. Legacy clipped caches, and caches from before the 1.15x limit, are
+regenerated once on the next dub, because fitting cannot recover discarded words.
+Strict Slot renders never feed the duration calibration, and calibration recorded
+before this rule is ignored. Explicit legacy Trim and Off options retain their
 respective clipping and overlap behavior.
 
 Concise and Smart Fit stop on unresolved overflow rather than publishing cut-off

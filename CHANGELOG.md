@@ -18,6 +18,7 @@ metadata and the backend fallback mirror it.
 ### Fixed
 
 - Strict Slot dubbing never asks the voice model for more than 1.15x its natural pace: crowded lines are sped up afterwards instead of losing words (#136)
+- The next dub of an existing project re-voices its lines once, so audio squeezed by the old Strict Slot is replaced, and the timing hints built from it are dropped (#136)
 - Burned translations are centred on each cue's subtitle row, never on scene text read in the same band (#136)
 - Reading on-screen subtitles leaves out scene text beside the subtitle, so it is not translated or spoken (#136)
 - The video player keeps every control, full screen included, on one row at any width (#136)
