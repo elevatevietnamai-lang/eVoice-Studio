@@ -24,7 +24,7 @@ metadata and the backend fallback mirror it.
 
 ### Added
 
-- Tools → Upscale video enlarges a video to 1080p with Real-ESRGAN on any Vulkan GPU, with progress, cancel and a one-time download you approve first (#PR)
+- Tools → Upscale video enlarges a video to 1080p with Real-ESRGAN on any Vulkan GPU, with progress, cancel and a one-time download you approve first (#129)
 
 ### Fixed
 
