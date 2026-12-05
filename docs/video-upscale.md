@@ -1,8 +1,10 @@
 # Upscale video (Tools → Upscale video)
 
-Enlarges a video to **1080p** on this computer. The short side becomes 1080
-pixels (a portrait clip comes out 1080 wide), the aspect ratio is kept, and the
-sound is copied unchanged. The result is an H.264 MP4 you can preview and save.
+Enlarges a video to **1080p** on this computer. The short side of the picture
+as it is shown becomes 1080 pixels (a portrait clip comes out 1080 wide), the
+aspect ratio is kept, including anamorphic sources with non-square pixels such
+as DVDs, and the sound is copied unchanged. The result is an H.264 MP4 with
+square pixels, tagged BT.709, that you can preview and save.
 
 ## Engine
 
@@ -50,18 +52,23 @@ recommended for the General model. Without a Vulkan GPU the install stops with
 ## How a job runs
 
 1. The video is uploaded to the local backend and probed with ffprobe.
-2. ffmpeg extracts the frames at the source's average frame rate (constant
-   rate, so variable-rate phone clips keep audio sync).
-3. Frames are upscaled in batches of 120; each batch is scaled to 1080p and
-   encoded as a segment, so enlarged frames never pile up on disk.
+2. ffmpeg extracts the frames at the source's exact average frame rate (constant
+   rate, so variable-rate phone clips keep audio sync). ffmpeg older than 5.1,
+   which lacks `-fps_mode`, is retried with `-vsync cfr`.
+3. Frames are upscaled in batches of 120; each batch is scaled to 1080p with
+   the BT.709 matrix and encoded as a segment, so enlarged frames never pile up
+   on disk.
 4. The segments are joined and the original audio is copied in (AAC fallback
    for codecs MP4 cannot hold).
 
 The job runs in the backend: leaving the page does not stop it, and coming back
 shows its progress. **Cancel** stops the upscaler and ffmpeg at once and removes
 the scratch files. One job runs at a time and it shares the GPU lock with
-dubbing (music generation waits). Free disk space is checked before starting.
-The latest result is kept until the next upscale starts.
+dubbing (music generation waits). Free disk space is checked before starting;
+the upload itself is first spooled by the web server to the system temporary
+folder, so a large video briefly needs about twice its size free. The latest
+result is kept until the next upscale starts, which also removes scratch files
+left by a backend that quit mid-job. Quitting the backend stops a running job.
 
 ## API
 

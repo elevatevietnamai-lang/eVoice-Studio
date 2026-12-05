@@ -1326,6 +1326,11 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Telephony gateway shutdown failed")
     logger.info("Shutdown: cleaning up…")
+    try:
+        from services import video_upscale as _video_upscale
+        _video_upscale.shutdown()
+    except Exception:  # noqa: BLE001 — never block shutdown
+        logger.exception("Video upscale shutdown failed")
     # Flip model_manager into shutdown mode, so a model load in flight (or
     # still queued) on a GPU-pool thread classifies executor rejections as a
     # benign cancelled-load instead of a crash-shaped failure (#1174). None

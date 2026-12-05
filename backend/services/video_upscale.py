@@ -264,27 +264,30 @@ def _aligned(value: float) -> int:
     return max(8, int(round(value / 8.0)) * 8)
 
 
-def plan_output(width: int, height: int, model: str) -> dict:
+def plan_output(width: int, height: int, model: str, sar: float = 1.0) -> dict:
     """Pick the model scale and the exact 1080p output size for a source.
 
-    "1080p" means the short side becomes 1080, so portrait clips come out
-    1080 wide. The other side keeps the aspect ratio (see ``_aligned``).
+    "1080p" means the short side of the *displayed* picture becomes 1080, so
+    portrait clips come out 1080 wide and anamorphic sources (non-square
+    pixels, e.g. DVD 720x480) keep the shape they are shown with. The other
+    side keeps the aspect ratio (see ``_aligned``); the output has square pixels.
     """
     if model not in MODELS:
         raise UpscaleError("bad_model", f"Unknown upscaling model: {model}")
     if width <= 0 or height <= 0:
         raise UpscaleError("no_video_stream", "The file has no readable video picture.")
-    short = min(width, height)
-    if short >= TARGET_SHORT_SIDE:
+    shown_w = width * (sar if sar > 0 else 1.0)
+    if min(shown_w, height) >= TARGET_SHORT_SIDE:
         raise UpscaleError("already_hd", "This video is already 1080p or larger.",
                            width=width, height=height)
-    needed = TARGET_SHORT_SIDE / short
-    scales = MODELS[model]
-    scale = next((s for s in scales if s >= needed), scales[-1])
-    if width <= height:
-        out_w, out_h = TARGET_SHORT_SIDE, _aligned(height * TARGET_SHORT_SIDE / width)
+    if shown_w <= height:
+        out_w, out_h = TARGET_SHORT_SIDE, _aligned(height * TARGET_SHORT_SIDE / shown_w)
     else:
-        out_w, out_h = _aligned(width * TARGET_SHORT_SIDE / height), TARGET_SHORT_SIDE
+        out_w, out_h = _aligned(shown_w * TARGET_SHORT_SIDE / height), TARGET_SHORT_SIDE
+    # The model enlarges stored pixels: it must reach the output on both axes.
+    needed = max(out_w / width, out_h / height)
+    scales = MODELS[model]
+    scale = next((s for s in scales if s >= needed - 1e-6), scales[-1])
     return {"scale": scale, "width": out_w, "height": out_h}
 
 
@@ -366,11 +369,16 @@ def new_job(model: str, filename: str) -> Job:
         ext = os.path.splitext(filename or "")[1].lower()
         ext = ext if ext and len(ext) <= 6 and ext[1:].isalnum() else ".mp4"
         job_dir = jobs_root() / job_id
-        # One result is kept at a time: the previous job's files go when a new one starts.
+        # One result is kept at a time: the previous job's files go when a new one
+        # starts, including scratch left by a backend that quit or crashed mid-job.
         for old_id, old in list(_jobs.items()):
             if old.state not in ("queued", "running"):
-                shutil.rmtree(old.dir, ignore_errors=True)
                 _jobs.pop(old_id, None)
+        live = {j.dir.name for j in _jobs.values()}
+        if jobs_root().is_dir():
+            for stray in jobs_root().iterdir():
+                if stray.is_dir() and stray.name not in live:
+                    shutil.rmtree(stray, ignore_errors=True)
         job_dir.mkdir(parents=True, exist_ok=True)
         stem = os.path.splitext(os.path.basename(filename or "video"))[0][:80] or "video"
         job = Job(id=job_id, dir=job_dir, input=job_dir / f"input{ext}", model=model, name=stem)
@@ -400,6 +408,14 @@ def cancel(job: Job) -> bool:
     if job.task and not job.task.done():
         job.task.cancel()
     return True
+
+
+def shutdown() -> None:
+    """Backend is quitting: stop the upscaler and ffmpeg so they do not hold the GPU."""
+    with _jobs_lock:
+        jobs = list(_jobs.values())
+    for job in jobs:
+        cancel(job)
 
 
 def _kill_all(job: Job) -> None:
@@ -472,12 +488,21 @@ async def probe_video(path: Path) -> dict:
             rotation = abs(int(side.get("rotation") or 0)) % 180
     if rotation == 90:  # phone clips: ffmpeg auto-rotates, so the frames come out swapped
         width, height = height, width
-    fps = parse_rate(video.get("avg_frame_rate")) or parse_rate(video.get("r_frame_rate"))
+    rate = video.get("avg_frame_rate") or ""
+    fps = parse_rate(rate)
     if not (0 < fps <= 240):
-        fps = 30.0
+        rate = video.get("r_frame_rate") or ""
+        fps = parse_rate(rate)
+    if not (0 < fps <= 240):
+        rate, fps = "30", 30.0
+    sar = parse_rate((video.get("sample_aspect_ratio") or "1:1").replace(":", "/")) or 1.0
+    if rotation == 90 and sar != 1.0:
+        sar = 1.0 / sar
     duration = float(video.get("duration") or (data.get("format") or {}).get("duration") or 0)
-    return {"width": width, "height": height, "fps": round(fps, 6), "duration": round(duration, 3),
-            "audio_codec": audio.get("codec_name") if audio else None}
+    return {"width": width, "height": height, "sar": round(sar, 6), "fps": round(fps, 6),
+            # The exact rational (30000/1001) keeps long clips in sync; a rounded float drifts.
+            "rate": rate if "/" in rate else f"{fps:g}",
+            "duration": round(duration, 3), "audio_codec": audio.get("codec_name") if audio else None}
 
 
 def upscaler_cmd(src: Path, dst: Path, model: str, scale: int) -> list[str]:
@@ -521,7 +546,7 @@ async def _run_job(job: Job) -> None:
         if not ffmpeg:
             raise UpscaleError("ffmpeg_missing", "The media engine (ffmpeg) is not available yet.")
         info = await probe_video(job.input)
-        plan = plan_output(info["width"], info["height"], job.model)
+        plan = plan_output(info["width"], info["height"], job.model, info.get("sar", 1.0))
         job.source = info
         job.output = {"width": plan["width"], "height": plan["height"], "scale": plan["scale"]}
         expected = max(1, int(math.ceil(info["duration"] * info["fps"]))) if info["duration"] else 1
@@ -538,14 +563,24 @@ async def _run_job(job: Job) -> None:
                                                      work / "batch_out", work / "segments")
             for folder in (frames, batch_in, batch_out, segments):
                 folder.mkdir(parents=True)
-            fps = f"{info['fps']:.6f}".rstrip("0").rstrip(".")
+            fps = info["rate"]
 
             # 1. Frames at a constant rate equal to the source's average rate.
             job.stage = "extract"
-            await _run(job, [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-                             "-i", str(job.input), "-map", "0:v:0", "-fps_mode", "cfr", "-r", fps,
-                             "-pix_fmt", "rgb24", str(frames / "%08d.png")],
-                       watch=(frames, expected, 0.0, 0.08))
+            extract = [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+                       "-i", str(job.input), "-map", "0:v:0", "-fps_mode", "cfr", "-r", fps,
+                       "-pix_fmt", "rgb24", str(frames / "%08d.png")]
+            try:
+                await _run(job, extract, watch=(frames, expected, 0.0, 0.08))
+            except subprocess.CalledProcessError as exc:
+                if "fps_mode" not in (exc.stderr or ""):
+                    raise
+                # ffmpeg older than 5.1 (e.g. a system copy on Ubuntu 22.04) only knows -vsync.
+                for path in frames.iterdir():
+                    path.unlink()
+                i = extract.index("-fps_mode")
+                extract[i:i + 2] = ["-vsync", "cfr"]
+                await _run(job, extract, watch=(frames, expected, 0.0, 0.08))
             names = sorted(entry.name for entry in os.scandir(frames))
             if not names:
                 raise UpscaleError("no_video_stream", "No frames could be read from the video.")
@@ -575,8 +610,13 @@ async def _run_job(job: Job) -> None:
                 await _run(job, [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
                                  "-framerate", fps, "-start_number", str(int(chunk[0][:8])),
                                  "-i", str(batch_out / "%08d.png"), "-frames:v", str(len(chunk)),
-                                 "-vf", f"scale={plan['width']}:{plan['height']}:flags=lanczos,"
-                                        "setsar=1,format=yuv420p",
+                                 # Frames are RGB: convert with the HD (BT.709) matrix and tag it
+                                 # (setparams; encoder flags lose to the untagged PNG frames),
+                                 # or players show shifted colours.
+                                 "-vf", f"scale={plan['width']}:{plan['height']}:flags=lanczos:"
+                                        "out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p,"
+                                        "setparams=color_primaries=bt709:color_trc=bt709:"
+                                        "colorspace=bt709:range=tv",
                                  *encoder, "-r", fps, str(segment)])
                 quoted = segment.as_posix().replace("'", "'\\''")
                 listing.append(f"file '{quoted}'")

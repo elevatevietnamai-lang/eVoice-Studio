@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import io
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -73,6 +72,15 @@ async def _drain(gen):
 ])
 def test_plan_reaches_exactly_1080p_keeping_aspect(vu, size, model, expected):
     assert vu.plan_output(*size, model) == expected
+
+
+def test_plan_keeps_the_displayed_shape_of_anamorphic_video(vu):
+    # DVD 16:9: 720x480 stored, pixels 32:27 wide, shown as 853x480.
+    assert vu.plan_output(720, 480, "realesr-animevideov3", 32 / 27) == {
+        "scale": 3, "width": 1920, "height": 1080}
+    # DVD 4:3: pixels 8:9 narrow, shown as 640x480.
+    assert vu.plan_output(720, 480, "realesr-animevideov3", 8 / 9) == {
+        "scale": 3, "width": 1440, "height": 1080}
 
 
 def test_plan_refuses_video_that_is_already_1080p(vu):
@@ -191,10 +199,11 @@ def _make_installed(vu, monkeypatch, tmp_path, delay: float = 0.0) -> None:
         sys.executable, str(script), str(src), str(dst), str(scale), find_ffmpeg(), str(delay)])
 
 
-def _sample_video(path: Path, size: str = "64x48", seconds: float = 1.0) -> None:
+def _sample_video(path: Path, size: str = "64x48", seconds: float = 1.0, sar: str = "1") -> None:
     subprocess.run([find_ffmpeg(), "-loglevel", "error", "-y",
                     "-f", "lavfi", "-i", f"testsrc=size={size}:rate=10:duration={seconds}",
                     "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}",
+                    "-vf", f"setsar={sar}",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path)],
                    check=True)
 
@@ -229,9 +238,46 @@ def test_pipeline_outputs_1080p_with_the_original_audio(vu, monkeypatch, tmp_pat
     assert streams["audio"]["codec_name"] == "aac"
     assert int(streams["video"]["nb_frames"]) == 10
     assert float(info["format"]["duration"]) == pytest.approx(1.0, abs=0.15)
+    # RGB frames are converted with the HD matrix and tagged, so players show true colours.
+    assert streams["video"].get("color_space") == "bt709"
+    assert streams["video"].get("color_primaries") == "bt709"
+    assert streams["video"].get("color_transfer") == "bt709"
     # Scratch frames and the uploaded copy are gone; only the result stays.
     assert sorted(p.name for p in job.dir.iterdir()) == ["upscaled.mp4"]
     assert vu.status()["active_job"] is None
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg required")
+def test_anamorphic_source_comes_out_in_its_displayed_shape(vu, monkeypatch, tmp_path):
+    _make_installed(vu, monkeypatch, tmp_path)
+    video = tmp_path / "dvd.mp4"
+    _sample_video(video, size="72x48", seconds=0.3, sar="32/27")
+    job = asyncio.run(_run_job(vu, video))
+    assert job.state == "done", job.snapshot()
+    stream = next(s for s in _probe(job.result_path())["streams"] if s["codec_type"] == "video")
+    assert (stream["width"], stream["height"]) == (1920, 1080)
+    assert stream.get("sample_aspect_ratio", "1:1") in ("1:1", "0:1")
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg required")
+def test_ffmpeg_older_than_5_1_falls_back_to_vsync(vu, monkeypatch, tmp_path):
+    _make_installed(vu, monkeypatch, tmp_path)
+    real_run = vu._run
+    seen: list[list[str]] = []
+
+    async def old_ffmpeg(job, cmd, **kwargs):
+        seen.append(list(cmd))
+        if "-fps_mode" in cmd:
+            raise subprocess.CalledProcessError(
+                1, cmd[0], stderr="Unrecognized option 'fps_mode'. Error splitting the argument list")
+        return await real_run(job, cmd, **kwargs)
+
+    monkeypatch.setattr(vu, "_run", old_ffmpeg)
+    video = tmp_path / "clip.mp4"
+    _sample_video(video, seconds=0.3)
+    job = asyncio.run(_run_job(vu, video))
+    assert job.state == "done", job.snapshot()
+    assert any("-vsync" in cmd for cmd in seen)
 
 
 @pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg required")
@@ -253,6 +299,32 @@ def test_hd_source_fails_with_a_clear_code(vu, monkeypatch, tmp_path):
     _sample_video(video, size="1920x1080", seconds=0.2)
     job = asyncio.run(_run_job(vu, video))
     assert (job.state, job.error) == ("error", "already_hd")
+
+
+def test_new_job_sweeps_scratch_left_by_a_previous_backend(vu):
+    stray = vu.jobs_root() / "0011223344556677" / "work" / "frames"
+    stray.mkdir(parents=True)
+    (stray / "00000001.png").write_bytes(b"x")
+    job = vu.new_job(vu.DEFAULT_MODEL, "a.mp4")
+    assert not (vu.jobs_root() / "0011223344556677").exists()
+    assert job.dir.is_dir()
+    vu.discard_job(job)
+
+
+def test_shutdown_cancels_running_jobs(vu):
+    class Proc:
+        returncode = None
+        killed = False
+
+        def kill(self):
+            self.killed = True
+
+    job = vu.new_job(vu.DEFAULT_MODEL, "a.mp4")
+    job.state = "running"
+    proc = Proc()
+    job.procs.append(proc)
+    vu.shutdown()
+    assert proc.killed
 
 
 def test_only_one_job_runs_at_a_time(vu):
