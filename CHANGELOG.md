@@ -287,6 +287,7 @@ Windows install silently.
 
 ### Fixed
 
+- Long dubs no longer slow down when removing repeated transcript chunks: the check now scales with video length instead of its square (a 2.5-hour transcript goes from about 6 s to a fraction of a second) (#102)
 - Music task options, inline confirmations, the dub selection bar and segment options, and other panels that follow a choice slide open instead of popping in (#69)
 - First-run setup steps settle in when you move between them (#69)
 - With reduced motion on, messages and panels that appear fade in place instead of opening by height (#68)
