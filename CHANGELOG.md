@@ -8,6 +8,10 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Leftover emoji are gone: the app shows its own icons and plain text.
+
 ### Fixed
 
 - Emoji left over from the original project are gone from the app: the notifications popup shows the app's own check icon instead of a green ✅, and voice presets, batch stages and other labels are plain text (#130)
