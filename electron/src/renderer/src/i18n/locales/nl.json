@@ -5178,5 +5178,47 @@
     "error_no_key": "Voer eerst een API-sleutel in.",
     "error_base_url": "Gebruik een https://-adres (of http:// op deze computer).",
     "error_unavailable": "Deze bron is niet klaar."
+  },
+  "video_upscale": {
+    "title": "Video opschalen",
+    "desc": "Vergroot een video op deze computer naar 1080p met Real-ESRGAN. Het geluid blijft ongewijzigd.",
+    "install_title": "Opschaler installeren",
+    "install_consent": "De opschaler wordt eenmalig gedownload, ongeveer {{size}} MB van {{source}}. Hij draait op je videokaart en er verlaat niets deze computer.",
+    "install": "Downloaden en installeren",
+    "video": "Video",
+    "model": "Model",
+    "model_general": "Algemeen",
+    "model_general_help": "Beste voor gefilmde video. Trager.",
+    "model_anime": "Animatie",
+    "model_anime_help": "Beste voor tekenfilms en anime. Sneller.",
+    "start": "Opschalen naar 1080p",
+    "progress": "Voortgang van het opschalen",
+    "cancel": "Annuleren",
+    "cancelled": "Het opschalen is geannuleerd.",
+    "done": "Klaar: {{width}}×{{height}}.",
+    "save": "Video opslaan",
+    "another": "Nog een video opschalen",
+    "stage": {
+      "probe": "Video lezen",
+      "extract": "Opsplitsen in frames",
+      "upscale": "Frames opschalen",
+      "finalize": "Beeld en geluid samenvoegen"
+    },
+    "errors": {
+      "already_hd": "Deze video is al 1080p of groter.",
+      "busy": "Er wordt al een andere video opgeschaald. Wacht tot die klaar is of annuleer hem.",
+      "disk_full": "Niet genoeg vrije schijfruimte: ongeveer {{need_gb}} GB nodig, {{free_gb}} GB vrij.",
+      "ffmpeg_failed": "De media-engine stopte tijdens het verwerken. Het bestand is mogelijk beschadigd of heeft een ongebruikelijk formaat.",
+      "ffmpeg_missing": "De media-engine (ffmpeg) is nog niet klaar. Installeer hem via Instellingen → Media.",
+      "gpu_busy": "De videokaart is bezig met een andere taak. Probeer het opnieuw als die klaar is.",
+      "gpu_out_of_memory": "De videokaart heeft geen geheugen meer. Sluit andere GPU-apps of gebruik het model Animatie.",
+      "install_failed": "De opschaler kon niet worden geïnstalleerd.",
+      "no_video_stream": "Er is geen videobeeld in dit bestand gevonden.",
+      "no_vulkan_gpu": "Er is geen videokaart met Vulkan-ondersteuning gevonden. Werk het grafische stuurprogramma bij en probeer het opnieuw.",
+      "not_installed": "Installeer eerst de opschaler.",
+      "unsupported_platform": "Video opschalen is niet beschikbaar voor de processor van deze computer.",
+      "upload_failed": "De video kon niet worden geüpload.",
+      "upscale_failed": "Het opschalen is onverwacht gestopt."
+    }
   }
 }

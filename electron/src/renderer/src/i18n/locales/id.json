@@ -5178,5 +5178,47 @@
     "error_no_key": "Masukkan kunci API terlebih dahulu.",
     "error_base_url": "Gunakan alamat https:// (atau http:// di komputer ini).",
     "error_unavailable": "Sumber ini belum siap."
+  },
+  "video_upscale": {
+    "title": "Perbesar video",
+    "desc": "Memperbesar video ke 1080p di komputer ini dengan Real-ESRGAN. Suaranya tetap seperti aslinya.",
+    "install_title": "Pasang upscaler",
+    "install_consent": "Upscaler diunduh sekali, sekitar {{size}} MB dari {{source}}. Ia berjalan di kartu grafis Anda dan tidak ada yang keluar dari komputer ini.",
+    "install": "Unduh dan pasang",
+    "video": "Video",
+    "model": "Model",
+    "model_general": "Umum",
+    "model_general_help": "Terbaik untuk video rekaman. Lebih lambat.",
+    "model_anime": "Animasi",
+    "model_anime_help": "Terbaik untuk kartun dan anime. Lebih cepat.",
+    "start": "Perbesar ke 1080p",
+    "progress": "Kemajuan pembesaran",
+    "cancel": "Batal",
+    "cancelled": "Pembesaran dibatalkan.",
+    "done": "Selesai: {{width}}×{{height}}.",
+    "save": "Simpan video",
+    "another": "Perbesar video lain",
+    "stage": {
+      "probe": "Membaca video",
+      "extract": "Memecah menjadi bingkai",
+      "upscale": "Memperbesar bingkai",
+      "finalize": "Menggabungkan gambar dan suara"
+    },
+    "errors": {
+      "already_hd": "Video ini sudah 1080p atau lebih besar.",
+      "busy": "Video lain sedang diperbesar. Tunggu hingga selesai atau batalkan.",
+      "disk_full": "Ruang disk tidak cukup: perlu sekitar {{need_gb}} GB, tersedia {{free_gb}} GB.",
+      "ffmpeg_failed": "Mesin media berhenti saat memproses video. Berkas mungkin rusak atau berformat tidak biasa.",
+      "ffmpeg_missing": "Mesin media (ffmpeg) belum siap. Pasang di Pengaturan → Media.",
+      "gpu_busy": "Kartu grafis sedang sibuk dengan tugas lain. Coba lagi setelah selesai.",
+      "gpu_out_of_memory": "Memori kartu grafis habis. Tutup aplikasi lain yang memakai GPU atau gunakan model Animasi.",
+      "install_failed": "Upscaler tidak dapat dipasang.",
+      "no_video_stream": "Tidak ada gambar video di berkas ini.",
+      "no_vulkan_gpu": "Tidak ditemukan kartu grafis yang mendukung Vulkan. Perbarui driver grafis lalu coba lagi.",
+      "not_installed": "Pasang upscaler terlebih dahulu.",
+      "unsupported_platform": "Pembesaran video tidak tersedia untuk prosesor komputer ini.",
+      "upload_failed": "Video tidak dapat diunggah.",
+      "upscale_failed": "Pembesaran berhenti secara tak terduga."
+    }
   }
 }

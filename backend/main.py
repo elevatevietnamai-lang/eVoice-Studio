@@ -760,6 +760,7 @@ def _phase_a_build_inner() -> None:
         longform_jobs,
         promo,  # Promo video builder: clips + transitions + music + logo
         editor,  # Video editor: projects on disk + the editing agent
+        video_upscale,  # Tools → Upscale video: Real-ESRGAN (ncnn/Vulkan) to 1080p
         pronunciation,  # Expressive-TTS Spec 01: user pronunciation dictionary
         settings as settings_router,  # Phase 1 AUTH-03: HF token save/clear/state
         media_tools as media_tools_router,  # Audio tools: ffmpeg/ffprobe/yt-dlp
@@ -778,7 +779,7 @@ def _phase_a_build_inner() -> None:
         stories, setup, gallery, archetypes, describe_voice, community,
         batch, watermark, events, capture, capture_ws, speech_platform, dictation,
         openai_compat, tts_stream, marketplace, personas, sonitranslate,
-        audiobook, longform_jobs, promo, editor, pronunciation, settings_router,
+        audiobook, longform_jobs, promo, editor, video_upscale, pronunciation, settings_router,
         media_tools_router, auth_router, _mcp_bindings_router,
         _telephony_twilio_router, _calls_router, _cloud_sync_router,
         _kits_router, _images_router,
@@ -1325,6 +1326,11 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Telephony gateway shutdown failed")
     logger.info("Shutdown: cleaning up…")
+    try:
+        from services import video_upscale as _video_upscale
+        _video_upscale.shutdown()
+    except Exception:  # noqa: BLE001 — never block shutdown
+        logger.exception("Video upscale shutdown failed")
     # Flip model_manager into shutdown mode, so a model load in flight (or
     # still queued) on a GPU-pool thread classifies executor rejections as a
     # benign cancelled-load instead of a crash-shaped failure (#1174). None

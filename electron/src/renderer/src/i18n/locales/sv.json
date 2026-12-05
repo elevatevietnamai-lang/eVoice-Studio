@@ -5178,5 +5178,47 @@
     "error_no_key": "Ange en API-nyckel först.",
     "error_base_url": "Använd en https://-adress (eller http:// på den här datorn).",
     "error_unavailable": "Den här källan är inte klar."
+  },
+  "video_upscale": {
+    "title": "Skala upp video",
+    "desc": "Förstorar en video till 1080p på den här datorn med Real-ESRGAN. Ljudet behålls som det är.",
+    "install_title": "Installera uppskalaren",
+    "install_consent": "Uppskalaren laddas ned en gång, ungefär {{size}} MB från {{source}}. Den körs på ditt grafikkort och inget lämnar den här datorn.",
+    "install": "Ladda ned och installera",
+    "video": "Video",
+    "model": "Modell",
+    "model_general": "Allmän",
+    "model_general_help": "Bäst för filmad video. Långsammare.",
+    "model_anime": "Animering",
+    "model_anime_help": "Bäst för tecknat och anime. Snabbare.",
+    "start": "Skala upp till 1080p",
+    "progress": "Uppskalningens förlopp",
+    "cancel": "Avbryt",
+    "cancelled": "Uppskalningen avbröts.",
+    "done": "Klart: {{width}}×{{height}}.",
+    "save": "Spara video",
+    "another": "Skala upp en annan video",
+    "stage": {
+      "probe": "Läser videon",
+      "extract": "Delar upp i bildrutor",
+      "upscale": "Skalar upp bildrutor",
+      "finalize": "Sätter ihop bild och ljud"
+    },
+    "errors": {
+      "already_hd": "Den här videon är redan 1080p eller större.",
+      "busy": "En annan video skalas upp just nu. Vänta tills den är klar eller avbryt den.",
+      "disk_full": "Inte tillräckligt med ledigt utrymme: ungefär {{need_gb}} GB behövs och {{free_gb}} GB är ledigt.",
+      "ffmpeg_failed": "Mediemotorn stoppade under bearbetningen. Filen kan vara skadad eller ha ett ovanligt format.",
+      "ffmpeg_missing": "Mediemotorn (ffmpeg) är inte redo än. Installera den under Inställningar → Media.",
+      "gpu_busy": "Grafikkortet är upptaget med ett annat jobb. Försök igen när det är klart.",
+      "gpu_out_of_memory": "Grafikkortet fick slut på minne. Stäng andra GPU-appar eller använd modellen Animering.",
+      "install_failed": "Uppskalaren kunde inte installeras.",
+      "no_video_stream": "Ingen videobild hittades i filen.",
+      "no_vulkan_gpu": "Inget grafikkort med Vulkan-stöd hittades. Uppdatera grafikdrivrutinen och försök igen.",
+      "not_installed": "Installera uppskalaren först.",
+      "unsupported_platform": "Videouppskalning är inte tillgänglig för den här datorns processor.",
+      "upload_failed": "Videon kunde inte laddas upp.",
+      "upscale_failed": "Uppskalningen stoppade oväntat."
+    }
   }
 }

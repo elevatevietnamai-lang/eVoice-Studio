@@ -5180,5 +5180,47 @@
     "error_no_key": "Inserisci prima una chiave API.",
     "error_base_url": "Usa un indirizzo https:// (o http:// su questo computer).",
     "error_unavailable": "Questa fonte non è pronta."
+  },
+  "video_upscale": {
+    "title": "Ingrandisci video",
+    "desc": "Ingrandisce un video a 1080p su questo computer con Real-ESRGAN. L’audio resta invariato.",
+    "install_title": "Installa l’upscaler",
+    "install_consent": "L’upscaler si scarica una sola volta, circa {{size}} MB da {{source}}. Funziona sulla tua scheda grafica e nulla lascia questo computer.",
+    "install": "Scarica e installa",
+    "video": "Video",
+    "model": "Modello",
+    "model_general": "Generale",
+    "model_general_help": "Ideale per video girati. Più lento.",
+    "model_anime": "Animazione",
+    "model_anime_help": "Ideale per cartoni e anime. Più veloce.",
+    "start": "Ingrandisci a 1080p",
+    "progress": "Avanzamento dell’ingrandimento",
+    "cancel": "Annulla",
+    "cancelled": "Ingrandimento annullato.",
+    "done": "Fatto: {{width}}×{{height}}.",
+    "save": "Salva video",
+    "another": "Ingrandisci un altro video",
+    "stage": {
+      "probe": "Lettura del video",
+      "extract": "Divisione in fotogrammi",
+      "upscale": "Ingrandimento dei fotogrammi",
+      "finalize": "Unione di immagine e audio"
+    },
+    "errors": {
+      "already_hd": "Questo video è già a 1080p o superiore.",
+      "busy": "Un altro video è in fase di ingrandimento. Attendi che finisca o annullalo.",
+      "disk_full": "Spazio libero insufficiente: servono circa {{need_gb}} GB e ne sono liberi {{free_gb}} GB.",
+      "ffmpeg_failed": "Il motore multimediale si è fermato durante l’elaborazione. Il file potrebbe essere danneggiato o in un formato insolito.",
+      "ffmpeg_missing": "Il motore multimediale (ffmpeg) non è ancora pronto. Installalo da Impostazioni → Media.",
+      "gpu_busy": "La scheda grafica è occupata da un altro lavoro. Riprova quando ha finito.",
+      "gpu_out_of_memory": "La scheda grafica ha esaurito la memoria. Chiudi le altre app che usano la GPU o usa il modello Animazione.",
+      "install_failed": "Impossibile installare l’upscaler.",
+      "no_video_stream": "Nessuna immagine video trovata in questo file.",
+      "no_vulkan_gpu": "Nessuna scheda grafica con supporto Vulkan trovata. Aggiorna il driver grafico e riprova.",
+      "not_installed": "Installa prima l’upscaler.",
+      "unsupported_platform": "L’ingrandimento video non è disponibile per il processore di questo computer.",
+      "upload_failed": "Impossibile caricare il video.",
+      "upscale_failed": "L’ingrandimento si è interrotto inaspettatamente."
+    }
   }
 }

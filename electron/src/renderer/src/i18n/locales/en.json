@@ -5178,5 +5178,47 @@
     "error_no_key": "Enter an API key first.",
     "error_base_url": "Use an https:// address (or http:// on this computer).",
     "error_unavailable": "This source is not ready."
+  },
+  "video_upscale": {
+    "title": "Upscale video",
+    "desc": "Enlarge a video to 1080p on this computer with Real-ESRGAN. The sound is kept as it is.",
+    "install_title": "Install the upscaler",
+    "install_consent": "The upscaler is a one-time download of about {{size}} MB from {{source}}. It runs on your graphics card and nothing else leaves this computer.",
+    "install": "Download and install",
+    "video": "Video",
+    "model": "Model",
+    "model_general": "General",
+    "model_general_help": "Best for filmed video. Slower.",
+    "model_anime": "Animation",
+    "model_anime_help": "Best for cartoons and anime. Faster.",
+    "start": "Upscale to 1080p",
+    "progress": "Upscaling progress",
+    "cancel": "Cancel",
+    "cancelled": "Upscaling was cancelled.",
+    "done": "Done: {{width}}×{{height}}.",
+    "save": "Save video",
+    "another": "Upscale another video",
+    "stage": {
+      "probe": "Reading the video",
+      "extract": "Splitting into frames",
+      "upscale": "Upscaling frames",
+      "finalize": "Joining video and sound"
+    },
+    "errors": {
+      "already_hd": "This video is already 1080p or larger.",
+      "busy": "Another video is being upscaled. Wait for it to finish or cancel it.",
+      "disk_full": "Not enough free disk space: about {{need_gb}} GB is needed and {{free_gb}} GB is free.",
+      "ffmpeg_failed": "The media engine stopped while processing the video. The file may be damaged or in an unusual format.",
+      "ffmpeg_missing": "The media engine (ffmpeg) is not ready yet. Open Settings → Media to install it.",
+      "gpu_busy": "The graphics card is busy with another job. Try again when it finishes.",
+      "gpu_out_of_memory": "The graphics card ran out of memory. Close other GPU apps or use the Animation model.",
+      "install_failed": "The upscaler could not be installed.",
+      "no_video_stream": "No video picture was found in this file.",
+      "no_vulkan_gpu": "No graphics card with Vulkan support was found. Update the graphics driver and try again.",
+      "not_installed": "Install the upscaler first.",
+      "unsupported_platform": "Video upscaling is not available for this computer's processor.",
+      "upload_failed": "The video could not be uploaded.",
+      "upscale_failed": "Upscaling stopped unexpectedly."
+    }
   }
 }

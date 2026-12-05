@@ -5178,5 +5178,47 @@
     "error_no_key": "Önce bir API anahtarı girin.",
     "error_base_url": "https:// adresi kullanın (veya bu bilgisayarda http://).",
     "error_unavailable": "Bu kaynak hazır değil."
+  },
+  "video_upscale": {
+    "title": "Videoyu büyüt",
+    "desc": "Bir videoyu bu bilgisayarda Real-ESRGAN ile 1080p'ye büyütür. Ses olduğu gibi korunur.",
+    "install_title": "Büyütücüyü yükle",
+    "install_consent": "Büyütücü bir kez indirilir, {{source}} adresinden yaklaşık {{size}} MB. Ekran kartınızda çalışır ve bu bilgisayardan hiçbir şey çıkmaz.",
+    "install": "İndir ve yükle",
+    "video": "Video",
+    "model": "Model",
+    "model_general": "Genel",
+    "model_general_help": "Çekilmiş videolar için en iyisi. Daha yavaş.",
+    "model_anime": "Animasyon",
+    "model_anime_help": "Çizgi film ve anime için en iyisi. Daha hızlı.",
+    "start": "1080p'ye büyüt",
+    "progress": "Büyütme ilerlemesi",
+    "cancel": "İptal",
+    "cancelled": "Büyütme iptal edildi.",
+    "done": "Bitti: {{width}}×{{height}}.",
+    "save": "Videoyu kaydet",
+    "another": "Başka bir video büyüt",
+    "stage": {
+      "probe": "Video okunuyor",
+      "extract": "Karelere ayrılıyor",
+      "upscale": "Kareler büyütülüyor",
+      "finalize": "Görüntü ve ses birleştiriliyor"
+    },
+    "errors": {
+      "already_hd": "Bu video zaten 1080p veya daha büyük.",
+      "busy": "Başka bir video büyütülüyor. Bitmesini bekleyin ya da iptal edin.",
+      "disk_full": "Yeterli boş alan yok: yaklaşık {{need_gb}} GB gerekiyor, {{free_gb}} GB boş.",
+      "ffmpeg_failed": "Medya motoru videoyu işlerken durdu. Dosya bozuk veya alışılmadık bir biçimde olabilir.",
+      "ffmpeg_missing": "Medya motoru (ffmpeg) henüz hazır değil. Ayarlar → Medya bölümünden yükleyin.",
+      "gpu_busy": "Ekran kartı başka bir işle meşgul. O iş bitince yeniden deneyin.",
+      "gpu_out_of_memory": "Ekran kartının belleği yetmedi. GPU kullanan diğer uygulamaları kapatın veya Animasyon modelini seçin.",
+      "install_failed": "Büyütücü yüklenemedi.",
+      "no_video_stream": "Bu dosyada video görüntüsü bulunamadı.",
+      "no_vulkan_gpu": "Vulkan destekli bir ekran kartı bulunamadı. Ekran kartı sürücüsünü güncelleyip yeniden deneyin.",
+      "not_installed": "Önce büyütücüyü yükleyin.",
+      "unsupported_platform": "Video büyütme bu bilgisayarın işlemcisi için kullanılamıyor.",
+      "upload_failed": "Video yüklenemedi.",
+      "upscale_failed": "Büyütme beklenmedik şekilde durdu."
+    }
   }
 }

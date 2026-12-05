@@ -5180,5 +5180,47 @@
     "error_no_key": "Saisissez d'abord une clé d'API.",
     "error_base_url": "Utilisez une adresse https:// (ou http:// sur cet ordinateur).",
     "error_unavailable": "Cette source n'est pas prête."
+  },
+  "video_upscale": {
+    "title": "Agrandir une vidéo",
+    "desc": "Agrandit une vidéo en 1080p sur cet ordinateur avec Real-ESRGAN. Le son est conservé tel quel.",
+    "install_title": "Installer l’agrandisseur",
+    "install_consent": "L’agrandisseur se télécharge une seule fois, environ {{size}} Mo depuis {{source}}. Il fonctionne sur votre carte graphique et rien ne quitte cet ordinateur.",
+    "install": "Télécharger et installer",
+    "video": "Vidéo",
+    "model": "Modèle",
+    "model_general": "Général",
+    "model_general_help": "Idéal pour les vidéos filmées. Plus lent.",
+    "model_anime": "Animation",
+    "model_anime_help": "Idéal pour les dessins animés et l’anime. Plus rapide.",
+    "start": "Agrandir en 1080p",
+    "progress": "Progression de l’agrandissement",
+    "cancel": "Annuler",
+    "cancelled": "L’agrandissement a été annulé.",
+    "done": "Terminé : {{width}}×{{height}}.",
+    "save": "Enregistrer la vidéo",
+    "another": "Agrandir une autre vidéo",
+    "stage": {
+      "probe": "Lecture de la vidéo",
+      "extract": "Découpage en images",
+      "upscale": "Agrandissement des images",
+      "finalize": "Assemblage de l’image et du son"
+    },
+    "errors": {
+      "already_hd": "Cette vidéo est déjà en 1080p ou plus.",
+      "busy": "Une autre vidéo est en cours d’agrandissement. Attendez la fin ou annulez-la.",
+      "disk_full": "Espace disque insuffisant : environ {{need_gb}} Go nécessaires, {{free_gb}} Go libres.",
+      "ffmpeg_failed": "Le moteur multimédia s’est arrêté pendant le traitement. Le fichier est peut-être endommagé ou dans un format inhabituel.",
+      "ffmpeg_missing": "Le moteur multimédia (ffmpeg) n’est pas encore prêt. Installez-le dans Réglages → Médias.",
+      "gpu_busy": "La carte graphique est occupée par une autre tâche. Réessayez quand elle sera terminée.",
+      "gpu_out_of_memory": "La carte graphique manque de mémoire. Fermez les autres applications GPU ou utilisez le modèle Animation.",
+      "install_failed": "Impossible d’installer l’agrandisseur.",
+      "no_video_stream": "Aucune image vidéo trouvée dans ce fichier.",
+      "no_vulkan_gpu": "Aucune carte graphique compatible Vulkan trouvée. Mettez à jour le pilote graphique et réessayez.",
+      "not_installed": "Installez d’abord l’agrandisseur.",
+      "unsupported_platform": "L’agrandissement vidéo n’est pas disponible pour le processeur de cet ordinateur.",
+      "upload_failed": "Impossible d’envoyer la vidéo.",
+      "upscale_failed": "L’agrandissement s’est arrêté de façon inattendue."
+    }
   }
 }

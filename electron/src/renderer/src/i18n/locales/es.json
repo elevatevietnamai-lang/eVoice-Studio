@@ -5180,5 +5180,47 @@
     "error_no_key": "Introduce primero una clave de API.",
     "error_base_url": "Usa una dirección https:// (o http:// en este equipo).",
     "error_unavailable": "Esta fuente no está lista."
+  },
+  "video_upscale": {
+    "title": "Escalar vídeo",
+    "desc": "Amplía un vídeo a 1080p en este ordenador con Real-ESRGAN. El sonido se conserva tal cual.",
+    "install_title": "Instalar el escalador",
+    "install_consent": "El escalador se descarga una sola vez, unos {{size}} MB desde {{source}}. Funciona en tu tarjeta gráfica y nada sale de este ordenador.",
+    "install": "Descargar e instalar",
+    "video": "Vídeo",
+    "model": "Modelo",
+    "model_general": "General",
+    "model_general_help": "Ideal para vídeo grabado. Más lento.",
+    "model_anime": "Animación",
+    "model_anime_help": "Ideal para dibujos animados y anime. Más rápido.",
+    "start": "Escalar a 1080p",
+    "progress": "Progreso del escalado",
+    "cancel": "Cancelar",
+    "cancelled": "Se canceló el escalado.",
+    "done": "Listo: {{width}}×{{height}}.",
+    "save": "Guardar vídeo",
+    "another": "Escalar otro vídeo",
+    "stage": {
+      "probe": "Leyendo el vídeo",
+      "extract": "Separando en fotogramas",
+      "upscale": "Escalando fotogramas",
+      "finalize": "Uniendo imagen y sonido"
+    },
+    "errors": {
+      "already_hd": "Este vídeo ya es 1080p o mayor.",
+      "busy": "Ya se está escalando otro vídeo. Espera a que termine o cancélalo.",
+      "disk_full": "No hay suficiente espacio libre: se necesitan unos {{need_gb}} GB y hay {{free_gb}} GB libres.",
+      "ffmpeg_failed": "El motor multimedia se detuvo al procesar el vídeo. El archivo puede estar dañado o tener un formato poco habitual.",
+      "ffmpeg_missing": "El motor multimedia (ffmpeg) aún no está listo. Instálalo en Ajustes → Multimedia.",
+      "gpu_busy": "La tarjeta gráfica está ocupada con otra tarea. Inténtalo de nuevo cuando termine.",
+      "gpu_out_of_memory": "La tarjeta gráfica se quedó sin memoria. Cierra otras aplicaciones que usen la GPU o usa el modelo Animación.",
+      "install_failed": "No se pudo instalar el escalador.",
+      "no_video_stream": "No se encontró imagen de vídeo en este archivo.",
+      "no_vulkan_gpu": "No se encontró una tarjeta gráfica compatible con Vulkan. Actualiza el controlador gráfico y vuelve a intentarlo.",
+      "not_installed": "Instala primero el escalador.",
+      "unsupported_platform": "El escalado de vídeo no está disponible para el procesador de este ordenador.",
+      "upload_failed": "No se pudo subir el vídeo.",
+      "upscale_failed": "El escalado se detuvo inesperadamente."
+    }
   }
 }
