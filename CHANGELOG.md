@@ -8,6 +8,17 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+### Changed
+
+- Button groups and filters (segmented controls, toggle groups, tabs) use an 8 px frame that matches the buttons beside them, with 4 px items.
+- A "?" now sits only beside titles: what a button or a choice does is shown as a note under it again (Hardsub, Longform, Stories, Music Studio, Promo video, Transcriptions, Video editor).
+- The video editor's keyboard shortcuts open from a keyboard icon instead of a "?".
+
+### Fixed
+
+- Long labels in button groups no longer run into each other (for example the Hardsub inpaint methods in Vietnamese): they wrap inside their own button.
+- Two design guards in the test suite never matched anything because their patterns held stray control characters; they work again, and a repo-wide test now catches stray control characters in sources.
+
 ## [0.5.7-beta.13] — 2026-12-05
 
 The video editor grows up: a workspace with resources by category, a player that fills its area and

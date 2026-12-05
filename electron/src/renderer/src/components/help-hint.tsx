@@ -1,13 +1,14 @@
-import { CircleHelpIcon } from 'lucide-react';
+import { CircleHelpIcon, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { cn } from '@/lib/utils';
 
 /**
- * A "?" beside a control's title that holds its explanation (DESIGN.md: explanations sit
- * behind a "?" beside their title). Hover, a click, a tap or Enter opens it; Escape closes it.
- * It is a popover, not a tooltip: tooltips only name icon-only controls.
+ * A "?" beside a title that holds its explanation (DESIGN.md: the "?" belongs to titles only).
+ * Hover, a click, a tap or Enter opens it; Escape closes it. It is a popover, not a tooltip:
+ * tooltips only name icon-only controls. A button's note is never a "?" beside the button: it is
+ * a visible `ControlNote` under it.
  *
  * Never place it inside a `<label>` or another button: a button inside a label becomes the
  * label's control, so clicking the label text would open the help instead of toggling.
@@ -17,12 +18,15 @@ export function HelpHint({
   children,
   className,
   style,
+  icon: Icon = CircleHelpIcon,
 }: {
   /** What it explains, for the button's accessible name ("About: Thinking"). */
   label: string;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** A toolbar reference that is not a title's explanation (keyboard shortcuts) swaps the "?". */
+  icon?: LucideIcon;
 }) {
   const { t } = useTranslation();
   return (
@@ -43,7 +47,7 @@ export function HelpHint({
           />
         }
       >
-        <CircleHelpIcon className="size-3.5" aria-hidden="true" />
+        <Icon className="size-3.5" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -131,5 +135,17 @@ export function TitleWithHelp({
       </span>
       <HelpHint label={title}>{help}</HelpHint>
     </span>
+  );
+}
+
+/**
+ * The note that explains a button or a choice group, shown under it (DESIGN.md: the "?" is for
+ * titles; a button's note stays visible below the button, never in a "?" beside it).
+ */
+export function ControlNote({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p data-slot="control-note" className={cn('text-xs leading-5 text-muted-foreground', className)}>
+      {children}
+    </p>
   );
 }

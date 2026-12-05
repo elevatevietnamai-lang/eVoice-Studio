@@ -1,5 +1,5 @@
 import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { HelpHint } from '@/components/help-hint';
+import { ControlNote } from '@/components/help-hint';
 import { Reveal } from '@/components/motion';
 import {
   Mic as MicShape,
@@ -377,16 +377,6 @@ export function TranscriptionsPage() {
                   {t('transcriptions.mode_accurate')}
                 </ToggleGroupItem>
               </ToggleGroup>
-              <HelpHint label={t('transcriptions.mode_label')} className="size-7">
-                <p>
-                  <strong>{t('transcriptions.mode_fast')}</strong>:{' '}
-                  {t('transcriptions.mode_fast_desc')}
-                </p>
-                <p className="mt-1.5">
-                  <strong>{t('transcriptions.mode_accurate')}</strong>:{' '}
-                  {t('transcriptions.mode_accurate_desc')}
-                </p>
-              </HelpHint>
               {selectedModel ? (
                 <span
                   className="inline-flex min-w-0 max-w-72 items-center gap-1.5 px-1 text-xs text-muted-foreground"
@@ -506,6 +496,13 @@ export function TranscriptionsPage() {
                 </>
               )}
             </div>
+            <ControlNote className="mx-auto mt-2 w-full max-w-4xl px-1">
+              {t(
+                mode === 'accurate'
+                  ? 'transcriptions.mode_accurate_desc'
+                  : 'transcriptions.mode_fast_desc',
+              )}
+            </ControlNote>
           </div>
           {mode === 'fast' && !dictationReadiness.data?.ready && !dictationReadiness.isPending && (
             <DictationSetup onReady={() => void dictationReadiness.refetch()} />

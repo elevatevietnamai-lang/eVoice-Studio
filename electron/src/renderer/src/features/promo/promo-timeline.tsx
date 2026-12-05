@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HelpHint } from '@/components/help-hint';
+import { ControlNote } from '@/components/help-hint';
 import { useTranslation } from 'react-i18next';
 import { Pause as PauseShape, Play as PlayShape } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
@@ -475,9 +475,6 @@ export function PromoTimeline({
         >
           <ZoomInIcon />
         </Button>
-        <HelpHint label={t('promo.timeline_title')} className="ml-auto size-7">
-          {t('promo.timeline_hint')}
-        </HelpHint>
       </div>
       <div
         ref={viewport}
@@ -670,6 +667,7 @@ export function PromoTimeline({
           <PlayheadLine playhead={playhead} pps={pps} height={height} />
         </div>
       </div>
+      <ControlNote>{t('promo.timeline_hint')}</ControlNote>
     </section>
   );
 }

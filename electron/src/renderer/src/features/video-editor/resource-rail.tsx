@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { HelpHint } from '@/components/help-hint';
+import { ControlNote, HelpHint } from '@/components/help-hint';
 import { FILTER_PRESETS } from '@/lib/opencut/color-filter';
 import { MediaBin } from './media-bin';
 import { StickerPicker } from './sticker-picker';
@@ -105,7 +105,7 @@ export function ResourceRail({ project, actions }: { project: EditorProject; act
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-col gap-1 px-0 py-2 text-[11px] leading-tight group-data-vertical/tabs:justify-center group-data-vertical/tabs:py-2"
+              className="h-auto flex-col gap-1 px-0 py-2 text-[11px] leading-tight group-data-vertical/tabs:justify-center group-data-vertical/tabs:text-center group-data-vertical/tabs:py-2"
             >
               <Icon aria-hidden />
               <span className="w-full text-center whitespace-normal">{t(`editor.tab_${value}`)}</span>
@@ -155,14 +155,12 @@ export function ResourceRail({ project, actions }: { project: EditorProject; act
                 <SparklesIcon />
                 {t('editor.title_add')}
               </Button>
-              <div className="flex items-center gap-1">
-                <Button size="sm" variant="outline" className="flex-1" disabled={actions.captioning} onClick={actions.onCaptions}>
+              <div className="space-y-1">
+                <Button size="sm" variant="outline" className="w-full" disabled={actions.captioning} onClick={actions.onCaptions}>
                   {actions.captioning ? <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" /> : <CaptionsIcon />}
                   {t(actions.captioning ? 'editor.captions_working' : 'editor.captions')}
                 </Button>
-                <HelpHint label={t('editor.captions')} className="size-7">
-                  {t('editor.captions_hint')}
-                </HelpHint>
+                <ControlNote>{t('editor.captions_hint')}</ControlNote>
               </div>
             </div>
           </Category>

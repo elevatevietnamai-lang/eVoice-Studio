@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HelpHint } from '@/components/help-hint';
+import { ControlNote, HelpHint } from '@/components/help-hint';
+import { cn } from '@/lib/utils';
+import { segmentedFrameClass } from '@/components/segmented';
 import { Reveal } from '@/components/motion';
 import { useTranslation } from 'react-i18next';
 import {
@@ -658,7 +660,11 @@ export function SceneEditor({
               />
             </Field>
           </div>
-          <div className="flex gap-1" role="group" aria-label={t('promo.scene_code')}>
+          <div
+            className={cn(segmentedFrameClass, 'inline-flex w-fit')}
+            role="group"
+            aria-label={t('promo.scene_code')}
+          >
             {(['html', 'css', 'js'] as const).map((part) => (
               <Button
                 key={part}
@@ -670,10 +676,8 @@ export function SceneEditor({
                 {t(`promo.scene_tab_${part}`)}
               </Button>
             ))}
-            <HelpHint label={t('promo.scene_code')} className="size-6">
-              {t('promo.scene_help')}
-            </HelpHint>
           </div>
+          <ControlNote>{t('promo.scene_help')}</ControlNote>
           <CodeEditor
             key={tab}
             value={scene[tab]}

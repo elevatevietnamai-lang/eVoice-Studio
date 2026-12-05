@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { HelpHint, TitleWithHelp } from '@/components/help-hint';
+import { ControlNote, HelpHint, TitleWithHelp } from '@/components/help-hint';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -938,6 +938,7 @@ export function MusicPage() {
                 }}
               />
             </div>
+            <ControlNote className="font-normal">{t('musicStudio.ai_prompt_help')}</ControlNote>
             <Textarea
               id="music-prompt"
               value={prompt}
@@ -1538,9 +1539,9 @@ export function MusicPage() {
           </div>
 
           {lmReady && (
-            <div className="flex items-center gap-1 text-xs">
+            <div className="space-y-1 text-xs">
               <Button
-                className="min-w-0 flex-1"
+                className="w-full"
                 size="sm"
                 variant="secondary"
                 disabled={busy || formatting || !prompt.trim()}
@@ -1553,10 +1554,7 @@ export function MusicPage() {
                 )}
                 {formatting ? t('musicStudio.formatting') : t('musicStudio.format')}
               </Button>
-              {/* 28 px, the height of the sm Format button beside it */}
-              <HelpHint label={t('musicStudio.format')} className="size-7">
-                {t('musicStudio.format_hint')}
-              </HelpHint>
+              <ControlNote>{t('musicStudio.format_hint')}</ControlNote>
             </div>
           )}
 
