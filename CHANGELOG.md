@@ -14,7 +14,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
-- The "Untranslated" flag now shows on lines translated by an agent, pasted in or edited by hand, not only on lines the built-in translator produced (#PR)
+- The "Untranslated" flag now shows on lines translated by an agent, pasted in or edited by hand, not only on lines the built-in translator produced (#134)
 
 ## [0.5.7-beta.15] — 2026-12-06
 
