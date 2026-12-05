@@ -792,11 +792,17 @@ async def dub_generate(job_id: str, req: DubRequest):
         _wav_kind = (
             _kind_map.get(lang_code) if isinstance(_kind_map, dict) else job.get("seg_wav_kind")
         )
-        # Caches from before SEG_CACHE_VERSION may hold lines the model squeezed
-        # into their slot in Strict Slot (words dropped): regenerate them once too.
+        # A Strict Slot cache from before SEG_CACHE_VERSION may hold lines the model
+        # squeezed into their slot (words dropped): regenerate it once too. Caches
+        # other strategies rendered were never squeezed and keep their takes.
         _cache_versions = job.get("seg_cache_version_by_lang")
         _cache_v = _cache_versions.get(lang_code) if isinstance(_cache_versions, dict) else None
-        if regen_only is not None and (_wav_kind != "natural" or _cache_v != SEG_CACHE_VERSION):
+        _prev_track = (job.get("dubbed_tracks") or {}).get(lang_code) or {}
+        _squeezed_cache = (
+            _cache_v != SEG_CACHE_VERSION
+            and _prev_track.get("timing_strategy", "strict_slot") == "strict_slot"
+        )
+        if regen_only is not None and (_wav_kind != "natural" or _squeezed_cache):
             regen_only = None
         # A partial rerun must repair absent or corrupt caches, including before
         # Native batching decides which lines need synthesis.

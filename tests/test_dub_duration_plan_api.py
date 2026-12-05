@@ -398,3 +398,49 @@ def test_caches_from_before_the_squeeze_fix_regenerate_once(patched_generate, mo
     calls.clear()
     run(_body(segs, timing_strategy="strict_slot", regen_only=[]))
     assert calls == []
+
+
+def test_caches_other_strategies_rendered_keep_their_takes(patched_generate, monkeypatch):
+    """Only Strict Slot ever squeezed the model, so an unversioned Concise cache is reused."""
+    calls = _capture_generate(monkeypatch)
+    run, job = patched_generate
+    segs = [{"start": 0.0, "end": 2.0, "text": "1.5:hola"}]
+    run(_body(segs, timing_strategy="concise"))
+    job.pop("seg_cache_version_by_lang")
+    calls.clear()
+    run(_body(segs, timing_strategy="concise", regen_only=[]))
+    assert calls == []
+
+
+def test_strict_slot_native_batch_gives_crowded_lines_their_time(patched_generate, monkeypatch):
+    """Engines with native batching take the same duration hints as the serial path."""
+    import api.routers.dub_generate as dg
+    from api.routers.dub_generate import strict_slot_tts_duration
+
+    batches: list[list] = []
+
+    class _BatchBackend(_FakeBackend):
+        def generate_batch(self, texts, duration=None, **kwargs):
+            batches.append(list(duration))
+            return [self.generate(text=t) for t in texts]
+
+    async def _resolve(**kwargs):
+        return _BatchBackend()
+
+    monkeypatch.setattr(dg, "resolve_generation_backend", _resolve)
+    monkeypatch.setenv("OMNIVOICE_DUB_BATCH_WIDTH", "4")
+    run, _job = patched_generate
+    crowded = "0.9:" + "una frase larga que no cabe en un segundo de ninguna manera posible " * 2
+    run(_body(
+        [
+            {"start": 0.0, "end": 1.0, "text": crowded},
+            {"start": 2.0, "end": 4.0, "text": "1.5:hola"},
+        ],
+        timing_strategy="strict_slot",
+    ))
+
+    assert batches, "native batch path not taken"
+    sent = batches[0]
+    assert sent[0] == pytest.approx(strict_slot_tts_duration(crowded, "es", 1.0))
+    assert sent[0] > 1.5
+    assert sent[1] == pytest.approx(2.0)  # a line that fits keeps its slot
