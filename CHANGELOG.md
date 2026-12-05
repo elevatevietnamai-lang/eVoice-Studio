@@ -8,15 +8,26 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.5.7-beta.13] — 2026-12-05
+
+The video editor grows up: a workspace with resources by category, a player that fills its area and
+resizable panes, projects saved as files, and an Agent panel that edits the video from a request in
+words with the LLM provider you chose. Promo scenes can animate with Motion, Anime.js, dotLottie and
+three.js, a new Channel page keeps each brand's look and voice in one Channel Kit, and the dubbing
+timeline becomes a multi-track editor that flags subtitle timing problems.
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 x64 | `eVoice-Studio-Electron-0.5.7-beta.13-win-x64.exe` below (unsigned beta: in SmartScreen choose *More info* → *Run anyway*). Copies on 0.5.7-beta.6 to beta.12 update silently in **Settings → Updates** |
+| macOS, Linux | Not built for this beta yet |
+
 **Highlights**
 
-- Explanations across the app open from a "?" beside each title
-- One Projects page for every feature: Dubbing, Stories, Audiobook and Video editor projects, filtered by kind
-- **AI Prompt** in Music Studio drafts a music prompt from a dub's transcript
-- Promo scenes can animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video, and start rendering 45 seconds sooner
-- New Channel page keeps each brand's look, voice and rules in one Channel Kit, with optional illustrations in its style
-- The video editor saves projects as files, opens Promo drafts and has an Agent that edits from a request in words
-- The video editor workspace: resources by category, a player that fills its area, resizable panes and new timeline tools
+- Video editor workspace with an Agent that edits from a request in words
+- Promo scenes animate with Motion, Anime.js, dotLottie and three.js, frame-exact in the video
+- Channel Kit keeps each brand's look, voice and rules in one place
+- Dubbing timeline is a multi-track editor that flags subtitle timing problems
+- One Projects page for every feature, and explanations behind a "?" beside each title
 
 ### Changed
 - Video editor resources sit in category tabs (Media, Audio, Text, Stickers, Transitions, Filters); the player fills its area and the timeline and properties can be resized (#123)
@@ -69,6 +80,7 @@ metadata and the backend fallback mirror it.
 - Transcription keeps its timings when the fallback speech engine is in use (e.g. on NVIDIA machines without cuDNN 8): the Video editor's captions and talking-head cut, dictation and the dub quality check no longer come back empty or 0 s long (#120)
 - Running from source on Windows (`bun run dev`) no longer restarts the backend in the middle of a transcription or dub; reading a file is no longer taken for an edit (#118)
 - The Video editor no longer shows a black preview and exports green frames when Chromium's GPU cache is stale: the cache is cleared after a graphics card, driver or Electron change, the editor says when the GPU cannot draw and refuses to export, and offers **Reset graphics cache and restart** (#122)
+- Long dubs no longer slow down when removing repeated transcript chunks: the check now scales with video length instead of its square (a 2.5-hour transcript goes from about 6 s to a fraction of a second) (#102)
 
 ## [0.5.7-beta.12] — 2026-11-22
 
@@ -287,7 +299,6 @@ Windows install silently.
 
 ### Fixed
 
-- Long dubs no longer slow down when removing repeated transcript chunks: the check now scales with video length instead of its square (a 2.5-hour transcript goes from about 6 s to a fraction of a second) (#102)
 - Music task options, inline confirmations, the dub selection bar and segment options, and other panels that follow a choice slide open instead of popping in (#69)
 - First-run setup steps settle in when you move between them (#69)
 - With reduced motion on, messages and panels that appear fade in place instead of opening by height (#68)
