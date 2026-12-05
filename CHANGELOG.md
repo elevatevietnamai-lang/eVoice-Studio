@@ -8,6 +8,14 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Dubbing flags lines that still carry untranslated Chinese, Japanese or Korean, whichever way they were translated.
+
+### Fixed
+
+- The "Untranslated" flag now shows on lines translated by an agent, pasted in or edited by hand, not only on lines the built-in translator produced (#PR)
+
 ## [0.5.7-beta.15] — 2026-12-06
 
 A small fix-up for beta.14: emoji left over from the original project are gone, so the
