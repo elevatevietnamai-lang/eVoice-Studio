@@ -197,10 +197,12 @@ def _expected_bundle() -> tuple[str, str, int]:
 # ── Download helper ─────────────────────────────────────────────────────────
 
 def _download(url: str, dest_path: str, expected_sha256: str,
-              expected_size: int | None, op: str) -> None:
+              expected_size: int | None, op: str | None = None,
+              on_progress: Callable[[float], None] | None = None) -> None:
     """Stream *url* to *dest_path*, hashing on the fly; raise on mismatch.
 
-    Progress is reported into ``_ops[op]["progress"]``. urllib honors the
+    Progress is reported into ``_ops[op]["progress"]`` and/or *on_progress*
+    (other pinned engine downloads reuse this helper). urllib honors the
     HTTP(S)_PROXY env vars, so restricted-network users' proxy settings apply.
     """
     import urllib.request
@@ -221,7 +223,11 @@ def _download(url: str, dest_path: str, expected_sha256: str,
                 hasher.update(chunk)
                 done += len(chunk)
                 if total:
-                    _set_op(op, progress=min(done / total, 1.0))
+                    fraction = min(done / total, 1.0)
+                    if op:
+                        _set_op(op, progress=fraction)
+                    if on_progress:
+                        on_progress(fraction)
     digest = hasher.hexdigest()
     if expected_size is not None and done != expected_size:
         raise RuntimeError(f"download size mismatch: got {done}, expected {expected_size}")

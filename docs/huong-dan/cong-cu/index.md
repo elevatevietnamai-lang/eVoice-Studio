@@ -62,6 +62,14 @@ Ngoài so sánh và chuyển giọng, cột bên trái còn có ba tiện ích k
   2. Dán đường dẫn đầy đủ của tệp âm thanh hoặc video trên máy vào ô **Đường dẫn tuyệt đối**.
   3. Bấm **Kiểm tra** để đọc thông tin codec, luồng, độ sâu bit và thời lượng thông qua trình bọc ffprobe.
 
+### 5. Nâng độ phân giải video lên 1080p
+
+1. Bấm **Nâng độ phân giải video** ở cột bên trái.
+2. Lần đầu dùng, trang cho biết bộ nâng độ phân giải nặng khoảng 45–52 MB và tải từ GitHub (Real-ESRGAN). Bấm **Tải về và cài đặt** nếu bạn đồng ý; trước khi bấm, ứng dụng không tải gì cả.
+3. Chọn file ở ô **Video**, rồi chọn **Mô hình**: **Tổng quát** cho video quay thật (chậm hơn) hoặc **Hoạt hình** cho phim hoạt hình, anime (nhanh hơn).
+4. Bấm **Nâng lên 1080p**. Thanh tiến độ lần lượt báo **Đang tách khung hình**, **Đang nâng từng khung hình**, **Đang ghép hình và tiếng**. Bạn có thể rời trang; khi quay lại, tiến độ vẫn còn. Bấm **Huỷ** để dừng ngay.
+5. Khi xong, xem thử video ngay trên trang rồi bấm **Lưu video**. Cạnh ngắn của video thành 1080 điểm ảnh, tỉ lệ khung và âm thanh giữ nguyên.
+
 ## Mẹo
 
 - Trong mục **Chuyển đổi**, tùy chọn **Khớp thời lượng nguồn** chỉ co giãn tổng độ dài đoạn thu mới cho khớp thời gian gốc chứ không giữ nguyên cao độ, nhịp nghỉ hay biểu cảm của người nói ban đầu.
@@ -74,6 +82,8 @@ Ngoài so sánh và chuyển giọng, cột bên trái còn có ba tiện ích k
 - hiện thông báo **Thêm clip nguồn và chọn giọng đích trước.** ở mục **Chuyển đổi**: bạn cần tải lên tệp tại **Clip nguồn** và chọn một hồ sơ trong **Giọng đích** rồi mới bấm **Chuyển đổi**.
 - nút **Kiểm tra độ khớp** không bấm được trong mục **Khớp tốc độ nói**: kiểm tra lại ô **Câu đã dịch** đã có nội dung chưa và giá trị trong **Thời lượng (giây)** phải là một số lớn hơn `0`.
 - kiểm tra tệp bằng **Kiểm tra tệp** báo lỗi thiếu công cụ media hoặc không đọc được đường dẫn: hãy nhập đúng **Đường dẫn tuyệt đối** tới tệp trên máy và bấm liên kết tới trang công cụ âm thanh trong **Cài đặt** để cài đặt hoặc khôi phục bộ công cụ ffprobe do ứng dụng quản lý.
+
+- Báo không tìm thấy card đồ hoạ hỗ trợ Vulkan khi cài hoặc chạy **Nâng độ phân giải video**: cập nhật driver card đồ hoạ (trên Linux cần cài gói Vulkan như `libvulkan1` và `mesa-vulkan-drivers`) rồi thử lại.
 
 ## Bài liên quan
 

@@ -1,10 +1,11 @@
 import { Textarea } from '@/components/ui/textarea';
-import { AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
+import { AudioWaveformIcon, GitCompareArrowsIcon, ScanSearchIcon, WrenchIcon } from 'lucide-react';
 import { Reveal } from '@/components/motion';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { ConvertVoice } from './convert-voice';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { CompareVoices } from './compare-voices';
+import { VideoUpscale } from './video-upscale';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,8 +43,7 @@ const tools = [
 type Tool = (typeof tools)[number];
 export function ToolsPage() {
   const { t } = useTranslation();
-  const [comparing, setComparing] = useState(false);
-  const [converting, setConverting] = useState(false);
+  const [view, setView] = useState<'tool' | 'compare' | 'convert' | 'upscale'>('tool');
   const [selected, setSelected] = useState<Tool>(tools[0]);
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -61,11 +61,10 @@ export function ToolsPage() {
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!converting && !comparing && selected.id === tool.id}
+              variant={view === 'tool' && selected.id === tool.id ? 'secondary' : 'ghost'}
+              aria-pressed={view === 'tool' && selected.id === tool.id}
               onClick={() => {
-                setConverting(false);
-                setComparing(false);
+                setView('tool');
                 setSelected(tool);
               }}
             >
@@ -75,30 +74,38 @@ export function ToolsPage() {
           ))}
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!converting && comparing}
-            onClick={() => {
-              setConverting(false);
-              setComparing(true);
-            }}
+            variant={view === 'compare' ? 'secondary' : 'ghost'}
+            aria-pressed={view === 'compare'}
+            onClick={() => setView('compare')}
           >
             <GitCompareArrowsIcon />
             {t('compare.title')}
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={converting ? 'secondary' : 'ghost'}
-            aria-pressed={converting}
-            onClick={() => setConverting(true)}
+            variant={view === 'convert' ? 'secondary' : 'ghost'}
+            aria-pressed={view === 'convert'}
+            onClick={() => setView('convert')}
           >
             <AudioWaveformIcon />
             {t('convert.convert')}
           </Button>
+          <Button
+            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+            variant={view === 'upscale' ? 'secondary' : 'ghost'}
+            aria-pressed={view === 'upscale'}
+            onClick={() => setView('upscale')}
+          >
+            <ScanSearchIcon />
+            {t('video_upscale.title')}
+          </Button>
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {converting ? (
+          {view === 'upscale' ? (
+            <VideoUpscale />
+          ) : view === 'convert' ? (
             <ConvertVoice />
-          ) : comparing ? (
+          ) : view === 'compare' ? (
             <CompareVoices />
           ) : (
             <ToolForm key={selected.id} tool={selected} />

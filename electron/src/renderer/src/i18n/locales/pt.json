@@ -5180,5 +5180,47 @@
     "error_no_key": "Insira primeiro uma chave da API.",
     "error_base_url": "Use um endereço https:// (ou http:// neste computador).",
     "error_unavailable": "Esta fonte não está pronta."
+  },
+  "video_upscale": {
+    "title": "Ampliar vídeo",
+    "desc": "Amplia um vídeo para 1080p neste computador com o Real-ESRGAN. O som é mantido como está.",
+    "install_title": "Instalar o ampliador",
+    "install_consent": "O ampliador é baixado uma única vez, cerca de {{size}} MB de {{source}}. Ele roda na sua placa de vídeo e nada sai deste computador.",
+    "install": "Baixar e instalar",
+    "video": "Vídeo",
+    "model": "Modelo",
+    "model_general": "Geral",
+    "model_general_help": "Melhor para vídeo filmado. Mais lento.",
+    "model_anime": "Animação",
+    "model_anime_help": "Melhor para desenhos e anime. Mais rápido.",
+    "start": "Ampliar para 1080p",
+    "progress": "Progresso da ampliação",
+    "cancel": "Cancelar",
+    "cancelled": "A ampliação foi cancelada.",
+    "done": "Pronto: {{width}}×{{height}}.",
+    "save": "Salvar vídeo",
+    "another": "Ampliar outro vídeo",
+    "stage": {
+      "probe": "Lendo o vídeo",
+      "extract": "Separando em quadros",
+      "upscale": "Ampliando os quadros",
+      "finalize": "Juntando imagem e som"
+    },
+    "errors": {
+      "already_hd": "Este vídeo já está em 1080p ou maior.",
+      "busy": "Outro vídeo está sendo ampliado. Aguarde terminar ou cancele-o.",
+      "disk_full": "Espaço livre insuficiente: são necessários cerca de {{need_gb}} GB e há {{free_gb}} GB livres.",
+      "ffmpeg_failed": "O mecanismo de mídia parou ao processar o vídeo. O arquivo pode estar danificado ou em um formato incomum.",
+      "ffmpeg_missing": "O mecanismo de mídia (ffmpeg) ainda não está pronto. Instale-o em Configurações → Mídia.",
+      "gpu_busy": "A placa de vídeo está ocupada com outra tarefa. Tente de novo quando ela terminar.",
+      "gpu_out_of_memory": "A placa de vídeo ficou sem memória. Feche outros apps que usam a GPU ou use o modelo Animação.",
+      "install_failed": "Não foi possível instalar o ampliador.",
+      "no_video_stream": "Nenhuma imagem de vídeo foi encontrada neste arquivo.",
+      "no_vulkan_gpu": "Nenhuma placa de vídeo com suporte a Vulkan foi encontrada. Atualize o driver de vídeo e tente de novo.",
+      "not_installed": "Instale o ampliador primeiro.",
+      "unsupported_platform": "A ampliação de vídeo não está disponível para o processador deste computador.",
+      "upload_failed": "Não foi possível enviar o vídeo.",
+      "upscale_failed": "A ampliação parou inesperadamente."
+    }
   }
 }

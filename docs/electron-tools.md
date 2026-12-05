@@ -14,6 +14,10 @@ Tools in the cloning sidebar or command search opens three utility panes:
   language to the existing fitting service. Invalid durations block submission.
 - Probe file submits an absolute path to the existing ffprobe metadata endpoint.
 
+Upscale video enlarges a video to 1080p with Real-ESRGAN on the GPU (Vulkan).
+Its engine is a one-time download the user starts from the pane; see
+[video-upscale.md](video-upscale.md).
+
 Each operation starts only on explicit submission. Switching tools aborts the
 frontend request and prevents stale results from replacing another tool's content.
 LLM-backed operations follow the configured backend routing. Errors stay compact

@@ -5178,5 +5178,47 @@
     "error_no_key": "請先輸入 API 金鑰。",
     "error_base_url": "請使用 https:// 位址（這台電腦可用 http://）。",
     "error_unavailable": "此來源尚未就緒。"
+  },
+  "video_upscale": {
+    "title": "影片超解析度",
+    "desc": "使用 Real-ESRGAN 在本機將影片放大到 1080p，聲音維持不變。",
+    "install_title": "安裝超解析度工具",
+    "install_consent": "超解析度工具只需下載一次，約 {{size}} MB，來自 {{source}}。它在你的顯示卡上執行，任何資料都不會離開這台電腦。",
+    "install": "下載並安裝",
+    "video": "影片",
+    "model": "模型",
+    "model_general": "通用",
+    "model_general_help": "適合實拍影片，速度較慢。",
+    "model_anime": "動畫",
+    "model_anime_help": "適合卡通和動漫，速度較快。",
+    "start": "放大到 1080p",
+    "progress": "放大進度",
+    "cancel": "取消",
+    "cancelled": "已取消放大。",
+    "done": "完成：{{width}}×{{height}}。",
+    "save": "儲存影片",
+    "another": "放大其他影片",
+    "stage": {
+      "probe": "正在讀取影片",
+      "extract": "正在拆分為影格",
+      "upscale": "正在放大各影格",
+      "finalize": "正在合併畫面和聲音"
+    },
+    "errors": {
+      "already_hd": "此影片已是 1080p 或更高。",
+      "busy": "另一部影片正在放大。請等待完成或將其取消。",
+      "disk_full": "磁碟空間不足：約需 {{need_gb}} GB，目前可用 {{free_gb}} GB。",
+      "ffmpeg_failed": "處理影片時媒體引擎停止了。檔案可能已損壞或格式特殊。",
+      "ffmpeg_missing": "媒體引擎（ffmpeg）尚未就緒。請在 設定 → 媒體 中安裝。",
+      "gpu_busy": "顯示卡正忙於其他工作。請在完成後重試。",
+      "gpu_out_of_memory": "顯示卡記憶體不足。請關閉其他使用 GPU 的應用程式，或改用動畫模型。",
+      "install_failed": "無法安裝超解析度工具。",
+      "no_video_stream": "此檔案中找不到影片畫面。",
+      "no_vulkan_gpu": "找不到支援 Vulkan 的顯示卡。請更新顯示卡驅動程式後重試。",
+      "not_installed": "請先安裝超解析度工具。",
+      "unsupported_platform": "此電腦的處理器不支援影片超解析度。",
+      "upload_failed": "無法上傳影片。",
+      "upscale_failed": "放大意外停止。"
+    }
   }
 }

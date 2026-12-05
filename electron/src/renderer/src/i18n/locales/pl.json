@@ -5184,5 +5184,47 @@
     "error_no_key": "Najpierw wpisz klucz API.",
     "error_base_url": "Użyj adresu https:// (lub http:// na tym komputerze).",
     "error_unavailable": "To źródło nie jest gotowe."
+  },
+  "video_upscale": {
+    "title": "Skalowanie wideo",
+    "desc": "Powiększa wideo do 1080p na tym komputerze za pomocą Real-ESRGAN. Dźwięk pozostaje bez zmian.",
+    "install_title": "Zainstaluj skaler",
+    "install_consent": "Skaler pobiera się jednorazowo, około {{size}} MB z {{source}}. Działa na karcie graficznej i nic nie opuszcza tego komputera.",
+    "install": "Pobierz i zainstaluj",
+    "video": "Wideo",
+    "model": "Model",
+    "model_general": "Ogólny",
+    "model_general_help": "Najlepszy do nagranego wideo. Wolniejszy.",
+    "model_anime": "Animacja",
+    "model_anime_help": "Najlepszy do kreskówek i anime. Szybszy.",
+    "start": "Skaluj do 1080p",
+    "progress": "Postęp skalowania",
+    "cancel": "Anuluj",
+    "cancelled": "Skalowanie anulowano.",
+    "done": "Gotowe: {{width}}×{{height}}.",
+    "save": "Zapisz wideo",
+    "another": "Skaluj kolejne wideo",
+    "stage": {
+      "probe": "Odczyt wideo",
+      "extract": "Dzielenie na klatki",
+      "upscale": "Skalowanie klatek",
+      "finalize": "Łączenie obrazu i dźwięku"
+    },
+    "errors": {
+      "already_hd": "To wideo ma już 1080p lub więcej.",
+      "busy": "Trwa skalowanie innego wideo. Poczekaj, aż się skończy, albo je anuluj.",
+      "disk_full": "Za mało wolnego miejsca: potrzeba około {{need_gb}} GB, wolne jest {{free_gb}} GB.",
+      "ffmpeg_failed": "Silnik multimediów zatrzymał się podczas przetwarzania. Plik może być uszkodzony lub mieć nietypowy format.",
+      "ffmpeg_missing": "Silnik multimediów (ffmpeg) nie jest jeszcze gotowy. Zainstaluj go w Ustawienia → Multimedia.",
+      "gpu_busy": "Karta graficzna jest zajęta innym zadaniem. Spróbuj ponownie, gdy się skończy.",
+      "gpu_out_of_memory": "Karcie graficznej zabrakło pamięci. Zamknij inne aplikacje używające GPU lub wybierz model Animacja.",
+      "install_failed": "Nie udało się zainstalować skalera.",
+      "no_video_stream": "W tym pliku nie znaleziono obrazu wideo.",
+      "no_vulkan_gpu": "Nie znaleziono karty graficznej obsługującej Vulkan. Zaktualizuj sterownik karty i spróbuj ponownie.",
+      "not_installed": "Najpierw zainstaluj skaler.",
+      "unsupported_platform": "Skalowanie wideo nie jest dostępne dla procesora tego komputera.",
+      "upload_failed": "Nie udało się przesłać wideo.",
+      "upscale_failed": "Skalowanie nieoczekiwanie się zatrzymało."
+    }
   }
 }

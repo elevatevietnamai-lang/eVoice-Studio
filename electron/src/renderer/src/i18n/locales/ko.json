@@ -5178,5 +5178,47 @@
     "error_no_key": "먼저 API 키를 입력하세요.",
     "error_base_url": "https:// 주소(이 컴퓨터는 http://)를 사용하세요.",
     "error_unavailable": "이 소스는 준비되지 않았습니다."
+  },
+  "video_upscale": {
+    "title": "동영상 업스케일",
+    "desc": "Real-ESRGAN으로 이 컴퓨터에서 동영상을 1080p로 확대합니다. 소리는 그대로 유지됩니다.",
+    "install_title": "업스케일러 설치",
+    "install_consent": "업스케일러는 {{source}}에서 약 {{size}}MB를 한 번만 내려받습니다. 그래픽 카드에서 실행되며 어떤 데이터도 이 컴퓨터 밖으로 나가지 않습니다.",
+    "install": "다운로드 및 설치",
+    "video": "동영상",
+    "model": "모델",
+    "model_general": "일반",
+    "model_general_help": "촬영한 영상에 적합합니다. 더 느립니다.",
+    "model_anime": "애니메이션",
+    "model_anime_help": "만화와 애니메이션에 적합합니다. 더 빠릅니다.",
+    "start": "1080p로 업스케일",
+    "progress": "업스케일 진행률",
+    "cancel": "취소",
+    "cancelled": "업스케일을 취소했습니다.",
+    "done": "완료: {{width}}×{{height}}.",
+    "save": "동영상 저장",
+    "another": "다른 동영상 업스케일",
+    "stage": {
+      "probe": "동영상 읽는 중",
+      "extract": "프레임으로 나누는 중",
+      "upscale": "프레임 확대 중",
+      "finalize": "영상과 소리 합치는 중"
+    },
+    "errors": {
+      "already_hd": "이 동영상은 이미 1080p 이상입니다.",
+      "busy": "다른 동영상을 업스케일하는 중입니다. 끝날 때까지 기다리거나 취소하세요.",
+      "disk_full": "디스크 여유 공간이 부족합니다. 약 {{need_gb}}GB가 필요하지만 {{free_gb}}GB만 남아 있습니다.",
+      "ffmpeg_failed": "동영상을 처리하는 중에 미디어 엔진이 멈췄습니다. 파일이 손상되었거나 흔치 않은 형식일 수 있습니다.",
+      "ffmpeg_missing": "미디어 엔진(ffmpeg)이 아직 준비되지 않았습니다. 설정 → 미디어에서 설치하세요.",
+      "gpu_busy": "그래픽 카드가 다른 작업을 처리하는 중입니다. 작업이 끝난 뒤 다시 시도하세요.",
+      "gpu_out_of_memory": "그래픽 카드 메모리가 부족합니다. GPU를 쓰는 다른 앱을 닫거나 애니메이션 모델을 사용하세요.",
+      "install_failed": "업스케일러를 설치하지 못했습니다.",
+      "no_video_stream": "이 파일에서 영상을 찾지 못했습니다.",
+      "no_vulkan_gpu": "Vulkan을 지원하는 그래픽 카드를 찾지 못했습니다. 그래픽 드라이버를 업데이트한 뒤 다시 시도하세요.",
+      "not_installed": "먼저 업스케일러를 설치하세요.",
+      "unsupported_platform": "이 컴퓨터의 프로세서에서는 동영상 업스케일을 사용할 수 없습니다.",
+      "upload_failed": "동영상을 업로드하지 못했습니다.",
+      "upscale_failed": "업스케일이 예기치 않게 중단되었습니다."
+    }
   }
 }

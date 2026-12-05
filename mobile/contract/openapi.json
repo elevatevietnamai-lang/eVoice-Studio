@@ -1954,6 +1954,25 @@
     "title": "Body_upload_voice_clip_gallery_upload_post",
     "type": "object"
    },
+   "Body_upscale_create_video_upscale_jobs_post": {
+    "properties": {
+     "model": {
+      "default": "realesrgan-x4plus",
+      "title": "Model",
+      "type": "string"
+     },
+     "video": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Video",
+      "type": "string"
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "title": "Body_upscale_create_video_upscale_jobs_post",
+    "type": "object"
+   },
    "Captions": {
     "additionalProperties": false,
     "properties": {
@@ -23718,6 +23737,185 @@
     "tags": [
      "OpenAI-Compatible Audio API"
     ]
+   }
+  },
+  "/video-upscale/install-stream": {
+   "get": {
+    "operationId": "upscale_install_stream_video_upscale_install_stream_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Upscale Install Stream"
+   }
+  },
+  "/video-upscale/jobs": {
+   "post": {
+    "operationId": "upscale_create_video_upscale_jobs_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upscale_create_video_upscale_jobs_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upscale Create"
+   }
+  },
+  "/video-upscale/jobs/{job_id}": {
+   "get": {
+    "operationId": "upscale_job_video_upscale_jobs__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upscale Job"
+   }
+  },
+  "/video-upscale/jobs/{job_id}/cancel": {
+   "post": {
+    "operationId": "upscale_cancel_video_upscale_jobs__job_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upscale Cancel"
+   }
+  },
+  "/video-upscale/jobs/{job_id}/result": {
+   "get": {
+    "operationId": "upscale_result_video_upscale_jobs__job_id__result_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upscale Result"
+   }
+  },
+  "/video-upscale/status": {
+   "get": {
+    "operationId": "upscale_status_video_upscale_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Upscale Status"
    }
   },
   "/watermark/detect": {

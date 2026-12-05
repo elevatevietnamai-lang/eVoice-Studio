@@ -5178,5 +5178,47 @@
     "error_no_key": "Gib zuerst einen API-Schlüssel ein.",
     "error_base_url": "Verwende eine https://-Adresse (oder http:// auf diesem Computer).",
     "error_unavailable": "Diese Quelle ist nicht bereit."
+  },
+  "video_upscale": {
+    "title": "Video hochskalieren",
+    "desc": "Vergrößert ein Video mit Real-ESRGAN auf diesem Computer auf 1080p. Der Ton bleibt unverändert.",
+    "install_title": "Hochskalierer installieren",
+    "install_consent": "Der Hochskalierer wird einmalig heruntergeladen, etwa {{size}} MB von {{source}}. Er läuft auf deiner Grafikkarte, und nichts verlässt diesen Computer.",
+    "install": "Herunterladen und installieren",
+    "video": "Video",
+    "model": "Modell",
+    "model_general": "Allgemein",
+    "model_general_help": "Am besten für gefilmte Videos. Langsamer.",
+    "model_anime": "Animation",
+    "model_anime_help": "Am besten für Zeichentrick und Anime. Schneller.",
+    "start": "Auf 1080p hochskalieren",
+    "progress": "Fortschritt der Hochskalierung",
+    "cancel": "Abbrechen",
+    "cancelled": "Die Hochskalierung wurde abgebrochen.",
+    "done": "Fertig: {{width}}×{{height}}.",
+    "save": "Video speichern",
+    "another": "Weiteres Video hochskalieren",
+    "stage": {
+      "probe": "Video wird gelesen",
+      "extract": "Wird in Einzelbilder zerlegt",
+      "upscale": "Einzelbilder werden hochskaliert",
+      "finalize": "Bild und Ton werden zusammengefügt"
+    },
+    "errors": {
+      "already_hd": "Dieses Video hat bereits 1080p oder mehr.",
+      "busy": "Ein anderes Video wird gerade hochskaliert. Warte, bis es fertig ist, oder brich es ab.",
+      "disk_full": "Nicht genug freier Speicherplatz: etwa {{need_gb}} GB werden benötigt, {{free_gb}} GB sind frei.",
+      "ffmpeg_failed": "Die Medien-Engine wurde bei der Verarbeitung angehalten. Die Datei ist eventuell beschädigt oder hat ein ungewöhnliches Format.",
+      "ffmpeg_missing": "Die Medien-Engine (ffmpeg) ist noch nicht bereit. Installiere sie unter Einstellungen → Medien.",
+      "gpu_busy": "Die Grafikkarte ist mit einer anderen Aufgabe beschäftigt. Versuche es erneut, wenn diese fertig ist.",
+      "gpu_out_of_memory": "Der Grafikkarte ist der Speicher ausgegangen. Schließe andere GPU-Programme oder nutze das Modell Animation.",
+      "install_failed": "Der Hochskalierer konnte nicht installiert werden.",
+      "no_video_stream": "In dieser Datei wurde kein Videobild gefunden.",
+      "no_vulkan_gpu": "Es wurde keine Grafikkarte mit Vulkan-Unterstützung gefunden. Aktualisiere den Grafiktreiber und versuche es erneut.",
+      "not_installed": "Installiere zuerst den Hochskalierer.",
+      "unsupported_platform": "Video-Hochskalierung ist für den Prozessor dieses Computers nicht verfügbar.",
+      "upload_failed": "Das Video konnte nicht hochgeladen werden.",
+      "upscale_failed": "Die Hochskalierung wurde unerwartet beendet."
+    }
   }
 }

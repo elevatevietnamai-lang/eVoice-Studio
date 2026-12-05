@@ -432,6 +432,10 @@ hard rules from the first prompt.
     the user (`electron/src/main/updater.ts`).
   - **yt-dlp updates** from PyPI, only when the user clicks update
     (`backend/services/media_tools.py`).
+  - **The video upscaler** (Real-ESRGAN, ncnn/Vulkan): the pinned,
+    SHA-256-verified release zip from GitHub Releases (`xinntao/Real-ESRGAN`),
+    only after the user clicks Download and install on Tools → Upscale video,
+    which shows its size and origin first (`backend/services/video_upscale.py`).
   - **Gemini sign-in check through the user's Antigravity CLI**, only when the
     user opens the Gemini provider in Settings → LLM providers, clicks Check
     again or Sign in with Google: `agy models` and `agy acp --login` reach the

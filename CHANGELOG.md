@@ -10,6 +10,7 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 
+- New Tools → Upscale video: enlarge a video to 1080p on your own GPU, keeping the sound.
 - Long labels in button groups wrap instead of running into each other.
 - Button groups and filters get an 8 px frame that matches the buttons beside them.
 - A button's note is shown under it again; the "?" sits only beside titles.
@@ -20,6 +21,10 @@ metadata and the backend fallback mirror it.
 - A "?" now sits only beside titles: what a button or a choice does is shown as a note under it again in Hardsub, Longform, Stories, Music Studio, Promo video, Transcriptions and the Video editor (#126)
 - The video editor's keyboard shortcuts open from a keyboard icon instead of a "?" (#126)
 - Every choice row built from buttons (translation quality, dialect, styles, export formats, transitions, stickers and more) now sits in the same frame as other button groups (#126)
+
+### Added
+
+- Tools → Upscale video enlarges a video to 1080p with Real-ESRGAN on any Vulkan GPU, with progress, cancel and a one-time download you approve first (#PR)
 
 ### Fixed
 

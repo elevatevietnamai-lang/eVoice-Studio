@@ -5178,5 +5178,47 @@
     "error_no_key": "Hãy nhập khoá API trước.",
     "error_base_url": "Hãy dùng địa chỉ https:// (hoặc http:// trên máy này).",
     "error_unavailable": "Nguồn này chưa sẵn sàng."
+  },
+  "video_upscale": {
+    "title": "Nâng độ phân giải video",
+    "desc": "Phóng to video lên 1080p ngay trên máy này bằng Real-ESRGAN. Âm thanh được giữ nguyên.",
+    "install_title": "Cài bộ nâng độ phân giải",
+    "install_consent": "Bộ nâng độ phân giải chỉ cần tải một lần, khoảng {{size}} MB, từ {{source}}. Nó chạy trên card đồ hoạ của bạn và không gửi gì ra khỏi máy.",
+    "install": "Tải về và cài đặt",
+    "video": "Video",
+    "model": "Mô hình",
+    "model_general": "Tổng quát",
+    "model_general_help": "Hợp với video quay thật. Chậm hơn.",
+    "model_anime": "Hoạt hình",
+    "model_anime_help": "Hợp với phim hoạt hình, anime. Nhanh hơn.",
+    "start": "Nâng lên 1080p",
+    "progress": "Tiến độ nâng độ phân giải",
+    "cancel": "Huỷ",
+    "cancelled": "Đã huỷ nâng độ phân giải.",
+    "done": "Xong: {{width}}×{{height}}.",
+    "save": "Lưu video",
+    "another": "Nâng video khác",
+    "stage": {
+      "probe": "Đang đọc video",
+      "extract": "Đang tách khung hình",
+      "upscale": "Đang nâng từng khung hình",
+      "finalize": "Đang ghép hình và tiếng"
+    },
+    "errors": {
+      "already_hd": "Video này đã đạt 1080p hoặc lớn hơn.",
+      "busy": "Đang có một video khác được nâng độ phân giải. Hãy chờ xong hoặc huỷ nó.",
+      "disk_full": "Không đủ dung lượng trống: cần khoảng {{need_gb}} GB, hiện còn {{free_gb}} GB.",
+      "ffmpeg_failed": "Bộ xử lý media dừng giữa chừng. File có thể bị hỏng hoặc ở định dạng lạ.",
+      "ffmpeg_missing": "Bộ xử lý media (ffmpeg) chưa sẵn sàng. Mở Cài đặt → Media để cài.",
+      "gpu_busy": "Card đồ hoạ đang bận việc khác. Hãy thử lại khi việc đó xong.",
+      "gpu_out_of_memory": "Card đồ hoạ hết bộ nhớ. Đóng các ứng dụng dùng GPU khác hoặc chọn mô hình Hoạt hình.",
+      "install_failed": "Không cài được bộ nâng độ phân giải.",
+      "no_video_stream": "Không tìm thấy hình ảnh video trong file này.",
+      "no_vulkan_gpu": "Không tìm thấy card đồ hoạ hỗ trợ Vulkan. Hãy cập nhật driver card đồ hoạ rồi thử lại.",
+      "not_installed": "Hãy cài bộ nâng độ phân giải trước.",
+      "unsupported_platform": "Tính năng nâng độ phân giải video chưa hỗ trợ bộ xử lý của máy này.",
+      "upload_failed": "Không tải video lên được.",
+      "upscale_failed": "Quá trình nâng độ phân giải dừng bất ngờ."
+    }
   }
 }

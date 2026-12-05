@@ -5178,5 +5178,47 @@
     "error_no_key": "请先输入 API 密钥。",
     "error_base_url": "请使用 https:// 地址（本机可用 http://）。",
     "error_unavailable": "此来源尚未就绪。"
+  },
+  "video_upscale": {
+    "title": "视频超分辨率",
+    "desc": "使用 Real-ESRGAN 在本机将视频放大到 1080p，声音保持不变。",
+    "install_title": "安装超分工具",
+    "install_consent": "超分工具只需下载一次，约 {{size}} MB，来自 {{source}}。它在你的显卡上运行，任何数据都不会离开这台电脑。",
+    "install": "下载并安装",
+    "video": "视频",
+    "model": "模型",
+    "model_general": "通用",
+    "model_general_help": "适合实拍视频，速度较慢。",
+    "model_anime": "动画",
+    "model_anime_help": "适合卡通和动漫，速度较快。",
+    "start": "放大到 1080p",
+    "progress": "放大进度",
+    "cancel": "取消",
+    "cancelled": "已取消放大。",
+    "done": "完成：{{width}}×{{height}}。",
+    "save": "保存视频",
+    "another": "放大其他视频",
+    "stage": {
+      "probe": "正在读取视频",
+      "extract": "正在拆分为帧",
+      "upscale": "正在放大各帧",
+      "finalize": "正在合并画面和声音"
+    },
+    "errors": {
+      "already_hd": "此视频已是 1080p 或更高。",
+      "busy": "另一个视频正在放大。请等待完成或将其取消。",
+      "disk_full": "磁盘空间不足：约需 {{need_gb}} GB，当前可用 {{free_gb}} GB。",
+      "ffmpeg_failed": "处理视频时媒体引擎停止了。文件可能已损坏或格式特殊。",
+      "ffmpeg_missing": "媒体引擎（ffmpeg）尚未就绪。请在 设置 → 媒体 中安装。",
+      "gpu_busy": "显卡正忙于其他任务。请在其完成后重试。",
+      "gpu_out_of_memory": "显卡内存不足。请关闭其他使用 GPU 的应用，或改用动画模型。",
+      "install_failed": "无法安装超分工具。",
+      "no_video_stream": "此文件中没有找到视频画面。",
+      "no_vulkan_gpu": "未找到支持 Vulkan 的显卡。请更新显卡驱动后重试。",
+      "not_installed": "请先安装超分工具。",
+      "unsupported_platform": "此电脑的处理器不支持视频超分辨率。",
+      "upload_failed": "无法上传视频。",
+      "upscale_failed": "放大意外停止。"
+    }
   }
 }
