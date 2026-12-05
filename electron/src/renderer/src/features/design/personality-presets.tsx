@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import { instructToVdStates } from '@shared/utils/voiceInstruct';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 interface Personality {
   id: string;
@@ -50,7 +52,7 @@ export function PersonalityPresets({
     staleTime: Infinity,
   });
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
       {query.data
         ?.filter((personality) => !personality.is_demo)
         .map((personality) => {

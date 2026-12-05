@@ -26,6 +26,7 @@ import {
   XIcon,
   ZoomInIcon,
   ZoomOutIcon,
+  KeyboardIcon,
 } from 'lucide-react';
 import { HelpHint } from '@/components/help-hint';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -928,7 +929,7 @@ function EditorWorkspace({ initial }: { initial: { library: Library; opened: Ope
               <Button size="icon-sm" variant="ghost" {...tool(t('editor.paste'))} disabled={!canPaste} onClick={paste}>
                 <ClipboardPasteIcon />
               </Button>
-              <HelpHint label={t('editor.shortcuts_label')} className="ml-1 size-7">
+              <HelpHint label={t('editor.shortcuts_label')} icon={KeyboardIcon} className="ml-1 size-7">
                 {t('editor.shortcuts')}
               </HelpHint>
               <span className="ml-auto min-w-0 truncate text-xs" role="status">

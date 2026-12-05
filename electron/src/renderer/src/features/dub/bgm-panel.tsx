@@ -16,6 +16,8 @@ import { saveExport } from '@/lib/export-history';
 import type { DubSession } from './dub-session';
 import { Checkbox } from '@/components/ui/checkbox';
 import { exportBgmGain, noteBgmRevision, setBgmGain, setBgmMuted, useBgmMix } from './bgm-mix';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 type MusicStatus = { installed: boolean; running: boolean; model_ready: boolean };
 type MusicState = { has_track: boolean; style?: string | null; revision: number };
@@ -163,7 +165,7 @@ export function BgmPanel({ session, disabled }: { session: DubSession; disabled:
                   onChange={(event) => setStyle(event.target.value)}
                 />
               </label>
-              <div className="flex flex-wrap gap-1">
+              <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                 {STYLE_PRESETS.map((preset) => (
                   <Button
                     key={preset}

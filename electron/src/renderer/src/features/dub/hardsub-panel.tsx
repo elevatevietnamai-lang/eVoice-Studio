@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { DisclosureHelp, HelpHint, TitleWithHelp } from '@/components/help-hint';
+import { ControlNote, DisclosureHelp, TitleWithHelp } from '@/components/help-hint';
 import { ControlledDetails } from '@/components/motion/controlled-details';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -361,48 +361,40 @@ export function HardsubPanel({ busy }: { busy: boolean }) {
                     onValueChange={(value) => setFps(Number(value))}
                   />
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button className="flex-1" size="sm" disabled={locked} onClick={readSubtitles}>
-                    {task?.kind === 'ocr' ? (
-                      <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-                    ) : (
-                      <ScanTextIcon />
-                    )}
-                    <BusyLabel
-                      label={hs?.cue_count ? t('dub_hardsub.read_again') : t('dub_hardsub.read')}
-                      progress={task?.kind === 'ocr' ? task.progress : null}
-                      eta={task?.kind === 'ocr' ? taskEta : null}
-                    />
-                  </Button>
-                  <HelpHint label={t('dub_hardsub.read')} className="size-7">
-                    {t('dub_hardsub.read_help')}
-                  </HelpHint>
-                </div>
+                <Button className="w-full" size="sm" disabled={locked} onClick={readSubtitles}>
+                  {task?.kind === 'ocr' ? (
+                    <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <ScanTextIcon />
+                  )}
+                  <BusyLabel
+                    label={hs?.cue_count ? t('dub_hardsub.read_again') : t('dub_hardsub.read')}
+                    progress={task?.kind === 'ocr' ? task.progress : null}
+                    eta={task?.kind === 'ocr' ? taskEta : null}
+                  />
+                </Button>
+                <ControlNote>{t('dub_hardsub.read_help')}</ControlNote>
                 {task?.kind === 'ocr' && (
                   <JobProgress value={task.progress * 100} label={t('dub_hardsub.read')} />
                 )}
               </div>
 
               <div className="space-y-2 border-t border-border/50 pt-3">
-                <div className="flex items-center gap-1">
-                  <div className={cn(segmentedFrameClass, 'grid flex-1 grid-cols-3')}>
-                    {(['sttn', 'lama', 'propainter'] as const).map((value) => (
-                      <Button
-                        key={value}
-                        size="xs"
-                        variant={method === value ? 'secondary' : 'ghost'}
-                        aria-pressed={method === value}
-                        disabled={locked}
-                        onClick={() => setMethod(value)}
-                      >
-                        {t(`dub_hardsub.method_${value}`)}
-                      </Button>
-                    ))}
-                  </div>
-                  <HelpHint label={t(`dub_hardsub.method_${method}`)} className="size-8">
-                    {t(`dub_hardsub.method_${method}_help`)}
-                  </HelpHint>
+                <div className={cn(segmentedFrameClass, 'grid grid-cols-3')}>
+                  {(['sttn', 'lama', 'propainter'] as const).map((value) => (
+                    <Button
+                      key={value}
+                      size="xs"
+                      variant={method === value ? 'secondary' : 'ghost'}
+                      aria-pressed={method === value}
+                      disabled={locked}
+                      onClick={() => setMethod(value)}
+                    >
+                      {t(`dub_hardsub.method_${value}`)}
+                    </Button>
+                  ))}
                 </div>
+                <ControlNote>{t(`dub_hardsub.method_${method}_help`)}</ControlNote>
                 <Button
                   className="w-full"
                   size="sm"

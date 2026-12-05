@@ -1,5 +1,5 @@
 import { readTextFile } from '@shared/utils/readTextFile';
-import { HelpHint } from '@/components/help-hint';
+import { ControlNote } from '@/components/help-hint';
 import { Reveal } from '@/components/motion';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import {
@@ -402,20 +402,15 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   {t('audiobook.import')}
                 </Button>
                 {mode === 'audiobook' && !draft.script.trim() && (
-                  <span className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={locked}
-                      onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
-                    >
-                      <SparklesIcon />
-                      {t('audiobook.load_sample')}
-                    </Button>
-                    <HelpHint label={t('audiobook.load_sample')} className="size-7">
-                      {t('audiobook.load_sample_hint')}
-                    </HelpHint>
-                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={locked}
+                    onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
+                  >
+                    <SparklesIcon />
+                    {t('audiobook.load_sample')}
+                  </Button>
                 )}
                 <Button
                   variant="outline"
@@ -441,6 +436,9 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 onConfirm={() => set(clearedScriptPatch(mode))}
               />
             </div>
+            {mode === 'audiobook' && !draft.script.trim() && (
+              <ControlNote className="-mt-2 text-end">{t('audiobook.load_sample_hint')}</ControlNote>
+            )}
             {mode === 'audiobook' ? (
               <div className="flex min-h-64 flex-1 flex-col gap-3">
                 <AudiobookMarkupToolbar

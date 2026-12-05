@@ -106,14 +106,10 @@ describe('transcript lines', () => {
 });
 
 describe('MusicAiPrompt', () => {
-  it('has a ? hint that explains what it reads and where it sends it', async () => {
+  it('has no ? beside its button: the page shows the note under the prompt row', () => {
     route();
     mount();
-    const hint = screen.getByRole('button', {
-      name: 'common.help_for:{"name":"musicStudio.ai_prompt"}',
-    });
-    fireEvent.click(hint);
-    expect(await screen.findByText('musicStudio.ai_prompt_help')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /common\.help_for/ })).toBeNull();
     expect(apiJson).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,8 @@ import { ApiError, apiJson } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { PromoScene } from './scene-model';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 /** Mirrors backend/services/promo_scene_writer.py. */
 export const MAX_DESCRIPTION = 2000;
@@ -188,7 +190,7 @@ export function SceneWriter({
             onChange={(event) => setDescription(event.target.value)}
             className="min-h-20 text-xs"
           />
-          <div className="flex flex-wrap items-center gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {SHAPES.map((option) => (
               <Button
                 key={option}

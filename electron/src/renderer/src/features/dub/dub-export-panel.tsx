@@ -18,6 +18,8 @@ import {
   type KaraokeStyle,
 } from './dub-export';
 import { setDubExportPreferences, type DubSession } from './dub-session';
+import { chipTrayClass } from '@/components/segmented';
+import { cn } from '@/lib/utils';
 
 export function DubExportPanel({ session, disabled }: { session: DubSession; disabled: boolean }) {
   const { t } = useTranslation();
@@ -154,7 +156,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
       </summary>
       <fieldset disabled={locked} className="mt-3 space-y-3">
         <legend className="mb-2 text-xs text-muted-foreground">{t('exportModal.format')}</legend>
-        <div className="flex flex-wrap gap-1">
+        <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
           {(Object.keys(labels) as DubExportFormat[])
             .filter(
               (value) =>
@@ -189,7 +191,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
           <p className="text-xs text-muted-foreground">
             {t(format === 'mp4' ? 'exportModal.default_audio_track' : 'exportModal.languages')}
           </p>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {choices.map((code) => (
               <Button
                 key={code}
@@ -208,7 +210,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         {format === 'mp3' && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{t('exportModal.bitrate')}</p>
-            <div className="flex gap-1">
+            <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
               {['128', '192', '256', '320'].map((value) => (
                 <Button
                   key={value}
@@ -239,7 +241,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         {(format === 'ass' || (format === 'mp4' && burn && burnAllowed && karaoke && !dual)) && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{t('exportModal.karaoke_style')}</p>
-            <div className="flex flex-wrap gap-1">
+            <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
               {KARAOKE_STYLES.map((value) => (
                 <Button
                   key={value}

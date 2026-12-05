@@ -9,8 +9,8 @@ const fs = (
 ).process.getBuiltinModule('node:fs');
 const root = 'src/renderer/src/features';
 
-// DESIGN.md: an explanation sits behind the "?" beside its title, never as a paragraph under the
-// control. These are the explanation keys each page has moved behind a "?". Status lines, errors,
+// DESIGN.md: a title's explanation sits behind the "?" beside that title. The "?" belongs to
+// titles only: what a button or a choice group does is a visible note under it (NOTES below). These are the explanation keys each page has moved behind a "?". Status lines, errors,
 // warnings about the current state and what the user agrees to (consent, download sizes, data
 // that leaves the machine) stay visible, so they are not listed. Music Studio has its own guard
 // in `music/music-help-hints.test.ts`.
@@ -44,8 +44,6 @@ const EXPLANATIONS: Record<string, string[]> = {
   'dub/hardsub-panel.tsx': [
     'dub_hardsub.help',
     'dub_hardsub.region_help',
-    'dub_hardsub.read_help',
-    'dub_hardsub.method_${method}_help',
   ],
   'dub/paste-translation.tsx': ['dub.paste_translation_desc'],
   'longform/audiogram-panel.tsx': ['audiobook.audiogram_hint'],
@@ -55,28 +53,19 @@ const EXPLANATIONS: Record<string, string[]> = {
     'audiobook.trim_edges_help',
     'audiobook.emotion_help',
   ],
-  'longform/longform-page.tsx': ['audiobook.load_sample_hint'],
   'longform/story-editor.tsx': [
     'stories.autocastHint',
-    'stories.splitModeHint',
     'stories.inlineVoiceHint',
-    'audiobook.load_sample_hint',
   ],
   'longform/story-speed.tsx': ['stories.global_speed_hint'],
-  'promo/promo-timeline.tsx': ['promo.timeline_hint'],
-  'promo/scene-editor.tsx': ['promo.scene_intro', 'promo.scene_help', 'promo.scene_asset_hint'],
+  'promo/scene-editor.tsx': ['promo.scene_intro', 'promo.scene_asset_hint'],
   'tools/convert-voice.tsx': ['convert.match_duration_hint'],
-  'transcriptions/transcriptions-page.tsx': [
-    'transcriptions.mode_fast_desc',
-    'transcriptions.mode_accurate_desc',
-  ],
   'workflows/workflow-inputs.tsx': [
     'workflowRun.normalized',
     'workflowRun.local_translation',
     'workflows.condition_hint',
     'workflowRun.scripts_hint',
   ],
-  'video-editor/resource-rail.tsx': ['editor.captions_hint'],
   'video-editor/properties-panel.tsx': [
     'editor.transition_hint',
     'editor.title_edit_hint',
@@ -153,4 +142,66 @@ describe.each(Object.entries(EXPLANATIONS))('%s', (file, keys) => {
       );
     }
   });
+});
+
+// The notes that explain a button or a choice group: shown under it in a ControlNote, never in a
+// "?" beside the button.
+const NOTES: Record<string, string[]> = {
+  'dub/hardsub-panel.tsx': ['dub_hardsub.read_help', 'dub_hardsub.method_${method}_help'],
+  'longform/longform-page.tsx': ['audiobook.load_sample_hint'],
+  'longform/story-editor.tsx': ['stories.splitModeHint', 'audiobook.load_sample_hint'],
+  'music/music-page.tsx': ['musicStudio.ai_prompt_help', 'musicStudio.format_hint'],
+  'promo/promo-timeline.tsx': ['promo.timeline_hint'],
+  'promo/scene-editor.tsx': ['promo.scene_help'],
+  'transcriptions/transcriptions-page.tsx': [
+    'transcriptions.mode_fast_desc',
+    'transcriptions.mode_accurate_desc',
+  ],
+  'video-editor/resource-rail.tsx': ['editor.captions_hint'],
+};
+
+describe.each(Object.entries(NOTES))('%s', (file, keys) => {
+  const lines = fs.readFileSync(`${root}/${file}`, 'utf8').split('\n');
+
+  it.each(keys)('shows %s as a note under its control', (key) => {
+    const pattern = new RegExp(`['\`]${escape(key)}['\`]`);
+    const uses = lines.flatMap((line, index) => (pattern.test(line) ? [index] : []));
+    expect(uses.length, `${key} is no longer used in ${file}`).toBeGreaterThan(0);
+    for (const index of uses) {
+      const context = lines.slice(Math.max(0, index - 4), index + 1).join('\n');
+      expect(context, `${file}:${index + 1} hides ${key}`).toMatch(/<ControlNote\b/);
+      expect(context, `${file}:${index + 1} puts ${key} in a ?`).not.toMatch(/<HelpHint\b/);
+    }
+  });
+});
+
+const pages = import.meta.glob(['./**/*.tsx', '!./**/*.test.tsx'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+function lineOf(source: string, index: number) {
+  return source.slice(0, index).split('\n').length;
+}
+
+it('puts a "?" beside titles only, never beside a button or a choice group', () => {
+  expect(Object.keys(pages).length).toBeGreaterThan(100);
+  const offenders = Object.entries(pages).flatMap(([file, source]) => {
+    const hits: string[] = [];
+    // Right after a button, a choice group or a select, a "?" sits beside the control. (After a
+    // `</label>` it sits beside the label's text, a title, which is where it belongs.)
+    for (const match of source.matchAll(
+      /<\/(?:Button|ToggleGroup|Select|SimpleSelect)>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<HelpHint\b(?![^>]*\bicon=)/g,
+    ))
+      hits.push(`${file}:${lineOf(source, match.index)}`);
+    // A "?" sized to a button's height exists only to stand beside that button. A toolbar
+    // reference with its own icon (the editor's keyboard shortcuts) is not a "?".
+    for (const match of source.matchAll(
+      /<HelpHint\b(?![^>]*\bicon=)[^>]*className=["'][^"']*\bsize-\d/g,
+    ))
+      hits.push(`${file}:${lineOf(source, match.index)}`);
+    return hits;
+  });
+  expect(offenders).toEqual([]);
 });

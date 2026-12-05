@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { HelpHint, TitleWithHelp } from '@/components/help-hint';
+import { ControlNote, HelpHint, TitleWithHelp } from '@/components/help-hint';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -95,6 +95,7 @@ import {
   type FormatFields,
   type FormatSuggestion,
 } from './music-format-dialog';
+import { chipTrayClass } from '@/components/segmented';
 
 type MusicStatus = { installed: boolean; running: boolean };
 /** Which language model Thinking uses on this GPU (`GET /music/lm`). */
@@ -719,7 +720,7 @@ export function MusicPage() {
                     ? t('musicStudio.track_classes')
                     : t(`musicStudio.track_name_${musicTask}`)}
                 </span>
-                <div className="flex flex-wrap gap-1">
+                <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
                   {TRACK_NAMES.map((name) => {
                     const on =
                       musicTask === 'complete' ? trackClasses.includes(name) : trackName === name;
@@ -938,6 +939,7 @@ export function MusicPage() {
                 }}
               />
             </div>
+            <ControlNote className="font-normal">{t('musicStudio.ai_prompt_help')}</ControlNote>
             <Textarea
               id="music-prompt"
               value={prompt}
@@ -948,7 +950,7 @@ export function MusicPage() {
               onChange={(event) => setPrompt(event.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className={cn(chipTrayClass, 'flex flex-wrap items-center')}>
             {STYLE_PRESETS.map((preset) => (
               <Button
                 key={preset}
@@ -1538,9 +1540,9 @@ export function MusicPage() {
           </div>
 
           {lmReady && (
-            <div className="flex items-center gap-1 text-xs">
+            <div className="space-y-1 text-xs">
               <Button
-                className="min-w-0 flex-1"
+                className="w-full"
                 size="sm"
                 variant="secondary"
                 disabled={busy || formatting || !prompt.trim()}
@@ -1553,10 +1555,7 @@ export function MusicPage() {
                 )}
                 {formatting ? t('musicStudio.formatting') : t('musicStudio.format')}
               </Button>
-              {/* 28 px, the height of the sm Format button beside it */}
-              <HelpHint label={t('musicStudio.format')} className="size-7">
-                {t('musicStudio.format_hint')}
-              </HelpHint>
+              <ControlNote>{t('musicStudio.format_hint')}</ControlNote>
             </div>
           )}
 
