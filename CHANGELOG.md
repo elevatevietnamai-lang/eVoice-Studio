@@ -8,16 +8,22 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Long labels in button groups wrap instead of running into each other.
+- Button groups and filters get an 8 px frame that matches the buttons beside them.
+- A button's note is shown under it again; the "?" sits only beside titles.
+
 ### Changed
 
-- Button groups and filters (segmented controls, toggle groups, tabs) use an 8 px frame that matches the buttons beside them, with 4 px items.
-- A "?" now sits only beside titles: what a button or a choice does is shown as a note under it again (Hardsub, Longform, Stories, Music Studio, Promo video, Transcriptions, Video editor).
-- The video editor's keyboard shortcuts open from a keyboard icon instead of a "?".
+- Button groups and filters (segmented controls, toggle groups, tabs) use an 8 px frame that matches the buttons beside them, with 4 px items (#126)
+- A "?" now sits only beside titles: what a button or a choice does is shown as a note under it again in Hardsub, Longform, Stories, Music Studio, Promo video, Transcriptions and the Video editor (#126)
+- The video editor's keyboard shortcuts open from a keyboard icon instead of a "?" (#126)
 
 ### Fixed
 
-- Long labels in button groups no longer run into each other (for example the Hardsub inpaint methods in Vietnamese): they wrap inside their own button.
-- Two design guards in the test suite never matched anything because their patterns held stray control characters; they work again, and a repo-wide test now catches stray control characters in sources.
+- Long labels in button groups no longer run into each other, such as the Hardsub inpaint methods in Vietnamese: they wrap inside their own button (#126)
+- Two design guards in the test suite never matched anything because their patterns held stray control characters; they work again, and a repo-wide test now catches stray control characters in sources (#126)
 
 ## [0.5.7-beta.13] — 2026-12-05
 
