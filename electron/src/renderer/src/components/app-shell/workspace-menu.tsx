@@ -190,7 +190,7 @@ export function WorkspaceNavigation() {
       data-slot="workspace-navigation"
       aria-label={t('nav.workspaces')}
       className={cn(
-        'min-h-0 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]',
+        'min-h-0 overflow-y-auto overscroll-contain pt-4 pb-2 [scrollbar-width:none]',
         // Straight under the logo, from the top: not centred in the rail's height.
         'flex flex-col items-center justify-start gap-0.5 px-1.5',
       )}
