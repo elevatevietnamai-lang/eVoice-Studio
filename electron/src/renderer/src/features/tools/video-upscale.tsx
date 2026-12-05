@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PipelineFailure } from '@/components/pipeline-failure';
+import { Reveal } from '@/components/motion';
 import { getBridge } from '@/components/bridge';
 import { ApiError, apiFetch, apiJson, apiPath, describeError } from '@/lib/api/client';
 import { consumeTaskStream } from '@/lib/api/event-stream';
@@ -290,17 +291,19 @@ export function VideoUpscale() {
         {current?.state === 'cancelled' && (
           <p className="text-sm text-muted-foreground">{t('video_upscale.cancelled')}</p>
         )}
-        {current?.state === 'error' && (
-          <PipelineFailure
-            fallback={upscaleErrorMessage(
-              t,
-              current.error,
-              current.message || t('video_upscale.errors.upscale_failed'),
-              current.detail,
-            )}
-            onDismiss={reset}
-          />
-        )}
+        <Reveal>
+          {current?.state === 'error' && (
+            <PipelineFailure
+              fallback={upscaleErrorMessage(
+                t,
+                current.error,
+                current.message || t('video_upscale.errors.upscale_failed'),
+                current.detail,
+              )}
+              onDismiss={reset}
+            />
+          )}
+        </Reveal>
         <label className="flex min-w-0 flex-col gap-1.5 text-label font-medium">
           <span>{t('video_upscale.video')}</span>
           <Input
@@ -350,7 +353,9 @@ export function VideoUpscale() {
         <h2 className="text-lg font-medium">{t('video_upscale.title')}</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{t('video_upscale.desc')}</p>
       </div>
-      {failure && <PipelineFailure fallback={failure} onDismiss={() => setFailure(null)} />}
+      <Reveal>
+        {failure && <PipelineFailure fallback={failure} onDismiss={() => setFailure(null)} />}
+      </Reveal>
       {body}
     </div>
   );

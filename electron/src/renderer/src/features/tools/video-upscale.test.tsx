@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+// Each test re-imports the page after vi.resetModules; a cold import under a full
+// parallel run can exceed the 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
+
 const mock = vi.hoisted(() => ({
   status: {} as Record<string, unknown>,
   job: null as Record<string, unknown> | null,
