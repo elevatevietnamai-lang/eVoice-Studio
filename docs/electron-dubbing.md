@@ -266,10 +266,19 @@ usable reference from their own speaker.
 
 New segment caches retain the full generated speech in every timing mode. Strict
 Slot removes edge silence and fits the complete clip to its original start/end
-with pitch-preserving speed adjustment. Very long or short translations can still
-sound unnaturally fast or slow; shorten or expand the translation for natural
-pacing. Legacy clipped caches require regeneration once, because fitting cannot
-recover discarded words. Explicit legacy Trim and Off options retain their
+with pitch-preserving speed adjustment. The speech model itself is asked for the
+slot length only up to 1.15x its natural pace; a line that needs more is spoken at
+that pace and the stretch makes up the rest, so crowded lines get faster instead of
+losing words. A translation that would need more than 2x its natural pace to fit
+its slot is unintelligible once fitted, so with Strict Slot selected, translating
+rewrites such lines shorter with your LLM. The row shows "Shortened to fit" with
+Undo, which puts the full translation back. A line still over 2x (no LLM set up,
+or no rewrite short enough) shows "Too long" with the pace it needs; shorten it by
+hand. Very short translations can still sound slow; expand them for natural
+pacing. Legacy clipped caches, and Strict Slot caches from before the 1.15x limit, are
+regenerated once on the next dub, because fitting cannot recover discarded words.
+Strict Slot renders never feed the duration calibration, and calibration recorded
+before this rule is ignored. Explicit legacy Trim and Off options retain their
 respective clipping and overlap behavior.
 
 Concise and Smart Fit stop on unresolved overflow rather than publishing cut-off

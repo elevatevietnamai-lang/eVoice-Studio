@@ -2810,7 +2810,12 @@
     "live_play_title": "立即流式播放该行(实时预览)",
     "live_stop_title": "停止实时预览",
     "script_leak": "未翻译",
-    "script_leak_title": "有些字符没有被翻译：{{chars}}。请编辑这一行或重新翻译。"
+    "script_leak_title": "有些字符没有被翻译：{{chars}}。请编辑这一行或重新翻译。",
+    "condensed": "已缩短以适配",
+    "condensed_title": "已改写得更短，让 Strict Slot 能不失真地放入。译文：“{{text}}”",
+    "condensed_undo": "撤销",
+    "slot_squeeze": "过长 ×{{ratio}}",
+    "slot_squeeze_title": "这句要放进时段需要 {{ratio}} 倍自然语速，难以听清。请缩短。"
   },
   "update": {
     "checking": "正在检查更新…",

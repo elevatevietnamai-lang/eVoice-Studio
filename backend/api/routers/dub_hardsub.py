@@ -217,32 +217,101 @@ def _join_lines(raw: str) -> str:
     return out
 
 
+# A row whose height is under this share of the subtitle line height is a label, not a subtitle.
+_ROW_MIN_HEIGHT = 0.6
+# Subtitles are centred: a row whose centre is further than this share of the frame width from
+# the middle is scene text (a side label, a corner watermark, an interface caption).
+_ROW_MAX_OFFCENTRE = 0.15
+# An off-centre row counts as a subtitle only at full subtitle height and this wide (width/height).
+_ROW_FULL_HEIGHT = 0.85
+_ROW_MIN_ASPECT = 3.0
+# ...and sit no further apart than this many line heights (words of one line, not a label beside it).
+_ROW_MAX_GAP = 1.5
+# Two boxes are one row when they overlap by this share of the shorter one's height.
+_ROW_OVERLAP = 0.6
+
+
+def _usable_boxes(cue: dict) -> list[list[float]]:
+    out = []
+    for b in cue.get("boxes") or []:
+        if not isinstance(b, (list, tuple)) or len(b) != 4:
+            continue
+        try:
+            box = [float(v) for v in b]
+        except (TypeError, ValueError):
+            continue
+        if box[2] > box[0] and box[3] > box[1]:
+            out.append(box)
+    return out
+
+
+def subtitle_line_height(cues: list, width: float) -> float:
+    """Median height of the boxes centred in the frame across all cues (0 when none)."""
+    heights = sorted(b[3] - b[1] for cue in cues for b in _usable_boxes(cue)
+                     if abs((b[0] + b[2]) / 2 - width / 2) < width * 0.1)
+    return heights[len(heights) // 2] if heights else 0.0
+
+
+def subtitle_row(boxes: list[list[float]], width: float, line_height: float) -> list[float] | None:
+    """The cue's subtitle line: the lowest row of boxes that is centred and subtitle-sized.
+
+    A cue's boxes can include scene text read in the same band (a side label, an interface
+    caption, a corner watermark). Taking the lowest box put the burned translation on that text,
+    far left or right of where the subtitle was; one subtitle split into fragments was centred on
+    one fragment. Boxes on one row are joined, then rows too small or off centre are skipped.
+    ``None`` when no row qualifies (the caller falls back to the video-wide placement).
+    """
+    rows: list[list[float]] = []
+    for box in sorted(boxes, key=lambda b: (b[1], b[0])):
+        for row in rows:
+            overlap = min(row[3], box[3]) - max(row[1], box[1])
+            gap = max(row[0], box[0]) - min(row[2], box[2])
+            tall = max(row[3] - row[1], box[3] - box[1])
+            if (overlap >= _ROW_OVERLAP * min(row[3] - row[1], box[3] - box[1])
+                    and gap <= _ROW_MAX_GAP * tall):
+                row[0], row[1] = min(row[0], box[0]), min(row[1], box[1])
+                row[2], row[3] = max(row[2], box[2]), max(row[3], box[3])
+                break
+        else:
+            rows.append(list(box))
+    sized = [r for r in rows if not line_height or r[3] - r[1] >= _ROW_MIN_HEIGHT * line_height]
+    centred = [r for r in sized
+               if width <= 0 or abs((r[0] + r[2]) / 2 - width / 2) <= _ROW_MAX_OFFCENTRE * width]
+    if centred:
+        return max(centred, key=lambda r: r[3])
+    # Subtitles can sit off centre (a screen recording with the line moved aside). Such a row is
+    # taken only when it looks like a subtitle line: full subtitle height and wide, never a short
+    # label or a corner watermark.
+    lines = [r for r in sized
+             if line_height and r[3] - r[1] >= _ROW_FULL_HEIGHT * line_height
+             and r[2] - r[0] >= _ROW_MIN_ASPECT * (r[3] - r[1])]
+    return max(lines, key=lambda r: r[3]) if lines else None
+
+
 def _text_line(data: dict) -> dict | None:
     """Where the read subtitles sit on screen, as fractions of the frame height.
 
-    The median bottom edge and height of each cue's lowest text line: burned
-    translations go there, at that size, instead of the bottom of the region
-    the person scanned, which is usually taller than the text.
+    The median bottom edge and height of each cue's subtitle row (``subtitle_row``): burned
+    translations go there, at that size, instead of the bottom of the region the person
+    scanned, which is usually taller than the text.
     """
     try:
         height = float(data.get("height") or 0)
+        width = float(data.get("width") or 0)
     except (TypeError, ValueError):
         return None
     if height <= 0:
         return None
+    cues = data.get("cues", []) or []
+    line_height = subtitle_line_height(cues, width) if width > 0 else 0.0
     bottoms: list[float] = []
     sizes: list[float] = []
-    for cue in data.get("cues", []):
-        boxes = [b for b in (cue.get("boxes") or [])
-                 if isinstance(b, (list, tuple)) and len(b) == 4]
-        if not boxes:
+    for cue in cues:
+        row = subtitle_row(_usable_boxes(cue), width, line_height)
+        if not row:
             continue
-        low = max(boxes, key=lambda b: float(b[3]))
-        size = float(low[3]) - float(low[1])
-        if size <= 0:
-            continue
-        bottoms.append(float(low[3]) / height)
-        sizes.append(size / height)
+        bottoms.append(row[3] / height)
+        sizes.append((row[3] - row[1]) / height)
     if not bottoms:
         return None
     return {"bottom": round(statistics.median(bottoms), 4),

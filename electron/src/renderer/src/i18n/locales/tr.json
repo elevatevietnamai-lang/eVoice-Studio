@@ -2810,7 +2810,12 @@
     "plan_tight": "Zar zor sığıyor",
     "plan_tight_title": "Tahmini konuşma ≈{{est}}sn, kullanılabilir süre {{avail}}sn. Akıllı uyarlama, sesi belirgin biçimde hızlandırarak veya videoyu yavaşlatarak bunu karşılayabilir. Daha iyi sonuç için metni kısaltın.",
     "script_leak": "Çevrilmedi",
-    "script_leak_title": "Bazı karakterler çevrilmeden kaldı: {{chars}}. Bu satırı düzenleyin veya yeniden çevirin."
+    "script_leak_title": "Bazı karakterler çevrilmeden kaldı: {{chars}}. Bu satırı düzenleyin veya yeniden çevirin.",
+    "condensed": "Sığması için kısaltıldı",
+    "condensed_title": "Strict Slot bozmadan sığdırabilsin diye daha kısa yeniden yazıldı. Çeviri: “{{text}}”",
+    "condensed_undo": "Geri al",
+    "slot_squeeze": "Çok uzun ×{{ratio}}",
+    "slot_squeeze_title": "Bu satırı aralığına sığdırmak doğal hızının {{ratio}} katını gerektiriyor ve anlaşılması zor. Kısaltın."
   },
   "update": {
     "checking": "Güncellemeler denetleniyor…",

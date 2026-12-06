@@ -2810,7 +2810,12 @@
     "plan_tight": "Knapp passend",
     "plan_tight_title": "Geschätzte Sprache ≈{{est}}s bei {{avail}}s verfügbarer Zeit. Smart Fit kann dies mit hörbarer Beschleunigung oder langsamerem Video ausgleichen. Für ein besseres Ergebnis den Text kürzen.",
     "script_leak": "Unübersetzt",
-    "script_leak_title": "Einige Zeichen wurden nicht übersetzt: {{chars}}. Bearbeite diese Zeile oder übersetze sie erneut."
+    "script_leak_title": "Einige Zeichen wurden nicht übersetzt: {{chars}}. Bearbeite diese Zeile oder übersetze sie erneut.",
+    "condensed": "Gekürzt, damit es passt",
+    "condensed_title": "Kürzer umformuliert, damit Strict Slot es ohne Verzerrung einpasst. Übersetzung: „{{text}}“",
+    "condensed_undo": "Rückgängig",
+    "slot_squeeze": "Zu lang ×{{ratio}}",
+    "slot_squeeze_title": "Damit diese Zeile in ihren Slot passt, braucht sie das {{ratio}}-Fache ihres natürlichen Tempos und ist schwer verständlich. Kürze sie."
   },
   "update": {
     "checking": "Nach Updates suchen…",

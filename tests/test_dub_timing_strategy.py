@@ -152,3 +152,23 @@ def test_plan_for_returns_none_when_video_stretch_plans_absent():
     dict; the helper must tolerate that and return None."""
     job = {"timing_strategy": "stretch_video"}
     assert _video_stretch_plan_for(job, "bn") is None
+
+
+def test_strict_slot_never_squeezes_the_tts_model_into_dropping_words():
+    """A real Vietnamese dub: 53 characters in a 0.3 s OCR slot and 224 in 0.93 s were spoken at
+    the slot length by the model itself, which dropped and slurred words. The model now speaks at
+    most 1.15x its natural pace; assembly's pitch-preserving stretch fits the rest."""
+    from api.routers.dub_generate import STRICT_SLOT_MODEL_SQUEEZE, strict_slot_tts_duration
+    from services.speech_rate import expected_duration
+
+    crowded = "bao gồm những thay đổi từ bản gốc khi chuyển sang ảnh"
+    need = expected_duration(crowded, "vi")
+    hint = strict_slot_tts_duration(crowded, "vi", 0.3)
+    assert abs(hint - need / STRICT_SLOT_MODEL_SQUEEZE) < 1e-9
+    assert hint > 0.3 * 8
+
+    # A line that fits keeps the slot hint, so strict_slot still lands on the original timing.
+    roomy = "phần hướng dẫn tiếp theo"
+    assert strict_slot_tts_duration(roomy, "vi", 2.0) == 2.0
+    assert strict_slot_tts_duration("", "vi", 1.0) == 1.0
+    assert strict_slot_tts_duration("x", "vi", 0) is None

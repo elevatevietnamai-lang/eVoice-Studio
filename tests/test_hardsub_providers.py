@@ -237,3 +237,61 @@ def test_consecutive_subtitles_sharing_words_stay_apart(ocr):
     # OCR jitter on one line still groups
     jitter = [S(i * 0.25, "上存参考图或提示词" + ("口" if i % 2 else ""), box) for i in range(6)]
     assert len(ocr.group_samples(jitter, 0.25)) == 1
+
+
+# ── scene text read in the same band as the subtitles (side labels, edge tabs, speech bubbles)
+
+def test_scene_text_in_the_band_is_not_read_as_subtitles(ocr):
+    """Boxes from a real 1024x576 tutorial (line height 31 px). Side labels, a tab at the left
+    edge and speech bubbles were read with the subtitles, translated and spoken in the dub."""
+    W, h = 1024, 31.0
+    subtitle = ([375.0, 518.0, 651.0, 551.0], "s")
+    side_labels = [([115.0, 507.0, 266.0, 529.0], "l1"), ([112.0, 543.0, 202.0, 564.0], "l2")]
+    assert ocr.subtitle_rows([subtitle, *side_labels], W, h) == [subtitle]
+    moved_up = ([374.0, 505.0, 650.0, 533.0], "s")
+    edge_tab = ([0.0, 529.0, 31.0, 548.0], "t")
+    assert ocr.subtitle_rows([moved_up, edge_tab], W, h) == [moved_up]
+    bubbles = [([709.0, 517.0, 796.0, 541.0], "b1"), ([711.0, 540.0, 815.0, 563.0], "b2")]
+    assert ocr.subtitle_rows(bubbles, W, h) == []
+
+
+def test_a_subtitle_read_in_fragments_stays_whole(ocr):
+    W, h = 1024, 31.0
+    parts = [([435.0, 505.0, 749.0, 550.0], "a"), ([291.0, 506.0, 441.0, 545.0], "b")]
+    assert ocr.subtitle_rows(parts, W, h) == parts
+    # A wide full-height line moved aside (a screen recording) is still a subtitle.
+    aside = ([120.0, 482.0, 520.0, 514.0], "c")
+    assert ocr.subtitle_rows([aside], W, 32.0) == [aside]
+    # Unknown subtitle height: nothing is dropped.
+    assert ocr.subtitle_rows([([0.0, 0.0, 20.0, 10.0], "x")], W, 0.0) == [([0.0, 0.0, 20.0, 10.0], "x")]
+
+
+def test_a_subtitle_read_mid_change_folds_into_its_neighbour(ocr):
+    """A 0.33 s cue butted against cues on both sides is two subtitles read together while one
+    changed: it joins the neighbour sharing most of its text, keeping its span and boxes."""
+    from hardsub_core.subs import Segment
+
+    segs = [
+        Segment(1, 46.6, 48.8, "from the basics", [[300.0, 520.0, 700.0, 550.0]]),
+        Segment(2, 48.8, 49.13, "images incl. AI basics", [[280.0, 520.0, 760.0, 550.0]]),
+        Segment(3, 49.13, 49.77, "AI images", [[310.0, 520.0, 690.0, 550.0]]),
+        Segment(4, 49.77, 52.33, "to advanced video", [[300.0, 520.0, 700.0, 550.0]]),
+    ]
+    out = ocr.fold_transition_cues(segs, 0.25)
+    assert [s.text for s in out] == ["from the basics", "AI images", "to advanced video"]
+    assert [s.idx for s in out] == [1, 2, 3]
+    assert out[1].start == 48.8 and out[1].end == 49.77  # the timeline stays contiguous
+    assert out[1].boxes == [[280.0, 520.0, 760.0, 550.0]]  # the mask still covers it
+
+
+def test_short_cues_with_a_gap_on_either_side_stay(ocr):
+    from hardsub_core.subs import Segment
+
+    segs = [
+        Segment(1, 30.0, 31.4, "one", []),
+        Segment(2, 32.0, 32.3, "a short real line", []),  # 0.6 s gap before it
+        Segment(3, 32.3, 34.0, "two", []),
+    ]
+    assert [s.text for s in ocr.fold_transition_cues(segs, 0.25)] == ["one", "a short real line", "two"]
+    lone = [Segment(1, 0.0, 0.3, "x", []), Segment(2, 0.3, 2.0, "y", [])]
+    assert len(ocr.fold_transition_cues(lone, 0.25)) == 2  # needs a cue on both sides

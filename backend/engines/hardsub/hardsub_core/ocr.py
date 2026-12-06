@@ -179,11 +179,13 @@ def scan_video(path: str, info, region: tuple[float, float], sample_fps: float,
         idx += 1
     cap.release()
     static = static_overlays(raw, step / info.fps)
-    min_line = subtitle_line_height(raw, W) * SMALL_TEXT_RATIO
+    line_h = subtitle_line_height(raw, W)
+    min_line = line_h * SMALL_TEXT_RATIO
     samples: list[Sample] = []
     for t, lines in raw:
         lines = [ln for ln in lines
                  if _overlay_key(*ln) not in static and ln[0][3] - ln[0][1] >= min_line]
+        lines = subtitle_rows(lines, W, line_h)
         lines.sort(key=lambda r: (round(r[0][1] / max(1.0, (r[0][3] - r[0][1]) * 0.6)), r[0][0]))
         samples.append(Sample(t, _join_lines(lines), [b for b, _ in lines]))
     return samples
@@ -200,6 +202,51 @@ def subtitle_line_height(raw: list[tuple[float, list]], width: float) -> float:
     hs = sorted(b[3] - b[1] for _, lines in raw for b, _ in lines
                 if abs((b[0] + b[2]) / 2 - width / 2) < width * 0.1)
     return float(hs[len(hs) // 2]) if hs else 0.0
+
+
+# A row is a subtitle when centred (within this share of the width from the middle), or, off
+# centre, when it has full subtitle height and is wide (a line moved aside in a screen recording).
+ROW_MAX_OFFCENTRE = 0.15
+ROW_FULL_HEIGHT = 0.85
+ROW_MIN_ASPECT = 3.0
+# Boxes form one row when they overlap by this share of the shorter height and sit no further
+# apart than this many line heights (words of one line, not a label beside it).
+ROW_OVERLAP = 0.6
+ROW_MAX_GAP = 1.5
+
+
+def subtitle_rows(lines: list, width: float, line_h: float) -> list:
+    """Keep the lines that belong to subtitle rows; drop scene text read in the same band.
+
+    The band often also holds a side label, a tab at the frame edge or a speech bubble. Read as
+    subtitles they were translated and spoken in the dub, and the burned translation was placed
+    on them. Lines are joined into rows first, so a subtitle read as fragments (one of them off
+    centre) stays whole. With no known subtitle height (``line_h`` 0) nothing is dropped.
+    The same rule places burned lines (``api/routers/dub_hardsub.py`` ``subtitle_row``).
+    """
+    if not lines or line_h <= 0 or width <= 0:
+        return lines
+    rows: list[tuple[list[float], list[int]]] = []
+    for i, (box, _text) in enumerate(lines):
+        for row, members in rows:
+            overlap = min(row[3], box[3]) - max(row[1], box[1])
+            gap = max(row[0], box[0]) - min(row[2], box[2])
+            tall = max(row[3] - row[1], box[3] - box[1])
+            if (overlap >= ROW_OVERLAP * min(row[3] - row[1], box[3] - box[1])
+                    and gap <= ROW_MAX_GAP * tall):
+                row[0], row[1] = min(row[0], box[0]), min(row[1], box[1])
+                row[2], row[3] = max(row[2], box[2]), max(row[3], box[3])
+                members.append(i)
+                break
+        else:
+            rows.append((list(box), [i]))
+    keep: set[int] = set()
+    for row, members in rows:
+        h, w = row[3] - row[1], row[2] - row[0]
+        centred = abs((row[0] + row[2]) / 2 - width / 2) <= ROW_MAX_OFFCENTRE * width
+        if centred or (h >= ROW_FULL_HEIGHT * line_h and w >= ROW_MIN_ASPECT * h):
+            keep.update(members)
+    return [ln for i, ln in enumerate(lines) if i in keep]
 
 
 def _overlay_key(box, text) -> tuple:
@@ -392,6 +439,42 @@ def refine_boundaries(path, info, segs: list[Segment], engine, step: int,
     return segs
 
 
+# A cue this short, butted against cues on both sides, is a subtitle read while it changed.
+TRANSITION_CUE_MAX_S = 0.5
+
+
+def fold_transition_cues(segs: list[Segment], sample_period: float,
+                         max_s: float = TRANSITION_CUE_MAX_S) -> list[Segment]:
+    """Fold transition cues into the neighbour they share most characters with.
+
+    A cue under ``max_s`` with a cue on each side, each within one sample period, is the old and
+    new subtitle read together mid-change (e.g. 0.33 s of "包括图片本身A生图开始位的一些改变"
+    between two real lines): too short to speak, and its text belongs to its neighbours. The
+    neighbour takes over its time and boxes, so the timeline stays contiguous and the removal
+    mask still covers that span."""
+    out = list(segs)
+    tol = sample_period + 1e-6
+    i = 1
+    while i < len(out) - 1:
+        prev, cue, nxt = out[i - 1], out[i], out[i + 1]
+        if (cue.end - cue.start < max_s and cue.start - prev.end <= tol
+                and nxt.start - cue.end <= tol):
+            chars = set(_norm(cue.text))
+            into_prev = len(chars & set(_norm(prev.text))) >= len(chars & set(_norm(nxt.text)))
+            host = prev if into_prev else nxt
+            if into_prev:
+                host.end = cue.end
+            else:
+                host.start = cue.start
+            host.boxes = _merge_boxes(host.boxes + cue.boxes)
+            del out[i]
+            continue
+        i += 1
+    for n, seg in enumerate(out, 1):
+        seg.idx = n
+    return out
+
+
 def extract_ocr(path, info, region, sample_fps, prefer_gpu=True, min_score=0.6,
                 cjk_only=True, progress=None, engine=None) -> list[Segment]:
     engine = engine or OcrEngine(prefer_gpu)
@@ -401,4 +484,5 @@ def extract_ocr(path, info, region, sample_fps, prefer_gpu=True, min_score=0.6,
                          fps=info.fps)
     if progress:
         progress(1.0, "Tinh chỉnh thời gian từng câu…")
-    return refine_boundaries(path, info, segs, engine, step)
+    segs = refine_boundaries(path, info, segs, engine, step)
+    return fold_transition_cues(segs, step / info.fps)

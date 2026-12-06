@@ -14,6 +14,10 @@ metadata and the backend fallback mirror it.
 - When a dubbing draft's video is gone, the app says so in your language and lets you attach the video again without losing your translations.
 - Dubbing flags lines that still carry untranslated Chinese, Japanese or Korean, whichever way they were translated.
 - A long translation style guide no longer stretches the dubbing panel: it shows about six lines, with Show all to open it fully.
+- Dubbing no longer drops or slurs words when a line is crowded into a short slot.
+- Translated subtitles burned over removed ones sit where the original line was, not on labels in the scene.
+- Reading on-screen subtitles skips side labels, edge tabs and speech bubbles.
+- The video preview keeps its full-screen button on the same row in the narrow dubbing panel.
 
 ### Changed
 
@@ -24,6 +28,13 @@ metadata and the backend fallback mirror it.
 
 - A dubbing draft whose project was deleted no longer fails with an English "session expired" error at render time: the page flags it on open and offers to attach the video again, keeping every segment and translation (#133)
 - The "Untranslated" flag now shows on lines translated by an agent, pasted in or edited by hand, not only on lines the built-in translator produced (#134)
+- Strict Slot dubbing never asks the voice model for more than 1.15x its natural pace: crowded lines are sped up afterwards instead of losing words (#136)
+- The next dub of a Strict Slot project re-voices its lines once, so audio squeezed by the old Strict Slot is replaced, and the timing hints built from it are dropped (#136)
+- Burned translations are centred on each cue's subtitle row, never on scene text read in the same band (#136)
+- Reading on-screen subtitles leaves out scene text beside the subtitle, so it is not translated or spoken (#136)
+- The video player keeps every control, full screen included, on one row at any width (#136)
+- With Strict Slot, lines that would need more than twice their natural pace are rewritten shorter when translating, with Undo; lines still too long are flagged (#136)
+- A subtitle read for a split second while it changed joins the next or previous line instead of becoming its own line (#136)
 
 ## [0.5.7-beta.15] — 2026-12-06
 

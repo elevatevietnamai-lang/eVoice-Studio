@@ -2812,7 +2812,12 @@
     "plan_tight": "Ajuste justo",
     "plan_tight_title": "Voz estimada ≈{{est}}s frente a {{avail}}s disponibles. El ajuste inteligente puede compensarlo acelerando la voz de forma audible o ralentizando el vídeo. Acorta el texto para mejorar el resultado.",
     "script_leak": "Sin traducir",
-    "script_leak_title": "Quedaron caracteres sin traducir: {{chars}}. Edita esta línea o vuelve a traducirla."
+    "script_leak_title": "Quedaron caracteres sin traducir: {{chars}}. Edita esta línea o vuelve a traducirla.",
+    "condensed": "Acortado para encajar",
+    "condensed_title": "Reescrito más corto para que Strict Slot lo encaje sin distorsión. Traducción: «{{text}}»",
+    "condensed_undo": "Deshacer",
+    "slot_squeeze": "Demasiado largo ×{{ratio}}",
+    "slot_squeeze_title": "Encajar esta línea en su hueco requiere {{ratio}}× su ritmo natural y cuesta entenderla. Acórtala."
   },
   "update": {
     "checking": "Buscando actualizaciones…",

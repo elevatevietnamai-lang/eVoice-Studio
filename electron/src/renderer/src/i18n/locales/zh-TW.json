@@ -2810,7 +2810,12 @@
     "plan_tight": "勉強適配",
     "plan_tight_title": "預計語音約{{est}}秒，可用時間為{{avail}}秒。智慧適配可以處理，但會明顯加快語速或減慢影片。縮短文字可獲得更自然的效果。",
     "script_leak": "未翻譯",
-    "script_leak_title": "有些字元沒有被翻譯：{{chars}}。請編輯這一行或重新翻譯。"
+    "script_leak_title": "有些字元沒有被翻譯：{{chars}}。請編輯這一行或重新翻譯。",
+    "condensed": "已縮短以適配",
+    "condensed_title": "已改寫得更短，讓 Strict Slot 能不失真地放入。譯文：「{{text}}」",
+    "condensed_undo": "復原",
+    "slot_squeeze": "過長 ×{{ratio}}",
+    "slot_squeeze_title": "這句要放進時段需要 {{ratio}} 倍自然語速，難以聽清。請縮短。"
   },
   "update": {
     "checking": "正在檢查更新…",

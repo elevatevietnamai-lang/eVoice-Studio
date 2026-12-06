@@ -1178,10 +1178,84 @@ async def _apply_condense_pass(rows, req, loop) -> None:
         logger.warning("condense pass skipped: %s", e)
 
 
+async def _apply_strict_slot_condense(rows, req, loop) -> None:
+    """Strict Slot: rewrite lines that would need more than ``STRICT_SLOT_MAX_SQUEEZE`` shorter.
+
+    Every line is fitted to its own slot, so an overlong translation is squeezed until it is
+    unintelligible. The shorter rewrite replaces ``text`` (``condensed_from`` keeps the
+    translation for undo); a line still over the limit (no LLM, rejected rewrites) carries
+    ``slot_squeeze`` so the segment row says it needs shortening. Never raises."""
+    try:
+        from services.duration_planner import (
+            STRICT_SLOT_MAX_SQUEEZE, condense_for_slot, strict_slot_squeeze,
+        )
+
+        slots = {
+            str(s.id): float(s.end) - float(s.start)
+            for s in req.segments
+            if getattr(s, "start", None) is not None and getattr(s, "end", None) is not None
+        }
+        langs = {str(s.id): getattr(s, "target_lang", None) or req.target_lang for s in req.segments}
+        source_by_id = {str(s.id): s.text for s in req.segments}
+        for row in rows:
+            row.pop("condensed_from", None)
+            row.pop("slot_squeeze", None)
+        targets = [
+            row for row in rows
+            if str(row["id"]) in slots and not row.get("error")
+            and strict_slot_squeeze(row.get("text") or "", langs[str(row["id"])],
+                                    slots[str(row["id"])]) > STRICT_SLOT_MAX_SQUEEZE
+        ]
+        if not targets:
+            return
+        sem = asyncio.Semaphore(int(os.environ.get("OMNIVOICE_LLM_CONCURRENCY", "6")))
+
+        async def _one(row):
+            rid = str(row["id"])
+            async with sem:
+                res = await loop.run_in_executor(
+                    _cpu_pool,
+                    lambda: condense_for_slot(
+                        row["text"],
+                        available_s=slots[rid] * STRICT_SLOT_MAX_SQUEEZE,
+                        target_lang=langs[rid],
+                        source_text=source_by_id.get(rid),
+                    ),
+                )
+            if res.get("applied") and res.get("text"):
+                row["condensed_from"] = row["text"]
+                row["text"] = res["text"]
+
+        tasks = [asyncio.ensure_future(_one(row)) for row in targets]
+        budget = _cinematic_budget()
+        done, pending = await asyncio.wait(
+            tasks, timeout=budget if budget and budget > 0 else None,
+        )
+        for task in pending:
+            task.cancel()
+        for task in done:
+            exc = task.exception()
+            if exc is not None:
+                logger.warning("strict-slot condense failed: %s", exc)
+        for row in targets:
+            rid = str(row["id"])
+            squeeze = strict_slot_squeeze(row.get("text") or "", langs[rid], slots[rid])
+            if squeeze > STRICT_SLOT_MAX_SQUEEZE:
+                row["slot_squeeze"] = round(min(squeeze, 99.0), 1)
+    except Exception as e:  # noqa: BLE001 — shortening must never sink a translate
+        logger.warning("strict-slot condense skipped: %s", e)
+
+
 async def _finalize_duration_plan(rows, req, loop) -> None:
-    """Stamp plan verdicts on the FINAL row texts, then (opt-in) condense."""
+    """Stamp plan verdicts on the FINAL row texts, then condense.
+
+    Strict Slot shortens overlong lines automatically (and re-stamps the plan on the new text);
+    other strategies only attach suggestions, and only when asked (``condense``)."""
     _stamp_duration_plan(rows, req)
-    if getattr(req, "condense", False):
+    if (getattr(req, "timing_strategy", None) or "") == "strict_slot":
+        await _apply_strict_slot_condense(rows, req, loop)
+        _stamp_duration_plan(rows, req)
+    elif getattr(req, "condense", False):
         await _apply_condense_pass(rows, req, loop)
     _stamp_script_leaks(rows, req)
 

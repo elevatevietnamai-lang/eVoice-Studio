@@ -50,6 +50,34 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
+# How much faster than its natural pace a duration-conditioned TTS model may be asked to speak.
+# Given a slot far shorter than the line needs, the model fits the length by dropping and slurring
+# words (a real Vietnamese dub had 53 characters in 0.48 s and 224 in 1.12 s: stumbling speech,
+# whole words missing). Past this squeeze the model speaks at this pace and assembly's
+# pitch-preserving stretch makes up the rest: faster, but every word is kept.
+STRICT_SLOT_MODEL_SQUEEZE = 1.15
+# Bumped when cached segment WAVs made by older code must be regenerated once.
+# 2: Strict Slot caches no longer squeezed by the model (STRICT_SLOT_MODEL_SQUEEZE).
+SEG_CACHE_VERSION = 2
+
+
+def strict_slot_tts_duration(text: str, lang: str, slot: float) -> float | None:
+    """Duration hint for the TTS model in ``strict_slot`` mode (``None``: speak naturally).
+
+    The slot itself when the line fits it at no more than ``STRICT_SLOT_MODEL_SQUEEZE``× its
+    natural pace, else the length the line needs at that pace. Assembly fits the result to the
+    slot afterwards (``slot_fit`` ``time_stretch``), as for any overrun.
+    """
+    if slot <= 0:
+        return None
+    from services.speech_rate import expected_duration
+
+    need = expected_duration((text or "").strip(), lang or "en")
+    if need <= 0:
+        return slot
+    return max(slot, need / STRICT_SLOT_MODEL_SQUEEZE)
+
+
 def _validate_render_languages(backend, req, seg_ids, regen_only):
     """Validate the final local render set, including repaired cache misses."""
     check = getattr(backend, "_check_language", None)
@@ -611,9 +639,14 @@ async def dub_generate(job_id: str, req: DubRequest):
             # records. update() (not replace) so partial regens keep
             # accumulating samples from earlier runs of this track.
             if _natural_dur_records:
-                job.setdefault("seg_natural_durs_by_lang", {}).setdefault(
-                    lang_code, {},
-                ).update(_natural_dur_records)
+                from services.duration_planner import NATURAL_DURS_VERSION
+
+                by_lang = job.setdefault("seg_natural_durs_by_lang", {})
+                versions = job.setdefault("seg_natural_durs_version", {})
+                if versions.get(lang_code) != NATURAL_DURS_VERSION:
+                    by_lang[lang_code] = {}  # drop records that may be slot lengths
+                by_lang.setdefault(lang_code, {}).update(_natural_dur_records)
+                versions[lang_code] = NATURAL_DURS_VERSION
 
         # Throttle the device cache flush. empty_cache() is a synchronous
         # device stall, so calling it every segment (as the old code did)
@@ -759,7 +792,17 @@ async def dub_generate(job_id: str, req: DubRequest):
         _wav_kind = (
             _kind_map.get(lang_code) if isinstance(_kind_map, dict) else job.get("seg_wav_kind")
         )
-        if regen_only is not None and _wav_kind != "natural":
+        # A Strict Slot cache from before SEG_CACHE_VERSION may hold lines the model
+        # squeezed into their slot (words dropped): regenerate it once too. Caches
+        # other strategies rendered were never squeezed and keep their takes.
+        _cache_versions = job.get("seg_cache_version_by_lang")
+        _cache_v = _cache_versions.get(lang_code) if isinstance(_cache_versions, dict) else None
+        _prev_track = (job.get("dubbed_tracks") or {}).get(lang_code) or {}
+        _squeezed_cache = (
+            _cache_v != SEG_CACHE_VERSION
+            and _prev_track.get("timing_strategy", "strict_slot") == "strict_slot"
+        )
+        if regen_only is not None and (_wav_kind != "natural" or _squeezed_cache):
             regen_only = None
         # A partial rerun must repair absent or corrupt caches, including before
         # Native batching decides which lines need synthesis.
@@ -846,7 +889,13 @@ async def dub_generate(job_id: str, req: DubRequest):
                 "text": segment.text,
                 "language": language,
                 "instruct": instruct,
-                "duration": duration if strategy == "strict_slot" else None,
+                "duration": (
+                    strict_slot_tts_duration(
+                        segment.text, segment.target_lang or req.language_code or "en", duration,
+                    )
+                    if strategy == "strict_slot"
+                    else None
+                ),
                 "num_step": 8 if req.preview else _job_num_step,
                 "guidance_scale": req.guidance_scale,
                 "speed": speed,
@@ -1367,7 +1416,16 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # strategies is to never squeeze the speech to fit at
                 # synthesis time. strict_slot keeps the legacy behaviour
                 # where dur_s is the slot hint.
-                _dur_for_tts = seg_duration if strategy == "strict_slot" else None
+                # strict_slot hints the slot length, but never squeezes the model past
+                # STRICT_SLOT_MODEL_SQUEEZE: assembly's stretch fits the rest without losing words.
+                _dur_for_tts = (
+                    strict_slot_tts_duration(
+                        seg.text, getattr(seg, "target_lang", None) or req.language_code or "en",
+                        seg_duration,
+                    )
+                    if strategy == "strict_slot"
+                    else None
+                )
 
                 # Bounded + pool-reset on hang so a wedged dub segment can't
                 # starve the GPU pool and brick the backend (#730 class).
@@ -1414,7 +1472,9 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # Duration-planner calibration sample: this text length spoke
                 # for this long at natural rate. Keyed by stable seg id and
                 # merged into the per-language job map after the loop.
-                if seg.text.strip() and generated_dur > 0:
+                # Not in Strict Slot: the model was given a duration, so the
+                # length is the hint, not this text's natural pace.
+                if seg.text.strip() and generated_dur > 0 and strategy != "strict_slot":
                     _natural_dur_records[str(seg_id)] = {
                         "chars": len(seg.text.strip()),
                         "dur": round(generated_dur, 4),
@@ -1940,6 +2000,7 @@ async def dub_generate(job_id: str, req: DubRequest):
                 # be regenerated once because their missing tails cannot be recovered.
                 _kind = "natural"
                 job.setdefault("seg_wav_kind_by_lang", {})[lang_code] = _kind
+                job.setdefault("seg_cache_version_by_lang", {})[lang_code] = SEG_CACHE_VERSION
                 job["seg_wav_kind"] = _kind
                 job["seg_order"] = seg_order
                 _save_job(job_id, job)

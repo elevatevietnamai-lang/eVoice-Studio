@@ -2810,7 +2810,12 @@
     "plan_tight": "余裕が少ない",
     "plan_tight_title": "予測音声は約{{est}}秒、使用可能時間は{{avail}}秒です。スマートフィットで調整できますが、音声の速度上昇や動画の減速が目立ちます。より自然な結果にするには文章を短くしてください。",
     "script_leak": "未翻訳",
-    "script_leak_title": "翻訳されていない文字があります: {{chars}}。この行を編集するか、もう一度翻訳してください。"
+    "script_leak_title": "翻訳されていない文字があります: {{chars}}。この行を編集するか、もう一度翻訳してください。",
+    "condensed": "収まるよう短縮",
+    "condensed_title": "Strict Slot で崩れずに収まるよう短く書き直しました。翻訳: 「{{text}}」",
+    "condensed_undo": "元に戻す",
+    "slot_squeeze": "長すぎ ×{{ratio}}",
+    "slot_squeeze_title": "この行を枠に収めるには通常の {{ratio}} 倍の速さが必要で、聞き取りにくくなります。短くしてください。"
   },
   "update": {
     "checking": "アップデートを確認中…",

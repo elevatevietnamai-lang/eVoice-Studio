@@ -187,6 +187,10 @@ class TranslateRequest(BaseModel):
     # per-segment suggestion the user applies manually, never auto-applied.
     # No LLM configured / LLM failure → silently no suggestion.
     condense: Optional[bool] = False
+    # The dub's timing strategy. In "strict_slot" every line is fitted to its slot, so lines
+    # that would need more than STRICT_SLOT_MAX_SQUEEZE are rewritten shorter automatically
+    # (row.condensed_from keeps the translation for undo); no LLM → row.slot_squeeze flags them.
+    timing_strategy: Optional[str] = None
 
 
 class AgentFitSegment(BaseModel):
