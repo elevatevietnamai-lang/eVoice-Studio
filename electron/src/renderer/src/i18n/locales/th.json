@@ -883,7 +883,10 @@
     "choose_translation_agent": "เลือกเอเจนต์แปลภาษา",
     "no_local_agents": "ติดตั้ง Codex, Claude Code, OpenCode, Gemini (Antigravity) หรือ Pi เพื่อแปลด้วยเอเจนต์ในเครื่อง",
     "agent_translation_complete": "{{agent}} แปลช่วงต่าง ๆ เสร็จแล้ว",
-    "loading_speech_model": "กำลังดาวน์โหลดโมเดลเสียงพูด (เฉพาะครั้งแรก)…"
+    "loading_speech_model": "กำลังดาวน์โหลดโมเดลเสียงพูด (เฉพาะครั้งแรก)…",
+    "source_lost": "วิดีโอของโปรเจกต์นี้ไม่อยู่ในแอปแล้ว (โปรเจกต์อาจถูกลบ) ส่วนและคำแปลของคุณยังอยู่ที่นี่: แนบวิดีโอเดิมอีกครั้งเพื่อทำงานต่อ",
+    "source_lost_reattach": "แนบวิดีโออีกครั้ง",
+    "source_lost_start_over": "เริ่มใหม่"
   },
   "dub_workflow": {
     "preparing_audio": "กำลังเตรียมเสียง...",

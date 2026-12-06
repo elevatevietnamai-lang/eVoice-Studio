@@ -221,6 +221,13 @@ const initial: DubSession = {
   asrModelMissing: null,
 };
 export const DUB_STOP_FAILED = 'DUB_STOP_FAILED';
+/**
+ * The backend no longer holds the draft's job. The draft (segments, translations, job id) lives
+ * in localStorage and outlives the job when the project is deleted from history, history is
+ * cleared, or the app starts against another data folder. The editor's text is still here, so
+ * the page offers to attach the video again instead of a raw "session expired" error.
+ */
+export const DUB_SOURCE_LOST = 'DUB_SOURCE_LOST';
 export const DUB_AGENT_UNAVAILABLE = 'DUB_AGENT_UNAVAILABLE';
 const AGENT_FIT_BLOCKING_ERRORS = new Set(['no-llm', 'fit-provider-failed']);
 class DubAsrModelMissingError extends Error {
@@ -1059,11 +1066,37 @@ export function applyDubQc(
     }),
   });
 }
+/** Whether the backend still holds this dub job (a 404 from a job-scoped read means it does not). */
+async function dubJobExists(jobId: string, signal?: AbortSignal): Promise<boolean> {
+  try {
+    await apiJson('/dub/tracks/' + encodeURIComponent(jobId), { signal });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return false;
+    throw error;
+  }
+}
+
+/** Flag a restored draft whose job is gone before the user spends time editing it. */
+export async function checkDubSource(): Promise<void> {
+  const { jobId } = dubSession.state;
+  if (!jobId || controller || cancelling) return;
+  let exists = true;
+  try {
+    exists = await dubJobExists(jobId);
+  } catch {
+    return; // Unreachable backend: nothing is known about the job yet.
+  }
+  if (!exists && dubSession.state.jobId === jobId && !controller)
+    patch({ error: DUB_SOURCE_LOST, failure: null });
+}
+
 async function run(
   phase: DubSession['phase'],
   work: (signal: AbortSignal) => Promise<void>,
 ): Promise<boolean> {
   if (controller || cancelling) return false;
+  const runJobId = dubSession.state.jobId;
   const active = new AbortController();
   controller = active;
   patch({
@@ -1089,7 +1122,15 @@ async function run(
   } catch (error) {
     if (reportPhase)
       recordActionBreadcrumb(`dub:${reportPhase}:${active.signal.aborted ? 'cancel' : 'error'}`);
-    if (!active.signal.aborted) {
+    const sourceLost =
+      !active.signal.aborted &&
+      !!runJobId &&
+      error instanceof ApiError &&
+      error.status === 404 &&
+      dubSession.state.jobId === runJobId &&
+      !(await dubJobExists(runJobId).catch(() => true));
+    if (sourceLost) patch({ error: DUB_SOURCE_LOST, failure: null });
+    else if (!active.signal.aborted) {
       const translationError = phase === 'translating' ? describeDubTranslationError(error) : null;
       if (error instanceof DubAsrModelMissingError)
         patch({ error: null, asrModelMissing: error.payload });
@@ -1214,6 +1255,13 @@ async function finishPreparation(jobId: string, taskId: string, signal: AbortSig
     },
     signal,
   );
+  // Preparation never replaces text the editor already holds: a video attached again to a draft
+  // whose job was lost (``reattachDubSource``) keeps its segments and translations, and so does
+  // resuming that preparation after a reload.
+  if (dubSession.state.segments.length) {
+    patch({ phase: 'editing', taskId: null, recovery: null });
+    return;
+  }
   if (hasDownloadedCaptions) {
     try {
       await useDownloadedCaptions(jobId, signal);
@@ -1248,6 +1296,44 @@ export async function uploadDub(file: File) {
     filename: file.name,
     inputType,
   }));
+  await run('preparing', async (signal) => {
+    const body = new FormData();
+    body.set('video', file);
+    body.set('job_id', jobId);
+    body.set('input_type', inputType);
+    if (dubSession.state.sourceLanguage) body.set('source_lang', dubSession.state.sourceLanguage);
+    const upload = await apiJson<{ job_id: string; task_id: string }>('/dub/upload', {
+      method: 'POST',
+      body,
+      signal,
+    });
+    await prepareAndTranscribe(upload, signal);
+  });
+}
+/**
+ * Attach the video again to a draft whose job is gone (``DUB_SOURCE_LOST``). The file is prepared
+ * as a new job, but the segments, translations and voices on screen are kept: preparation skips
+ * transcription when the editor already holds segments. Tracks rendered by the old job are gone.
+ */
+export async function reattachDubSource(file: File) {
+  const current = dubSession.state;
+  if (controller || cancelling || current.recovery || !current.segments.length) return;
+  recordActionBreadcrumb('dub:upload');
+  const jobId = crypto.randomUUID();
+  const inputType =
+    file.type.startsWith('audio/') || /\.(wav|mp3|m4a|flac|ogg|aac)$/i.test(file.name)
+      ? 'audio'
+      : 'video';
+  patch({
+    jobId,
+    taskId: null,
+    filename: file.name,
+    inputType,
+    tracks: [],
+    fingerprintsByLang: {},
+    error: null,
+    failure: null,
+  });
   await run('preparing', async (signal) => {
     const body = new FormData();
     body.set('video', file);
