@@ -42,7 +42,7 @@ function ToggleGroup({
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group flex w-fit flex-row items-center gap-1 rounded-(--card-radius) bg-muted p-1 text-muted-foreground data-vertical:flex-col data-vertical:items-stretch",
         className
       )}
       {...props}
@@ -76,10 +76,10 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
-        // One look with TabsTrigger: 4 px corners 4 px inside the 8 px frame; pressed is the
+        // One look with TabsTrigger: 8 px corners (a lone Button's) 4 px inside the 12 px frame; pressed is the
         // raised tab, with the same 1 px edge the active tab has in dark mode. A label that does
         // not fit wraps inside its item, which grows taller, so it never runs into its neighbour.
-        "h-auto min-w-0 shrink py-0.5 whitespace-normal text-center [text-wrap:balance] data-[size=default]:min-h-8 data-[size=sm]:min-h-6 data-[size=lg]:min-h-9 rounded-sm border border-transparent hover:bg-transparent focus:z-10 focus-visible:z-10 aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:border-input dark:aria-pressed:bg-control-fill",
+        "h-auto min-w-0 shrink py-0.5 whitespace-normal text-center [text-wrap:balance] data-[size=default]:min-h-8 data-[size=sm]:min-h-6 data-[size=lg]:min-h-9 rounded-lg border border-transparent hover:bg-transparent focus:z-10 focus-visible:z-10 aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:border-input dark:aria-pressed:bg-control-fill",
         className
       )}
       {...props}

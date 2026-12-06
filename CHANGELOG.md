@@ -8,6 +8,14 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Buttons inside a button group are rounder, matching the buttons around them.
+
+### Changed
+
+- Buttons inside a button group, tab bar or toggle group take the same 8 px corner as a lone button, in a 12 px frame (#132)
+
 ## [0.5.7-beta.15] — 2026-12-06
 
 A small fix-up for beta.14: emoji left over from the original project are gone, so the
