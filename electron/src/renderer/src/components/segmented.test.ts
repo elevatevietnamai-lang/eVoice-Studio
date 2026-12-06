@@ -21,15 +21,16 @@ it('keeps nested corners concentric: inner radius = outer radius - inset', () =>
   }
 });
 
-it('gives TabsList, ToggleGroup and Button groups one frame: 8 px, 4 px inset, 4 px items', () => {
-  // The frame takes the control corner, so a group matches the buttons beside it.
+it('gives TabsList, ToggleGroup and Button groups one frame: 12 px, 4 px inset, 8 px items', () => {
+  // Items keep the 8 px control corner of a lone Button: 4 px items inside an 8 px frame read as
+  // square next to the buttons around them. The frame takes the card corner to stay concentric.
   for (const classes of [segmentedFrameClass, chipTrayClass])
-    expect(nested(classes)).toEqual({ outer: 8, inset: 4, inner: 4 });
-  expect(tabsSource).toMatch(/justify-center rounded-lg p-1 /);
-  expect(toggleGroupSource).toMatch(/gap-1 rounded-lg bg-muted p-1 /);
+    expect(nested(classes)).toEqual({ outer: 12, inset: 4, inner: 8 });
+  expect(tabsSource).toMatch(/justify-center rounded-\(--card-radius\) p-1 /);
+  expect(toggleGroupSource).toMatch(/gap-1 rounded-\(--card-radius\) bg-muted p-1 /);
   for (const source of [tabsSource, toggleGroupSource]) {
-    expect(source).toMatch(/\brounded-sm border border-transparent/);
-    expect(source).not.toMatch(/rounded-\(--card-radius\)|\brounded-md\b/);
+    expect(source).toMatch(/\brounded-lg border border-transparent/);
+    expect(source).not.toMatch(/\brounded-sm\b|\brounded-md\b/);
   }
 });
 
@@ -65,7 +66,7 @@ it('never hand-builds a segmented frame: groups use segmentedFrameClass', () => 
   expect(Object.keys(sources).length).toBeGreaterThan(100);
   const hits = Object.entries(sources)
     // (These `\b`s were literal backspace characters, so the guard never matched anything.)
-    .filter(([, source]) => /\brounded-(?:lg|sm)\b[^'"`]*\bbg-muted p-1(?![.\d])/.test(source))
+    .filter(([, source]) => /\brounded-(?:lg\b|sm\b|\(--card-radius\))[^'"`]*\bbg-muted p-1(?![.\d])/.test(source))
     .map(([file]) => file);
   expect(hits).toEqual([]);
 });

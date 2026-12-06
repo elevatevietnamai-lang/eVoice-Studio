@@ -11,7 +11,10 @@ import {
   type DubSegment,
 } from './dub-session';
 
-vi.mock('@/lib/api/client', () => ({ apiJson: vi.fn() }));
+vi.mock('@/lib/api/client', async (load) => ({
+  ...(await load<typeof import('@/lib/api/client')>()),
+  apiJson: vi.fn(),
+}));
 
 const segment = (id: string, start: number, extra: Partial<DubSegment> = {}): DubSegment => ({
   id,

@@ -992,3 +992,62 @@ it('re-times the whole track in one undo step', () => {
   expect(dubSession.state.segments[1]).toMatchObject({ start: 5.214, end: 7.299 });
   expect(dubSession.state.segments[1].speed).toBeUndefined();
 });
+
+it('flags a draft whose job is gone and attaches the video again without losing its text', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  const { checkDubSource, reattachDubSource, DUB_SOURCE_LOST } = await import('./dub-session');
+  resetDubSession();
+  const segments = [
+    { id: 'a', start: 0, end: 2, text: 'Xin chào', text_original: '你好', translations: {} },
+  ];
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'gone',
+    phase: 'editing',
+    segments: segments as never,
+    tracks: ['vi'],
+  }));
+  vi.mocked(apiJson).mockReset();
+  vi.mocked(consumeTaskStream).mockReset();
+
+  // A restored draft is checked up front: a 404 on the job means it is gone.
+  vi.mocked(apiJson).mockRejectedValueOnce(new ApiError(404, 'Job not found'));
+  await checkDubSource();
+  expect(vi.mocked(apiJson).mock.calls[0][0]).toBe('/dub/tracks/gone');
+  expect(dubSession.state.error).toBe(DUB_SOURCE_LOST);
+
+  // Generating against it maps the backend's English 404 to the same state, not raw text.
+  vi.mocked(apiJson)
+    .mockRejectedValueOnce(new ApiError(404, 'This dub session has expired or was never created.'))
+    .mockRejectedValueOnce(new ApiError(404, 'Job not found'));
+  await generateDub('Vietnamese', 'vi');
+  expect(dubSession.state.error).toBe(DUB_SOURCE_LOST);
+  expect(dubSession.state.segments).toHaveLength(1);
+
+  // Attaching the video prepares a new job and keeps the segments: no transcription runs.
+  vi.mocked(apiJson).mockReset().mockResolvedValueOnce({ job_id: 'fresh', task_id: 'prep' });
+  vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+    emit({ type: 'ready', duration: 180 });
+  });
+  await reattachDubSource(new File(['video'], 'clip.mp4', { type: 'video/mp4' }));
+  expect(vi.mocked(consumeTaskStream).mock.calls.map((call) => call[0])).toEqual([
+    '/tasks/stream/prep',
+  ]);
+  expect(dubSession.state).toMatchObject({
+    jobId: 'fresh',
+    phase: 'editing',
+    error: null,
+    tracks: [],
+    filename: 'clip.mp4',
+  });
+  expect(dubSession.state.segments[0]).toMatchObject({ id: 'a', text: 'Xin chào' });
+});
+
+it('does not flag the draft when the job check cannot reach the backend', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  const { checkDubSource } = await import('./dub-session');
+  dubSession.setState((current) => ({ ...current, jobId: 'alive', error: null }));
+  vi.mocked(apiJson).mockReset().mockRejectedValueOnce(new ApiError(0, 'unreachable'));
+  await checkDubSource();
+  expect(dubSession.state.error).toBeNull();
+});

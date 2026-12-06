@@ -883,7 +883,10 @@
     "choose_translation_agent": "Pilih agen penerjemah",
     "no_local_agents": "Instal Codex, Claude Code, OpenCode, Gemini (Antigravity), atau Pi untuk menerjemahkan dengan agen lokal.",
     "agent_translation_complete": "{{agent}} selesai menerjemahkan segmen.",
-    "loading_speech_model": "Mengunduh model suara (hanya saat pertama kali)…"
+    "loading_speech_model": "Mengunduh model suara (hanya saat pertama kali)…",
+    "source_lost": "Video proyek ini sudah tidak ada di aplikasi (proyek mungkin telah dihapus). Segmen dan terjemahan Anda masih ada: lampirkan lagi video yang sama untuk melanjutkan.",
+    "source_lost_reattach": "Lampirkan video lagi",
+    "source_lost_start_over": "Mulai ulang"
   },
   "dub_workflow": {
     "preparing_audio": "Mempersiapkan audio…",

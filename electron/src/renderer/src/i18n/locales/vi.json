@@ -883,7 +883,10 @@
     "choose_translation_agent": "Chọn agent dịch",
     "no_local_agents": "Cài đặt Codex, Claude Code, OpenCode, Gemini (Antigravity) hoặc Pi để dịch bằng agent trên máy.",
     "agent_translation_complete": "{{agent}} đã dịch xong các đoạn.",
-    "loading_speech_model": "Đang tải model nhận dạng giọng nói (chỉ lần chạy đầu)…"
+    "loading_speech_model": "Đang tải model nhận dạng giọng nói (chỉ lần chạy đầu)…",
+    "source_lost": "Video của dự án này không còn trong app (có thể dự án đã bị xóa). Các đoạn và bản dịch vẫn còn ở đây: chọn lại đúng video đó để làm tiếp.",
+    "source_lost_reattach": "Chọn lại video",
+    "source_lost_start_over": "Bắt đầu lại"
   },
   "dub_workflow": {
     "preparing_audio": "Đang chuẩn bị âm thanh…",

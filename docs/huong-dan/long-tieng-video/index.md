@@ -135,6 +135,7 @@ Chuyển sang thẻ **Dự án** ở đầu cột bên trái hoặc mở mục *
 - chất lượng dịch tự chuyển về **Nhanh** khi bạn chọn **Điện ảnh** hoặc **Tự động căn chỉnh**: các chế độ này cần có LLM hoạt động; hãy kiểm tra lại cấu hình LLM trong mục **Cài đặt** rồi bấm **Dịch lại**.
 - không bật được **In phụ đề vào video** khi xuất: chế độ căn thời gian **Kéo giãn video** không hỗ trợ in cứng phụ đề trực tiếp; hãy xuất phụ đề rời hoặc đổi mục **Căn thời gian** sang **Khớp khẩu hình** hoặc **Khớp thông minh**.
 - quá trình chép lời hoặc tạo lồng tiếng bị gián đoạn giữa chừng: bấm **Tiếp tục** hoặc **Thử lại** trên thanh thông báo khôi phục ở đầu danh sách đoạn để chạy tiếp mà không cần tải lại video từ đầu.
+- app báo video của dự án không còn (thường do dự án đã bị xóa khỏi danh sách dự án): các đoạn và bản dịch vẫn còn. Bấm **Chọn lại video** và chọn đúng video gốc để làm tiếp mà không mất bản dịch, hoặc **Bắt đầu lại** để bỏ bản nháp.
 - nút **Tạo câu chuyện** không bấm được: kiểm tra xem trang **Truyện** hoặc sách nói có đang chạy tiến trình tạo âm thanh nào không, hãy chờ hoàn tất hoặc bấm **Dừng** bên đó trước.
 
 ## Bài liên quan
