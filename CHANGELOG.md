@@ -11,10 +11,15 @@ metadata and the backend fallback mirror it.
 **Highlights**
 
 - Buttons inside a button group are rounder, matching the buttons around them.
+- When a dubbing draft's video is gone, the app says so in your language and lets you attach the video again without losing your translations.
 
 ### Changed
 
 - Buttons inside a button group, tab bar or toggle group take the same 8 px corner as a lone button, in a 12 px frame (#132)
+
+### Fixed
+
+- A dubbing draft whose project was deleted no longer fails with an English "session expired" error at render time: the page flags it on open and offers to attach the video again, keeping every segment and translation (#133)
 
 ## [0.5.7-beta.15] — 2026-12-06
 

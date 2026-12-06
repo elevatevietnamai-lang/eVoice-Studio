@@ -883,7 +883,10 @@
     "choose_translation_agent": "번역 에이전트 선택",
     "no_local_agents": "로컬 에이전트로 번역하려면 Codex, Claude Code, OpenCode, Gemini (Antigravity) 또는 Pi를 설치하세요.",
     "agent_translation_complete": "{{agent}}가 세그먼트 번역을 마쳤습니다.",
-    "loading_speech_model": "음성 모델을 다운로드하는 중(처음 실행할 때만)…"
+    "loading_speech_model": "음성 모델을 다운로드하는 중(처음 실행할 때만)…",
+    "source_lost": "이 프로젝트의 동영상이 더 이상 앱에 없습니다(프로젝트가 삭제되었을 수 있습니다). 세그먼트와 번역은 그대로 있습니다. 계속하려면 같은 동영상을 다시 첨부하세요.",
+    "source_lost_reattach": "동영상 다시 첨부",
+    "source_lost_start_over": "처음부터 다시"
   },
   "dub_workflow": {
     "preparing_audio": "오디오 준비 중…",
