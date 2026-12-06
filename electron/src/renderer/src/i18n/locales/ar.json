@@ -891,7 +891,10 @@
     "choose_translation_agent": "اختيار وكيل الترجمة",
     "no_local_agents": "ثبّت Codex أو Claude Code أو OpenCode, Gemini (Antigravity) أو Pi للترجمة باستخدام وكيل محلي.",
     "agent_translation_complete": "أكمل {{agent}} ترجمة المقاطع.",
-    "loading_speech_model": "جارٍ تنزيل نماذج الكلام (في التشغيل الأول فقط)…"
+    "loading_speech_model": "جارٍ تنزيل نماذج الكلام (في التشغيل الأول فقط)…",
+    "source_lost": "لم يعد فيديو هذا المشروع موجودًا في التطبيق (ربما حُذف المشروع). مقاطعك وترجماتك ما زالت هنا: أرفق الفيديو نفسه مرة أخرى لمتابعة العمل.",
+    "source_lost_reattach": "إرفاق الفيديو مرة أخرى",
+    "source_lost_start_over": "البدء من جديد"
   },
   "dub_workflow": {
     "preparing_audio": "جارٍ تحضير الصوت…",

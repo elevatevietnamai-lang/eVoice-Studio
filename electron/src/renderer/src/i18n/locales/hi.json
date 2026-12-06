@@ -883,7 +883,10 @@
     "choose_translation_agent": "अनुवाद एजेंट चुनें",
     "no_local_agents": "स्थानीय एजेंट से अनुवाद करने के लिए Codex, Claude Code, OpenCode, Gemini (Antigravity) या Pi इंस्टॉल करें।",
     "agent_translation_complete": "{{agent}} ने सेगमेंट का अनुवाद पूरा कर दिया।",
-    "loading_speech_model": "स्पीच मॉडल डाउनलोड हो रहे हैं (केवल पहली बार)…"
+    "loading_speech_model": "स्पीच मॉडल डाउनलोड हो रहे हैं (केवल पहली बार)…",
+    "source_lost": "इस प्रोजेक्ट का वीडियो अब ऐप में नहीं है (शायद प्रोजेक्ट हटा दिया गया है)। आपके सेगमेंट और अनुवाद अभी भी यहाँ हैं: काम जारी रखने के लिए वही वीडियो फिर से जोड़ें।",
+    "source_lost_reattach": "वीडियो फिर से जोड़ें",
+    "source_lost_start_over": "फिर से शुरू करें"
   },
   "dub_workflow": {
     "preparing_audio": "ऑडियो तैयार किया जा रहा है…",

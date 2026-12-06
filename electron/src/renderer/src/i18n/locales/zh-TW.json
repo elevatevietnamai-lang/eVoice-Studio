@@ -883,7 +883,10 @@
     "choose_translation_agent": "選擇翻譯代理",
     "no_local_agents": "安裝 Codex、Claude Code、OpenCode、Gemini (Antigravity) 或 Pi，以使用本機代理翻譯。",
     "agent_translation_complete": "{{agent}} 已完成片段翻譯。",
-    "loading_speech_model": "正在下載語音模型（僅首次執行）…"
+    "loading_speech_model": "正在下載語音模型（僅首次執行）…",
+    "source_lost": "此專案的影片已不在應用程式中（專案可能已被刪除）。你的片段與翻譯仍在：重新附加同一部影片即可繼續。",
+    "source_lost_reattach": "重新附加影片",
+    "source_lost_start_over": "重新開始"
   },
   "dub_workflow": {
     "preparing_audio": "正在準備音訊...",

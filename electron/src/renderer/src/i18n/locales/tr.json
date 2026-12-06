@@ -883,7 +883,10 @@
     "choose_translation_agent": "Çeviri ajanını seç",
     "no_local_agents": "Yerel bir aracıyla çevirmek için Codex, Claude Code, OpenCode, Gemini (Antigravity) veya Pi kurun.",
     "agent_translation_complete": "{{agent}} bölümlerin çevirisini tamamladı.",
-    "loading_speech_model": "Konuşma modelleri indiriliyor (yalnızca ilk çalıştırmada)…"
+    "loading_speech_model": "Konuşma modelleri indiriliyor (yalnızca ilk çalıştırmada)…",
+    "source_lost": "Bu projenin videosu artık uygulamada yok (proje silinmiş olabilir). Bölümleriniz ve çevirileriniz hâlâ burada: devam etmek için aynı videoyu yeniden ekleyin.",
+    "source_lost_reattach": "Videoyu yeniden ekle",
+    "source_lost_start_over": "Baştan başla"
   },
   "dub_workflow": {
     "preparing_audio": "Ses hazırlanıyor…",

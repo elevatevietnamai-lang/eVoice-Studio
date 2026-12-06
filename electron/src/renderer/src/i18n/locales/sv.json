@@ -883,7 +883,10 @@
     "choose_translation_agent": "Välj översättningsagent",
     "no_local_agents": "Installera Codex, Claude Code, OpenCode, Gemini (Antigravity) eller Pi för att översätta med en lokal agent.",
     "agent_translation_complete": "{{agent}} har översatt segmenten.",
-    "loading_speech_model": "Laddar ner talmodeller (bara första gången)…"
+    "loading_speech_model": "Laddar ner talmodeller (bara första gången)…",
+    "source_lost": "Projektets video finns inte längre i appen (projektet kan ha tagits bort). Dina segment och översättningar finns kvar: bifoga samma video igen för att fortsätta.",
+    "source_lost_reattach": "Bifoga videon igen",
+    "source_lost_start_over": "Börja om"
   },
   "dub_workflow": {
     "preparing_audio": "Förbereder ljud...",

@@ -885,7 +885,10 @@
     "choose_translation_agent": "Choisir l’agent de traduction",
     "no_local_agents": "Installez Codex, Claude Code, OpenCode, Gemini (Antigravity) ou Pi pour traduire avec un agent local.",
     "agent_translation_complete": "{{agent}} a terminé la traduction des segments.",
-    "loading_speech_model": "Téléchargement des modèles vocaux (premier lancement uniquement)…"
+    "loading_speech_model": "Téléchargement des modèles vocaux (premier lancement uniquement)…",
+    "source_lost": "La vidéo de ce projet n'est plus dans l'app (le projet a peut-être été supprimé). Vos segments et traductions sont toujours là : rattachez la même vidéo pour continuer.",
+    "source_lost_reattach": "Rattacher la vidéo",
+    "source_lost_start_over": "Recommencer"
   },
   "dub_workflow": {
     "preparing_audio": "Préparation du son…",

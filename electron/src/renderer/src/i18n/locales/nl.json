@@ -883,7 +883,10 @@
     "choose_translation_agent": "Vertaalagent kiezen",
     "no_local_agents": "Installeer Codex, Claude Code, OpenCode, Gemini (Antigravity) of Pi om met een lokale agent te vertalen.",
     "agent_translation_complete": "{{agent}} heeft de segmenten vertaald.",
-    "loading_speech_model": "Spraakmodellen worden gedownload (alleen de eerste keer)…"
+    "loading_speech_model": "Spraakmodellen worden gedownload (alleen de eerste keer)…",
+    "source_lost": "De video van dit project staat niet meer in de app (het project is mogelijk verwijderd). Je segmenten en vertalingen zijn er nog: koppel dezelfde video opnieuw om verder te werken.",
+    "source_lost_reattach": "Video opnieuw koppelen",
+    "source_lost_start_over": "Opnieuw beginnen"
   },
   "dub_workflow": {
     "preparing_audio": "Audio voorbereiden…",

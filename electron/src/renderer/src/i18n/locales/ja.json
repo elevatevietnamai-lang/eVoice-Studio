@@ -883,7 +883,10 @@
     "choose_translation_agent": "翻訳エージェントを選択",
     "no_local_agents": "ローカルエージェントで翻訳するには Codex、Claude Code、OpenCode、Gemini (Antigravity)、Pi のいずれかをインストールしてください。",
     "agent_translation_complete": "{{agent}} がセグメントの翻訳を完了しました。",
-    "loading_speech_model": "音声モデルをダウンロードしています（初回のみ）…"
+    "loading_speech_model": "音声モデルをダウンロードしています（初回のみ）…",
+    "source_lost": "このプロジェクトの動画はアプリにありません（プロジェクトが削除された可能性があります）。セグメントと翻訳は残っています。作業を続けるには同じ動画をもう一度添付してください。",
+    "source_lost_reattach": "動画をもう一度添付",
+    "source_lost_start_over": "最初からやり直す"
   },
   "dub_workflow": {
     "preparing_audio": "オーディオを準備しています…",

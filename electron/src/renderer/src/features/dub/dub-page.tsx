@@ -7,6 +7,7 @@ import { Menu } from '@base-ui/react/menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { PipelineFailure } from '@/components/pipeline-failure';
+import { segmentScriptLeak } from './script-leak';
 import { EngineNotice } from '@/components/engine-notice';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { getBridge } from '@/components/bridge';
@@ -144,6 +145,9 @@ import {
   dubSession,
   DUB_STOP_FAILED,
   DUB_AGENT_UNAVAILABLE,
+  DUB_SOURCE_LOST,
+  checkDubSource,
+  reattachDubSource,
   setDubTarget,
   setDubMultiTargets,
   splitDubSegment,
@@ -241,6 +245,11 @@ export function DubPage() {
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
+  const reattachInput = useRef<HTMLInputElement>(null);
+  // A draft restored from storage may point at a job the backend no longer holds.
+  useEffect(() => {
+    if (session.jobId) void checkDubSource();
+  }, [session.jobId]);
   // A long style guide (an agent's research summary runs to dozens of lines) is shown about six
   // lines tall and scrolls; "Show all" lets it grow to its full text.
   const styleGuide = useRef<HTMLTextAreaElement>(null);
@@ -1004,7 +1013,9 @@ export function DubPage() {
   };
   const errorMessage = session.asrModelMissing
     ? null
-    : session.error === DUB_AGENT_UNAVAILABLE
+    : session.error === DUB_SOURCE_LOST
+      ? t('dub.source_lost')
+      : session.error === DUB_AGENT_UNAVAILABLE
       ? t('dub_workflow.cinematic_no_llm')
       : session.error === DUB_STOP_FAILED || session.error === 'Cancellation could not be confirmed'
         ? t('dub_workflow.stop_failed')
@@ -2100,6 +2111,44 @@ export function DubPage() {
                   failure={session.failure}
                   fallback={errorMessage}
                   onDismiss={dismissDubError}
+                  action={
+                    session.error === DUB_SOURCE_LOST ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          ref={reattachInput}
+                          type="file"
+                          accept="audio/*,video/*,.mkv,.mov,.mp4,.wav,.mp3"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file) {
+                              setPreview('original');
+                              void reattachDubSource(file);
+                            }
+                          }}
+                        />
+                        {session.segments.length > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => reattachInput.current?.click()}
+                          >
+                            {t('dub.source_lost_reattach')}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => void removeDubSource()}
+                        >
+                          {t('dub.source_lost_start_over')}
+                        </Button>
+                      </div>
+                    ) : undefined
+                  }
                 />
               )}
             </Reveal>
@@ -2748,7 +2797,7 @@ export function DubPage() {
                               )}
                               {(segment.translate_error ||
                                 segment.translate_degraded ||
-                                segment.translate_script_leak ||
+                                segmentScriptLeak(segment, code) ||
                                 segment.plan?.status === 'tight' ||
                                 segment.plan?.status === 'impossible' ||
                                 segment.fit_status?.status === 'overflows') && (
@@ -2764,11 +2813,11 @@ export function DubPage() {
                                       {t('common.error')}
                                     </span>
                                   )}
-                                  {segment.translate_script_leak && (
+                                  {segmentScriptLeak(segment, code) && (
                                     <span
                                       className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                                       title={t('segment.script_leak_title', {
-                                        chars: segment.translate_script_leak,
+                                        chars: segmentScriptLeak(segment, code),
                                       })}
                                     >
                                       <AlertCircleIcon className="size-3" />
