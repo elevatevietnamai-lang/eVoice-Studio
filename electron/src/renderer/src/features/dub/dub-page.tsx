@@ -7,6 +7,7 @@ import { Menu } from '@base-ui/react/menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { PipelineFailure } from '@/components/pipeline-failure';
+import { segmentScriptLeak } from './script-leak';
 import { EngineNotice } from '@/components/engine-notice';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { getBridge } from '@/components/bridge';
@@ -2766,7 +2767,7 @@ export function DubPage() {
                               )}
                               {(segment.translate_error ||
                                 segment.translate_degraded ||
-                                segment.translate_script_leak ||
+                                segmentScriptLeak(segment, code) ||
                                 segment.plan?.status === 'tight' ||
                                 segment.plan?.status === 'impossible' ||
                                 segment.fit_status?.status === 'overflows') && (
@@ -2782,11 +2783,11 @@ export function DubPage() {
                                       {t('common.error')}
                                     </span>
                                   )}
-                                  {segment.translate_script_leak && (
+                                  {segmentScriptLeak(segment, code) && (
                                     <span
                                       className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                                       title={t('segment.script_leak_title', {
-                                        chars: segment.translate_script_leak,
+                                        chars: segmentScriptLeak(segment, code),
                                       })}
                                     >
                                       <AlertCircleIcon className="size-3" />

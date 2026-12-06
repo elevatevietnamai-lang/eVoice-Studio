@@ -12,6 +12,7 @@ metadata and the backend fallback mirror it.
 
 - Buttons inside a button group are rounder, matching the buttons around them.
 - When a dubbing draft's video is gone, the app says so in your language and lets you attach the video again without losing your translations.
+- Dubbing flags lines that still carry untranslated Chinese, Japanese or Korean, whichever way they were translated.
 
 ### Changed
 
@@ -20,6 +21,7 @@ metadata and the backend fallback mirror it.
 ### Fixed
 
 - A dubbing draft whose project was deleted no longer fails with an English "session expired" error at render time: the page flags it on open and offers to attach the video again, keeping every segment and translation (#133)
+- The "Untranslated" flag now shows on lines translated by an agent, pasted in or edited by hand, not only on lines the built-in translator produced (#134)
 
 ## [0.5.7-beta.15] — 2026-12-06
 
