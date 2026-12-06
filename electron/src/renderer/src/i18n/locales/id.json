@@ -3075,7 +3075,9 @@
   },
   "dubStyle": {
     "label": "Instruksi gaya terjemahan",
-    "help": "Jelaskan nada, audiens, dan gaya adaptasi, misalnya pertahankan lelucon dan sesuaikan idiom secara alami. Disimpan dalam proyek untuk terjemahan dan penyesuaian durasi. Kosongkan untuk gaya bawaan."
+    "help": "Jelaskan nada, audiens, dan gaya adaptasi, misalnya pertahankan lelucon dan sesuaikan idiom secara alami. Disimpan dalam proyek untuk terjemahan dan penyesuaian durasi. Kosongkan untuk gaya bawaan.",
+    "show_more": "Tampilkan semua",
+    "show_less": "Tampilkan lebih sedikit"
   },
   "dubResearch": {
     "button": "Riset video dengan {{agent}}",

@@ -3075,7 +3075,9 @@
   },
   "dubStyle": {
     "label": "Vorgabe für den Übersetzungsstil",
-    "help": "Beschreibe Ton, Zielgruppe und Anpassung, etwa Witze erhalten und Redewendungen natürlich übertragen. Wird im Projekt gespeichert und für Übersetzung und Zeitanpassung verwendet. Leer lassen für den Standardstil."
+    "help": "Beschreibe Ton, Zielgruppe und Anpassung, etwa Witze erhalten und Redewendungen natürlich übertragen. Wird im Projekt gespeichert und für Übersetzung und Zeitanpassung verwendet. Leer lassen für den Standardstil.",
+    "show_more": "Alles anzeigen",
+    "show_less": "Weniger anzeigen"
   },
   "dubResearch": {
     "button": "Video mit {{agent}} recherchieren",

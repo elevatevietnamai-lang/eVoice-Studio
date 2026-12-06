@@ -3077,7 +3077,9 @@
   },
   "dubStyle": {
     "label": "Istruzioni sullo stile di traduzione",
-    "help": "Descrivi tono, pubblico e adattamento, ad esempio mantenere le battute e adattare gli idiomi in modo naturale. Salvate nel progetto e usate per traduzione e riscritture temporali. Lascia vuoto per lo stile predefinito."
+    "help": "Descrivi tono, pubblico e adattamento, ad esempio mantenere le battute e adattare gli idiomi in modo naturale. Salvate nel progetto e usate per traduzione e riscritture temporali. Lascia vuoto per lo stile predefinito.",
+    "show_more": "Mostra tutto",
+    "show_less": "Mostra meno"
   },
   "dubResearch": {
     "button": "Studia il video con {{agent}}",
