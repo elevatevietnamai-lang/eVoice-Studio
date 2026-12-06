@@ -308,6 +308,15 @@ def test_condense_divergent_reply_rejected(fake_llm):
     assert llm.calls == dp._CONDENSE_ATTEMPTS  # every attempt burned, none accepted
 
 
+def test_condense_never_returns_untranslated_source_script(fake_llm):
+    """A line that already leaked Han may not be "shortened" into Han only."""
+    text = "hiện tâm玩物"  # the real 0.3 s line, translated with Han left in
+    fake_llm(["现心玩物"] * 3)
+    res = dp.condense_for_slot(text, available_s=0.3, target_lang="vi")
+    assert res["applied"] is False
+    assert res["text"] == text
+
+
 def test_condense_retry_after_a_wrong_script_reply_drops_the_source(fake_llm):
     """A reply in the source script is refused; the retry says why and leaves the source line
     out, so a small model stops copying it (qwen2.5 7B answered a Vietnamese line in Chinese)."""
