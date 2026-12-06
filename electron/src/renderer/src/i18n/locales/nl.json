@@ -2807,7 +2807,12 @@
     "plan_tight": "Past maar net",
     "plan_tight_title": "Verwachte spraak ≈{{est}}s bij {{avail}}s beschikbare tijd. Slim passend maken kan dit opvangen door hoorbaar snellere spraak of tragere video. Kort de tekst in voor een beter resultaat.",
     "script_leak": "Niet vertaald",
-    "script_leak_title": "Sommige tekens zijn niet vertaald: {{chars}}. Bewerk deze regel of vertaal hem opnieuw."
+    "script_leak_title": "Sommige tekens zijn niet vertaald: {{chars}}. Bewerk deze regel of vertaal hem opnieuw.",
+    "condensed": "Ingekort zodat het past",
+    "condensed_title": "Korter herschreven zodat Strict Slot het zonder vervorming inpast. Vertaling: ‘{{text}}’",
+    "condensed_undo": "Ongedaan maken",
+    "slot_squeeze": "Te lang ×{{ratio}}",
+    "slot_squeeze_title": "Deze regel in zijn slot passen vraagt {{ratio}}× het natuurlijke tempo en is moeilijk te verstaan. Kort hem in."
   },
   "update": {
     "checking": "Controleren op updates…",

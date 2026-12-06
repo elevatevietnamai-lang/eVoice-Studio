@@ -102,6 +102,10 @@ export interface DubSegment {
     suggested_text?: string;
     suggested_est_dur_s?: number;
   };
+  /** Strict Slot: the translation before it was rewritten shorter to fit (for undo). */
+  condensed_from?: string;
+  /** Strict Slot: times natural pace this line needs to fit its slot, when past the limit. */
+  slot_squeeze?: number;
   sync_ratio?: number;
   fit_status?: {
     status: 'fits' | 'overflows' | 'video_stretched' | 'audio_slowed';
@@ -560,6 +564,8 @@ const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
     delete next.translate_script_leak;
     delete next.translate_literal;
     delete next.translate_critique;
+    delete next.condensed_from;
+    delete next.slot_squeeze;
     if (segment.agent_generated_lang && next.agent_generated_langs) {
       const untouched = next.agent_generated_langs.filter(
         (language) => language !== segment.agent_generated_lang,
@@ -1612,6 +1618,8 @@ export async function translateDub(
           rate_ratio?: number;
           rate_error?: string;
           plan?: DubSegment['plan'];
+          condensed_from?: string;
+          slot_squeeze?: number;
         }>;
       }>('/dub/translate', {
         method: 'POST',
@@ -1627,6 +1635,7 @@ export async function translateDub(
           auto_glossary: snapshot.autoGlossary ?? true,
           reflect: snapshot.reflectPass ?? true,
           condense: snapshot.condenseSuggest ?? false,
+          timing_strategy: snapshot.timingStrategy,
           dialect: snapshot.dialect
             ?.toLowerCase()
             .startsWith(`${target.toLowerCase().split('-')[0]}-`)
@@ -1696,6 +1705,8 @@ export async function translateDub(
             rate_ratio: row?.rate_ratio,
             rate_error: row?.rate_error,
             plan: row?.plan,
+            condensed_from: row?.error ? undefined : row?.condensed_from,
+            slot_squeeze: row?.error ? undefined : row?.slot_squeeze,
             agent_generated_lang: agentGenerated ? target : undefined,
             agent_generated_langs: agentLanguages.size ? [...agentLanguages] : undefined,
           };

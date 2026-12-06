@@ -227,9 +227,11 @@ class _FakeLLM:
         self.replies = list(replies)
         self.calls = 0
         self.last_temperature = None
+        self.users: list[str] = []
 
     def chat(self, *, system, user, timeout=None, temperature=None):
         self.calls += 1
+        self.users.append(user)
         self.last_temperature = temperature
         if not self.replies:
             raise RuntimeError("no more scripted replies")
@@ -297,13 +299,28 @@ def test_condense_llm_failure_is_noop(fake_llm):
 def test_condense_divergent_reply_rejected(fake_llm):
     # 6 chars from a 100-char line → length-ratio 0.06 < the divergence
     # guard's floor: the "rewrite" nuked the meaning, so it's discarded.
-    llm = fake_llm(["short!", "gone!!"])
+    llm = fake_llm(["short!", "gone!!", "nope!!"])
     text = "A" * 100
     res = dp.condense_for_slot(text, available_s=1.0, target_lang="en")
     assert res["applied"] is False
     assert res["text"] == text
     assert res["error"] == "condense-failed"
-    assert llm.calls == 2  # both attempts burned, none accepted
+    assert llm.calls == dp._CONDENSE_ATTEMPTS  # every attempt burned, none accepted
+
+
+def test_condense_retry_after_a_wrong_script_reply_drops_the_source(fake_llm):
+    """A reply in the source script is refused; the retry says why and leaves the source line
+    out, so a small model stops copying it (qwen2.5 7B answered a Vietnamese line in Chinese)."""
+    text = "Bạn có thể chia sẻ hoặc tải lên trong khu vực đánh giá."
+    llm = fake_llm(["可以留言", "Bạn có thể chia sẻ hoặc tải lên."])
+    res = dp.condense_for_slot(
+        text, available_s=1.66, target_lang="vi", source_text="可以留言或私信",
+    )
+    assert res["applied"] is True
+    assert res["text"] == "Bạn có thể chia sẻ hoặc tải lên."
+    assert "Source line" in llm.users[0]
+    assert "Source line" not in llm.users[1]
+    assert "refused (wrong-script" in llm.users[1]
 
 
 def test_condense_longer_reply_is_useless(fake_llm):

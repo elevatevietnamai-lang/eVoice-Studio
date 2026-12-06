@@ -76,6 +76,24 @@ MIN_SAMPLE_CHARS = 4
 # estimate is fuzzy enough that promising it would over-sell.
 GAP_BORROW_MAX_S = 3.0
 
+# Strict Slot fits every line to its own slot (no borrowed gap). Past this squeeze of natural
+# pace the fitted speech stops being intelligible (a real 0.83 s line squeezed 3.7x: 0 of 13
+# words heard), so translation rewrites such lines shorter.
+STRICT_SLOT_MAX_SQUEEZE = 2.0
+
+
+def strict_slot_squeeze(text: str, lang: str, slot: float) -> float:
+    """How many times faster than natural pace ``text`` must be spoken to fit ``slot``.
+
+    Same estimate as dub_generate's ``strict_slot_tts_duration`` (``expected_duration``), so a
+    line translation shortened to the limit is one generation fits at the limit."""
+    text = (text or "").strip()
+    if not text:
+        return 0.0
+    if slot <= 0:
+        return float("inf")
+    return expected_duration(text, lang or "en") / slot
+
 
 @dataclass(frozen=True)
 class Calibration:
@@ -256,9 +274,9 @@ character names, proper nouns, numbers, or technical terms. Stay in the
 same language as the line.
 Reply with ONLY the rewritten line. No quotes, no commentary."""
 
-# Bound the LLM loop — condensation is a per-segment *suggestion*, not a
-# fit guarantee, so two shots are plenty before degrading to a no-op.
-_CONDENSE_ATTEMPTS = 2
+# Bound the LLM loop: condensation is a best effort, not a fit guarantee. Three shots leave
+# room to cut further after a refused reply before degrading to a no-op.
+_CONDENSE_ATTEMPTS = 3
 
 
 def condense_for_slot(
@@ -296,6 +314,7 @@ def condense_for_slot(
                 "error": "no-llm"}
 
     best: Optional[tuple[str, float]] = None  # (candidate, est)
+    rejected: Optional[str] = None  # why the previous reply was refused
     for attempt in range(1, _CONDENSE_ATTEMPTS + 1):
         user_lines = [
             f"Target language: {target_lang}",
@@ -303,8 +322,15 @@ def condense_for_slot(
             f"Current line: {text}",
             f"Current reading duration: ~{base_est:.2f}s",
         ]
-        if source_text:
+        # A reply that slipped into the source script is refused; the retry leaves the source
+        # line out and says so (a 7B model answered a Vietnamese line in Chinese twice).
+        if source_text and not (rejected or "").startswith("wrong-script"):
             user_lines.append(f"Source line (for meaning): {source_text}")
+        if rejected:
+            user_lines.append(
+                f"Your previous reply was refused ({rejected}). Reply only in the line's "
+                f"language ({target_lang}), with no other script."
+            )
         if attempt > 1 and best is not None:
             user_lines.append(
                 f"Your previous rewrite was still ~{best[1]:.2f}s. Cut further."
@@ -323,7 +349,9 @@ def condense_for_slot(
         ok, reason = refine_output_ok(text, candidate, target_lang)
         if not ok:
             logger.warning("condense attempt %d rejected (%s)", attempt, reason)
+            rejected = reason
             continue
+        rejected = None
         est = estimate_natural_duration(candidate, target_lang, calibration)
         if est >= base_est:
             continue  # not actually shorter — useless as a suggestion

@@ -2809,7 +2809,12 @@
     "plan_tight": "Adattamento al limite",
     "plan_tight_title": "Parlato previsto ≈{{est}}s su {{avail}}s disponibili. L’adattamento intelligente può compensare accelerando la voce in modo udibile o rallentando il video. Accorcia il testo per un risultato migliore.",
     "script_leak": "Non tradotto",
-    "script_leak_title": "Alcuni caratteri non sono stati tradotti: {{chars}}. Modifica questa riga o traducila di nuovo."
+    "script_leak_title": "Alcuni caratteri non sono stati tradotti: {{chars}}. Modifica questa riga o traducila di nuovo.",
+    "condensed": "Accorciato per starci",
+    "condensed_title": "Riscritto più breve perché Strict Slot lo adatti senza distorcerlo. Traduzione: «{{text}}»",
+    "condensed_undo": "Annulla",
+    "slot_squeeze": "Troppo lungo ×{{ratio}}",
+    "slot_squeeze_title": "Adattare questa riga al suo spazio richiede {{ratio}}× il ritmo naturale ed è difficile da capire. Accorciala."
   },
   "update": {
     "checking": "Ricerca aggiornamenti…",

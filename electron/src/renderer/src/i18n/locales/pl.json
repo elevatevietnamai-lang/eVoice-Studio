@@ -2811,7 +2811,12 @@
     "plan_tight": "Na granicy dopasowania",
     "plan_tight_title": "Przewidywana mowa ≈{{est}}s przy {{avail}}s dostępnego czasu. Inteligentne dopasowanie może to skompensować słyszalnym przyspieszeniem mowy lub spowolnieniem wideo. Skróć tekst, aby uzyskać lepszy wynik.",
     "script_leak": "Nieprzetłumaczone",
-    "script_leak_title": "Niektóre znaki nie zostały przetłumaczone: {{chars}}. Popraw tę linię lub przetłumacz ją ponownie."
+    "script_leak_title": "Niektóre znaki nie zostały przetłumaczone: {{chars}}. Popraw tę linię lub przetłumacz ją ponownie.",
+    "condensed": "Skrócono, by się zmieściło",
+    "condensed_title": "Przepisano krócej, by Strict Slot dopasował to bez zniekształceń. Tłumaczenie: „{{text}}”",
+    "condensed_undo": "Cofnij",
+    "slot_squeeze": "Za długie ×{{ratio}}",
+    "slot_squeeze_title": "Dopasowanie tej linii do jej miejsca wymaga {{ratio}}× naturalnego tempa i jest trudne do zrozumienia. Skróć ją."
   },
   "update": {
     "checking": "Sprawdzanie aktualizacji…",

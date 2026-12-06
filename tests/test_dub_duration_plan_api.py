@@ -185,6 +185,78 @@ async def test_condense_llm_failure_degrades_to_no_suggestion(monkeypatch):
     assert "suggested_text" not in rows["s3"]["plan"]  # no-op, translate intact
 
 
+class _FitShortener:
+    """LLM stand-in that writes exactly as many characters as the target duration holds."""
+
+    def chat(self, *, system, user, timeout=None, temperature=None):
+        import re
+        target = float(re.search(r"Target duration: ([0-9.]+)s", user).group(1))
+        return "D" * int(target * 15.5)
+
+
+@pytest.mark.asyncio
+async def test_strict_slot_shortens_lines_past_the_squeeze_limit(monkeypatch):
+    """Strict Slot rewrites a line that would need more than 2x its natural pace, keeps the
+    translation for undo, and re-plans the new text; the condense switch is not needed."""
+    from api.routers import dub_translate
+    from services import duration_planner as dp
+    _install_fake_argos(monkeypatch)
+    monkeypatch.setattr(dp, "get_active_llm_backend", lambda: _FitShortener())
+
+    req = TranslateRequest(
+        segments=_timed_segments(), timing_strategy="strict_slot",
+        target_lang="es", provider="argos", source_lang="en", quality="fast",
+    )
+    rows = _rows_by_id(await dub_translate.dub_translate(req))
+
+    # s2: 44 chars in 1 s needs 2.8x -> rewritten to fit 2x.
+    assert rows["s2"]["condensed_from"] == "[es]" + "B" * 40
+    assert rows["s2"]["text"] == "D" * 31
+    assert dp.strict_slot_squeeze(rows["s2"]["text"], "es", 1.0) <= dp.STRICT_SLOT_MAX_SQUEEZE
+    assert rows["s2"]["plan"]["est_dur_s"] == pytest.approx(2.0)  # planned on the new text, not 2.84
+    assert "slot_squeeze" not in rows["s2"]
+    # s1 fits: untouched.
+    assert "condensed_from" not in rows["s1"] and "slot_squeeze" not in rows["s1"]
+    # s3: 84 chars in 0.5 s; a rewrite short enough is rejected as too divergent -> flagged.
+    assert rows["s3"]["text"] == "[es]" + "C" * 80
+    assert rows["s3"]["slot_squeeze"] > 2.0
+
+
+@pytest.mark.asyncio
+async def test_strict_slot_without_an_llm_flags_overlong_lines(monkeypatch):
+    from api.routers import dub_translate
+    from services import duration_planner as dp
+    from services.llm_backend import OffBackend
+    _install_fake_argos(monkeypatch)
+    monkeypatch.setattr(dp, "get_active_llm_backend", lambda: OffBackend())
+
+    req = TranslateRequest(
+        segments=_timed_segments(), timing_strategy="strict_slot",
+        target_lang="es", provider="argos", source_lang="en", quality="fast",
+    )
+    rows = _rows_by_id(await dub_translate.dub_translate(req))
+    assert rows["s2"]["text"] == "[es]" + "B" * 40
+    assert rows["s2"]["slot_squeeze"] == pytest.approx(2.8)
+    assert "condensed_from" not in rows["s2"]
+    assert "slot_squeeze" not in rows["s1"]
+
+
+@pytest.mark.asyncio
+async def test_other_strategies_never_rewrite_a_line(monkeypatch):
+    from api.routers import dub_translate
+    from services import duration_planner as dp
+    _install_fake_argos(monkeypatch)
+    monkeypatch.setattr(dp, "get_active_llm_backend", lambda: _FitShortener())
+
+    req = TranslateRequest(
+        segments=_timed_segments(), timing_strategy="smart_fit",
+        target_lang="es", provider="argos", source_lang="en", quality="fast",
+    )
+    rows = _rows_by_id(await dub_translate.dub_translate(req))
+    assert rows["s2"]["text"] == "[es]" + "B" * 40
+    assert not any("condensed_from" in r or "slot_squeeze" in r for r in rows.values())
+
+
 @pytest.mark.asyncio
 async def test_cinematic_path_plans_the_refined_text(monkeypatch):
     """The cinematic/autofit merge path stamps plans too — on the FINAL

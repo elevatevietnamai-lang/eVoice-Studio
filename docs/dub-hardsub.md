@@ -29,7 +29,10 @@ burned into the picture. Dub can read them and remove them:
    or, off centre, when it is a full-height, wide line (a subtitle moved aside in
    a screen recording). Side labels, a tab at the frame edge and speech bubbles
    are therefore neither translated nor spoken, and they stay in the picture
-   when subtitles are removed.
+   when subtitles are removed. A cue under 0.5 s with cues right before and
+   after it (within one sample) is a subtitle read while it changed; it joins
+   the neighbour sharing most of its text, so it is not spoken on its own and
+   its pixels are still removed.
 4. **Remove subtitles from video** rebuilds the covered pixels:
    real background revealed in neighbouring frames (camera motion compensated,
    accepted only when the surroundings still match), then the previous clean

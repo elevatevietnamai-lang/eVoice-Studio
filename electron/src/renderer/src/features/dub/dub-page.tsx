@@ -2719,6 +2719,7 @@ export function DubPage() {
                               {(segment.translate_error ||
                                 segment.translate_degraded ||
                                 segment.translate_script_leak ||
+                                segment.slot_squeeze ||
                                 segment.plan?.status === 'tight' ||
                                 segment.plan?.status === 'impossible' ||
                                 segment.fit_status?.status === 'overflows') && (
@@ -2743,6 +2744,19 @@ export function DubPage() {
                                     >
                                       <AlertCircleIcon className="size-3" />
                                       {t('segment.script_leak')}
+                                    </span>
+                                  )}
+                                  {segment.slot_squeeze && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive"
+                                      title={t('segment.slot_squeeze_title', {
+                                        ratio: segment.slot_squeeze.toFixed(1),
+                                      })}
+                                    >
+                                      <AlertCircleIcon className="size-3" />
+                                      {t('segment.slot_squeeze', {
+                                        ratio: segment.slot_squeeze.toFixed(1),
+                                      })}
                                     </span>
                                   )}
                                   {segment.translate_degraded && (
@@ -2962,6 +2976,35 @@ export function DubPage() {
                               >
                                 <span className="line-clamp-2">{segment.text}</span>
                               </button>
+                            )}
+                            {segment.condensed_from && (
+                              <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 p-1.5 text-xs">
+                                <span
+                                  className="min-w-0 flex-1 truncate text-muted-foreground"
+                                  title={t('segment.condensed_title', {
+                                    text: segment.condensed_from,
+                                  })}
+                                >
+                                  {t('segment.condensed')}
+                                </span>
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  disabled={busy || Boolean(session.recovery)}
+                                  onClick={() => {
+                                    const text = segment.condensed_from;
+                                    if (!text) return;
+                                    editDubSegment(segment.id, {
+                                      text,
+                                      translations: code
+                                        ? { ...segment.translations, [code]: text }
+                                        : segment.translations,
+                                    });
+                                  }}
+                                >
+                                  {t('segment.condensed_undo')}
+                                </Button>
+                              </div>
                             )}
                             {segment.plan?.suggested_text && (
                               <div className="flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/5 p-1.5 text-xs">

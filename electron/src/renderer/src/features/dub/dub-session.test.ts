@@ -992,3 +992,40 @@ it('re-times the whole track in one undo step', () => {
   expect(dubSession.state.segments[1]).toMatchObject({ start: 5.214, end: 7.299 });
   expect(dubSession.state.segments[1].speed).toBeUndefined();
 });
+
+it('keeps a Strict Slot shortening for review and drops the mark once the line is edited', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'strict-condense',
+    phase: 'editing',
+    recovery: null,
+    quality: 'fast',
+    timingStrategy: 'strict_slot',
+    segments: [{ id: '1', start: 0, end: 1, text: 'Hello', text_original: 'Hello' }],
+  }));
+  vi.mocked(apiJson)
+    .mockClear()
+    .mockImplementation(async (path: string) =>
+      path === '/dub/translate'
+        ? {
+            translated: [{ id: '1', text: 'Hola corta', condensed_from: 'Hola, una frase larga' }],
+          }
+        : [],
+    );
+
+  await translateDub('es', 'google');
+  const call = vi.mocked(apiJson).mock.calls.find(([path]) => path === '/dub/translate');
+  const body = call ? (call[1] as RequestInit).body : undefined;
+  expect(JSON.parse(String(body)).timing_strategy).toBe('strict_slot');
+  expect(dubSession.state.segments[0]).toMatchObject({
+    text: 'Hola corta',
+    condensed_from: 'Hola, una frase larga',
+  });
+
+  editDubSegment('1', {
+    text: 'Hola, una frase larga',
+    translations: { es: 'Hola, una frase larga' },
+  });
+  expect(dubSession.state.segments[0].condensed_from).toBeUndefined();
+  vi.mocked(apiJson).mockReset();
+});

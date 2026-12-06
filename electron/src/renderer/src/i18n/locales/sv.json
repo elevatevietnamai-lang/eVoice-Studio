@@ -2807,7 +2807,12 @@
     "plan_tight": "Ryms precis",
     "plan_tight_title": "Beräknat tal ≈{{est}}s, tillgänglig tid {{avail}}s. Smart anpassning kan lösa detta med hörbart snabbare tal eller långsammare video. Korta texten för ett bättre resultat.",
     "script_leak": "Oöversatt",
-    "script_leak_title": "Vissa tecken översattes inte: {{chars}}. Redigera raden eller översätt den igen."
+    "script_leak_title": "Vissa tecken översattes inte: {{chars}}. Redigera raden eller översätt den igen.",
+    "condensed": "Förkortad för att passa",
+    "condensed_title": "Omskriven kortare så att Strict Slot kan passa in den utan förvrängning. Översättning: ”{{text}}”",
+    "condensed_undo": "Ångra",
+    "slot_squeeze": "För lång ×{{ratio}}",
+    "slot_squeeze_title": "Att passa in raden i sin lucka kräver {{ratio}}× naturligt tempo och blir svårt att förstå. Korta ner den."
   },
   "update": {
     "checking": "Söker efter uppdateringar…",

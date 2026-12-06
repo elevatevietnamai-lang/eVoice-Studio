@@ -2881,7 +2881,12 @@
     "live_play_title": "Stream this line now (live preview)",
     "live_stop_title": "Stop the live preview",
     "script_leak": "Untranslated",
-    "script_leak_title": "Some characters were left untranslated: {{chars}}. Edit this line or translate it again."
+    "script_leak_title": "Some characters were left untranslated: {{chars}}. Edit this line or translate it again.",
+    "condensed": "Shortened to fit",
+    "condensed_title": "Rewritten shorter so Strict Slot can fit it without garbling. Translation: \"{{text}}\"",
+    "condensed_undo": "Undo",
+    "slot_squeeze": "Too long ×{{ratio}}",
+    "slot_squeeze_title": "Fitting this line to its slot needs {{ratio}}× its natural pace, which is hard to understand. Shorten it."
   },
   "update": {
     "checking": "Checking for updates…",

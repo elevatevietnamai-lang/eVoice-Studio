@@ -2807,7 +2807,12 @@
     "plan_tight": "Vừa sát giới hạn",
     "plan_tight_title": "Lời thoại dự kiến ≈{{est}} giây so với {{avail}} giây trống — Khớp thông minh vẫn xử lý được nhưng sẽ phải tăng tốc giọng đọc hoặc làm chậm video rõ rệt. Rút ngắn văn bản để kết quả tự nhiên hơn.",
     "script_leak": "Chưa dịch hết",
-    "script_leak_title": "Còn ký tự chưa được dịch: {{chars}}. Hãy sửa dòng này hoặc dịch lại."
+    "script_leak_title": "Còn ký tự chưa được dịch: {{chars}}. Hãy sửa dòng này hoặc dịch lại.",
+    "condensed": "Đã rút gọn cho vừa",
+    "condensed_title": "Đã viết lại ngắn hơn để Strict Slot ghép vừa mà vẫn nghe rõ. Bản dịch: \"{{text}}\"",
+    "condensed_undo": "Hoàn tác",
+    "slot_squeeze": "Quá dài ×{{ratio}}",
+    "slot_squeeze_title": "Ghép câu này vừa khung phải đọc nhanh gấp {{ratio}} lần bình thường, rất khó nghe. Hãy rút gọn."
   },
   "update": {
     "checking": "Đang kiểm tra bản cập nhật…",

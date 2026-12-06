@@ -439,6 +439,42 @@ def refine_boundaries(path, info, segs: list[Segment], engine, step: int,
     return segs
 
 
+# A cue this short, butted against cues on both sides, is a subtitle read while it changed.
+TRANSITION_CUE_MAX_S = 0.5
+
+
+def fold_transition_cues(segs: list[Segment], sample_period: float,
+                         max_s: float = TRANSITION_CUE_MAX_S) -> list[Segment]:
+    """Fold transition cues into the neighbour they share most characters with.
+
+    A cue under ``max_s`` with a cue on each side, each within one sample period, is the old and
+    new subtitle read together mid-change (e.g. 0.33 s of "包括图片本身A生图开始位的一些改变"
+    between two real lines): too short to speak, and its text belongs to its neighbours. The
+    neighbour takes over its time and boxes, so the timeline stays contiguous and the removal
+    mask still covers that span."""
+    out = list(segs)
+    tol = sample_period + 1e-6
+    i = 1
+    while i < len(out) - 1:
+        prev, cue, nxt = out[i - 1], out[i], out[i + 1]
+        if (cue.end - cue.start < max_s and cue.start - prev.end <= tol
+                and nxt.start - cue.end <= tol):
+            chars = set(_norm(cue.text))
+            into_prev = len(chars & set(_norm(prev.text))) >= len(chars & set(_norm(nxt.text)))
+            host = prev if into_prev else nxt
+            if into_prev:
+                host.end = cue.end
+            else:
+                host.start = cue.start
+            host.boxes = _merge_boxes(host.boxes + cue.boxes)
+            del out[i]
+            continue
+        i += 1
+    for n, seg in enumerate(out, 1):
+        seg.idx = n
+    return out
+
+
 def extract_ocr(path, info, region, sample_fps, prefer_gpu=True, min_score=0.6,
                 cjk_only=True, progress=None, engine=None) -> list[Segment]:
     engine = engine or OcrEngine(prefer_gpu)
@@ -448,4 +484,5 @@ def extract_ocr(path, info, region, sample_fps, prefer_gpu=True, min_score=0.6,
                          fps=info.fps)
     if progress:
         progress(1.0, "Tinh chỉnh thời gian từng câu…")
-    return refine_boundaries(path, info, segs, engine, step)
+    segs = refine_boundaries(path, info, segs, engine, step)
+    return fold_transition_cues(segs, step / info.fps)

@@ -2807,7 +2807,12 @@
     "live_play_title": "이 줄 지금 스트리밍(실시간 미리듣기)",
     "live_stop_title": "실시간 미리듣기 중지",
     "script_leak": "번역 안 됨",
-    "script_leak_title": "번역되지 않은 문자가 있습니다: {{chars}}. 이 줄을 수정하거나 다시 번역하세요."
+    "script_leak_title": "번역되지 않은 문자가 있습니다: {{chars}}. 이 줄을 수정하거나 다시 번역하세요.",
+    "condensed": "맞도록 줄임",
+    "condensed_title": "Strict Slot에서 뭉개지지 않게 맞도록 더 짧게 다시 썼습니다. 번역: \"{{text}}\"",
+    "condensed_undo": "실행 취소",
+    "slot_squeeze": "너무 김 ×{{ratio}}",
+    "slot_squeeze_title": "이 줄을 구간에 맞추려면 자연 속도의 {{ratio}}배가 필요해 알아듣기 어렵습니다. 줄여 주세요."
   },
   "update": {
     "checking": "업데이트 확인 중…",
