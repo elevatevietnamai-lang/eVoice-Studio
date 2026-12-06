@@ -3070,7 +3070,9 @@
   },
   "dubStyle": {
     "label": "Translation style prompt",
-    "help": "Describe tone, audience and adaptation style—for example: conversational Bengali, preserve jokes, adapt idioms naturally. Saved with this project; used for translation and timing rewrites. Leave blank for the default style."
+    "help": "Describe tone, audience and adaptation style—for example: conversational Bengali, preserve jokes, adapt idioms naturally. Saved with this project; used for translation and timing rewrites. Leave blank for the default style.",
+    "show_more": "Show all",
+    "show_less": "Show less"
   },
   "dubResearch": {
     "button": "Research the video with {{agent}}",

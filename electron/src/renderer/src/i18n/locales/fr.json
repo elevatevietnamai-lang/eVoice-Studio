@@ -3072,7 +3072,9 @@
   },
   "dubStyle": {
     "label": "Consignes de style de traduction",
-    "help": "Décrivez le ton, le public et l’adaptation, par exemple préserver les blagues et adapter naturellement les expressions. Enregistré dans le projet et utilisé pour la traduction et les ajustements de durée. Laissez vide pour le style par défaut."
+    "help": "Décrivez le ton, le public et l’adaptation, par exemple préserver les blagues et adapter naturellement les expressions. Enregistré dans le projet et utilisé pour la traduction et les ajustements de durée. Laissez vide pour le style par défaut.",
+    "show_more": "Tout afficher",
+    "show_less": "Afficher moins"
   },
   "dubResearch": {
     "button": "Étudier la vidéo avec {{agent}}",

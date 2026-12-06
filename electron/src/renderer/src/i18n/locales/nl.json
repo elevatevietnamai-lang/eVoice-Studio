@@ -3070,7 +3070,9 @@
   },
   "dubStyle": {
     "label": "Instructies voor vertaalstijl",
-    "help": "Beschrijf toon, doelgroep en aanpassing, zoals grappen behouden en uitdrukkingen natuurlijk vertalen. Opgeslagen in dit project voor vertaling en herschrijven op tijdsduur. Laat leeg voor de standaardstijl."
+    "help": "Beschrijf toon, doelgroep en aanpassing, zoals grappen behouden en uitdrukkingen natuurlijk vertalen. Opgeslagen in dit project voor vertaling en herschrijven op tijdsduur. Laat leeg voor de standaardstijl.",
+    "show_more": "Alles tonen",
+    "show_less": "Minder tonen"
   },
   "dubResearch": {
     "button": "Video onderzoeken met {{agent}}",

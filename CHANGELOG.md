@@ -13,10 +13,12 @@ metadata and the backend fallback mirror it.
 - Buttons inside a button group are rounder, matching the buttons around them.
 - When a dubbing draft's video is gone, the app says so in your language and lets you attach the video again without losing your translations.
 - Dubbing flags lines that still carry untranslated Chinese, Japanese or Korean, whichever way they were translated.
+- A long translation style guide no longer stretches the dubbing panel: it shows about six lines, with Show all to open it fully.
 
 ### Changed
 
 - Buttons inside a button group, tab bar or toggle group take the same 8 px corner as a lone button, in a 12 px frame (#132)
+- The translation style guide box shows about six lines and scrolls, with Show all / Show less, so a long research summary keeps the dubbing panel short (#135)
 
 ### Fixed
 
