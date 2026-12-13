@@ -48,7 +48,7 @@ from services.llm_backend import OffBackend, get_active_llm_backend
 from services.speech_rate import expected_duration
 # Shared LLM-output divergence guard (target-script + length window +
 # critique-echo) — same seam speech_rate's Autofit pass uses.
-from services.translator import refine_output_ok
+from services.translator import cjk_leak, refine_output_ok
 
 logger = logging.getLogger("omnivoice.duration_planner")
 
@@ -347,6 +347,10 @@ def condense_for_slot(
         if not candidate:
             continue
         ok, reason = refine_output_ok(text, candidate, target_lang)
+        if ok and cjk_leak(candidate, target_lang):
+            # The shared guard lets source script through when the line already had some; a
+            # shortening never may (a Vietnamese line came back as four Han characters).
+            ok, reason = False, f"wrong-script:{target_lang}:cjk-leak"
         if not ok:
             logger.warning("condense attempt %d rejected (%s)", attempt, reason)
             rejected = reason

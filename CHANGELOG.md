@@ -35,6 +35,7 @@ metadata and the backend fallback mirror it.
 - The video player keeps every control, full screen included, on one row at any width (#136)
 - With Strict Slot, lines that would need more than twice their natural pace are rewritten shorter when translating, with Undo; lines still too long are flagged (#136)
 - A subtitle read for a split second while it changed joins the next or previous line instead of becoming its own line (#136)
+- Shortening a line for Strict Slot never turns it into untranslated Chinese, Japanese or Korean (#137)
 
 ## [0.5.7-beta.15] — 2026-12-06
 
